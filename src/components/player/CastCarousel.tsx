@@ -49,6 +49,7 @@ export function CastCarousel({ cast }: { cast: CastMember[] }) {
             <Link
               key={actor.id}
               href={`/person/${actor.id}`}
+              prefetch={false}
               aria-label={`View filmography of ${actor.name}`}
               className="group min-w-[132px] max-w-[132px] shrink-0 space-y-2 rounded-xl sm:min-w-[152px] sm:max-w-[152px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
             >

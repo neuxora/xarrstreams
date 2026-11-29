@@ -23,6 +23,7 @@ export function NetworkHubsStrip({ compact = false }: NetworkHubsStripProps) {
         </div>
         <Link
           href="/discover"
+          prefetch={false}
           className="text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
         >
           Browse all
@@ -34,6 +35,7 @@ export function NetworkHubsStrip({ compact = false }: NetworkHubsStripProps) {
           <Link
             key={hub.slug}
             href={`/hub/${hub.slug}`}
+            prefetch={false}
             aria-label={`${hub.name} — ${hub.badge}`}
             className="group relative flex min-h-[108px] flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121215] p-4 transition-all duration-300 hover:border-white/[0.22] hover:bg-[#17171B] sm:min-h-[116px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
           >

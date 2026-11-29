@@ -144,6 +144,15 @@ export function WatchPageClient({
   }, [season, episode]);
 
   React.useEffect(() => {
+    if (
+      typeof window !== "undefined" &&
+      new URLSearchParams(window.location.search).get("download") === "1"
+    ) {
+      setDownloadOpen(true);
+    }
+  }, []);
+
+  React.useEffect(() => {
     const sync = () => {
       setInList(isInMyList(mediaKey));
       setPlaylists(getPlaylists());
@@ -359,7 +368,7 @@ export function WatchPageClient({
             <div className="flex flex-wrap items-center gap-2">
               {prevEpHref && (
                 <Button asChild size="sm" variant="secondary" className="h-10">
-                  <Link href={prevEpHref}>
+                  <Link href={prevEpHref} prefetch={false}>
                     <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
                     Prev Ep
                   </Link>
@@ -368,7 +377,7 @@ export function WatchPageClient({
 
               {nextEpHref && (
                 <Button asChild size="sm" variant="secondary" className="h-10">
-                  <Link href={nextEpHref}>
+                  <Link href={nextEpHref} prefetch={false}>
                     Next Ep
                     <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
                   </Link>
@@ -620,6 +629,7 @@ export function WatchPageClient({
               <Link
                 key={`${rel.relationType}-${rel.id}`}
                 href={`/watch/anime/${rel.id}/1`}
+                prefetch={false}
                 className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#121215] p-3 transition-colors hover:bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
               >
                 <div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]">

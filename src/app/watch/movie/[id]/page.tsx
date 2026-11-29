@@ -4,8 +4,9 @@ import { getCollectionDetail, getMovieDetail } from "@/lib/tmdb";
 
 interface Props {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ download?: string }>;
 }
+
+export const revalidate = 86400;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -37,9 +38,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function WatchMoviePage({ params, searchParams }: Props) {
+export default async function WatchMoviePage({ params }: Props) {
   const { id } = await params;
-  const { download } = await searchParams;
   const movieId = Number(id) || 438631;
   const movie = await getMovieDetail(movieId);
   const collectionDetail = movie?.collection
@@ -62,7 +62,6 @@ export default async function WatchMoviePage({ params, searchParams }: Props) {
       collection={movie?.collection || null}
       collectionParts={collectionDetail?.parts || []}
       reviews={movie?.reviews || []}
-      initialDownloadOpen={download === "1"}
     />
   );
 }

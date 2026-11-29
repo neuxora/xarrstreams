@@ -77,10 +77,14 @@ export function HeroBanner({
           </p>
           <div className="flex gap-3">
             <Button asChild>
-              <Link href="/anime">Explore Anime Hub</Link>
+              <Link href="/anime" prefetch={false}>
+                Explore Anime Hub
+              </Link>
             </Button>
             <Button asChild variant="secondary">
-              <Link href="/watch/movie/438631">Watch Featured</Link>
+              <Link href="/watch/movie/438631" prefetch={false}>
+                Watch Featured
+              </Link>
             </Button>
           </div>
         </div>
@@ -206,7 +210,7 @@ export function HeroBanner({
                   className="border-beam-ring pointer-events-none absolute -inset-[120%] bg-[conic-gradient(from_0deg,transparent_0_280deg,#E11D48_320deg,#F7F4EF_360deg)] opacity-75"
                 />
                 <Button asChild size="lg" className="relative rounded-[11px]">
-                  <Link href={watchHref}>
+                  <Link href={watchHref} prefetch={false}>
                     <Play className="h-4 w-4 fill-current" strokeWidth={1.75} />
                     Play
                   </Link>

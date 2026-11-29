@@ -168,6 +168,7 @@ export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
                     >
                       <Link
                         href={buildWatchHref(item)}
+                        prefetch={false}
                         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
                       >
                         <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]">

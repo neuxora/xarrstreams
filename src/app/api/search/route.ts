@@ -45,10 +45,17 @@ export async function GET(request: Request) {
       : Promise.resolve([]),
   ]);
 
-  return NextResponse.json({
-    results: [...tmdbResults, ...animeResults],
-    movies: tmdbResults.filter((item) => item.mediaType === "movie"),
-    tv: tmdbResults.filter((item) => item.mediaType === "tv"),
-    anime: animeResults,
-  });
+  return NextResponse.json(
+    {
+      results: [...tmdbResults, ...animeResults],
+      movies: tmdbResults.filter((item) => item.mediaType === "movie"),
+      tv: tmdbResults.filter((item) => item.mediaType === "tv"),
+      anime: animeResults,
+    },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=86400",
+      },
+    }
+  );
 }

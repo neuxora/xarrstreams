@@ -28,6 +28,7 @@ export function ComingSoonStrip({ items }: ComingSoonStripProps) {
 
         <Link
           href="/upcoming"
+          prefetch={false}
           className="inline-flex items-center gap-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
         >
           View Release Calendar

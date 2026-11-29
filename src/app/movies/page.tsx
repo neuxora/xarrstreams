@@ -1,42 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CalendarDays } from "lucide-react";
-import { CatalogGrid } from "@/components/media/CatalogGrid";
-import { FilterBar } from "@/components/media/FilterBar";
+import { FilterableCatalog } from "@/components/media/FilterableCatalog";
 import { getDiscoverMedia, getTmdbGenres } from "@/lib/tmdb";
+
+export const revalidate = 43200;
 
 export const metadata: Metadata = {
   title: "Movies Catalog",
   description: "Explore trending, top-rated, and new release movies on XarrStreams.",
 };
 
-interface Props {
-  searchParams: Promise<{
-    genre?: string;
-    year?: string;
-    sort?: string;
-    rating?: string;
-    page?: string;
-  }>;
-}
-
-export default async function MoviesPage({ searchParams }: Props) {
-  const sp = await searchParams;
-  const genre = sp.genre || "all";
-  const year = sp.year || "all";
-  const sort = sp.sort || "popularity.desc";
-  const minRating = Number(sp.rating || "0");
-  const page = Math.max(1, Number(sp.page || "1"));
-
+export default async function MoviesPage() {
   const [genres, items] = await Promise.all([
     getTmdbGenres("movie"),
     getDiscoverMedia({
       mediaType: "movie",
-      genre,
-      year,
-      minRating,
-      sortBy: sort,
-      page,
+      sortBy: "popularity.desc",
+      page: 1,
     }),
   ]);
 
@@ -54,6 +35,7 @@ export default async function MoviesPage({ searchParams }: Props) {
 
         <Link
           href="/upcoming"
+          prefetch={false}
           className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/10 bg-[#121215] px-4 text-xs font-medium text-[#FAFAFA] transition-colors hover:bg-white/10"
         >
           <CalendarDays className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
@@ -61,16 +43,11 @@ export default async function MoviesPage({ searchParams }: Props) {
         </Link>
       </div>
 
-      <FilterBar
-        mediaType="movie"
-        genres={genres}
-        selectedGenre={genre}
-        selectedYear={year}
-        selectedSort={sort}
-        selectedMinRating={String(minRating)}
+      <FilterableCatalog
+        initialMediaType="movie"
+        movieGenres={genres}
+        initialItems={items}
       />
-
-      <CatalogGrid items={items} />
     </div>
   );
 }

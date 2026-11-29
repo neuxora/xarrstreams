@@ -7,7 +7,7 @@ import { CatalogGrid } from "@/components/media/CatalogGrid";
 import { getNetworkHubBySlug } from "@/lib/hubs";
 import { getDiscoverMedia } from "@/lib/tmdb";
 
-export const revalidate = 43200;
+export const revalidate = 86400;
 
 interface Props {
   params: Promise<{ slug: string }>;

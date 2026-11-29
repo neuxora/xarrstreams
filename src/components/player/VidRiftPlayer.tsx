@@ -58,6 +58,7 @@ export function VidRiftPlayer({
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
   const resumeSentForKeyRef = React.useRef<string | null>(null);
   const lastRemoteSyncRef = React.useRef<number>(0);
+  const lastSyncedTimeRef = React.useRef<number>(-1);
 
   const [ambientGlow, setAmbientGlow] = React.useState(true);
   const [defaultSub, setDefaultSub] = React.useState(
@@ -97,6 +98,7 @@ export function VidRiftPlayer({
 
   React.useEffect(() => {
     setPlayerError(null);
+    lastSyncedTimeRef.current = -1;
     const saved = getProgressForKey(mediaKey);
     if (
       saved &&
@@ -182,17 +184,28 @@ export function VidRiftPlayer({
   ]);
 
   const syncRemoteProgress = React.useCallback(
-    async (payload: {
-      mediaKey: string;
-      mediaId: number;
-      mediaType: MediaType;
-      title: string;
-      backdropPath: string | null;
-      season?: number;
-      episode?: number;
-      currentTime: number;
-      duration: number;
-    }) => {
+    async (
+      payload: {
+        mediaKey: string;
+        mediaId: number;
+        mediaType: MediaType;
+        title: string;
+        backdropPath: string | null;
+        season?: number;
+        episode?: number;
+        currentTime: number;
+        duration: number;
+      },
+      force = false
+    ) => {
+      if (
+        !force &&
+        lastSyncedTimeRef.current >= 0 &&
+        Math.abs(payload.currentTime - lastSyncedTimeRef.current) < 5
+      ) {
+        return;
+      }
+      lastSyncedTimeRef.current = payload.currentTime;
       try {
         await fetch("/api/progress", {
           method: "POST",
@@ -256,21 +269,24 @@ export function VidRiftPlayer({
           if (
             (ev.event === "pause" ||
               ev.event === "ended" ||
-              now - lastRemoteSyncRef.current >= 30_000) &&
+              now - lastRemoteSyncRef.current >= 60_000) &&
             (ct > 0 || dur > 0)
           ) {
             lastRemoteSyncRef.current = now;
-            void syncRemoteProgress({
-              mediaKey,
-              mediaId: id,
-              mediaType,
-              title,
-              backdropPath: backdropUrl,
-              season: mediaType === "tv" ? season : undefined,
-              episode: mediaType !== "movie" ? episode : undefined,
-              currentTime: ct,
-              duration: dur,
-            });
+            void syncRemoteProgress(
+              {
+                mediaKey,
+                mediaId: id,
+                mediaType,
+                title,
+                backdropPath: backdropUrl,
+                season: mediaType === "tv" ? season : undefined,
+                episode: mediaType !== "movie" ? episode : undefined,
+                currentTime: ct,
+                duration: dur,
+              },
+              ev.event === "ended"
+            );
           }
           return;
         }
@@ -306,7 +322,7 @@ export function VidRiftPlayer({
               updatedAt: Date.now(),
             });
             const now = Date.now();
-            if (now - lastRemoteSyncRef.current >= 30_000) {
+            if (now - lastRemoteSyncRef.current >= 60_000) {
               lastRemoteSyncRef.current = now;
               void syncRemoteProgress({
                 mediaKey,
@@ -354,7 +370,7 @@ export function VidRiftPlayer({
           });
 
           const now = Date.now();
-          if (now - lastRemoteSyncRef.current >= 30_000) {
+          if (now - lastRemoteSyncRef.current >= 60_000) {
             lastRemoteSyncRef.current = now;
             void syncRemoteProgress({
               mediaKey: resolvedKey,
@@ -422,17 +438,20 @@ export function VidRiftPlayer({
           const saved = getProgressForKey(mediaKey);
           if (saved) {
             lastRemoteSyncRef.current = Date.now();
-            void syncRemoteProgress({
-              mediaKey: saved.key,
-              mediaId: saved.id,
-              mediaType: saved.mediaType,
-              title: saved.title,
-              backdropPath: saved.backdropPath,
-              season: saved.season,
-              episode: ep,
-              currentTime: saved.duration || saved.currentTime,
-              duration: saved.duration,
-            });
+            void syncRemoteProgress(
+              {
+                mediaKey: saved.key,
+                mediaId: saved.id,
+                mediaType: saved.mediaType,
+                title: saved.title,
+                backdropPath: saved.backdropPath,
+                season: saved.season,
+                episode: ep,
+                currentTime: saved.duration || saved.currentTime,
+                duration: saved.duration,
+              },
+              true
+            );
           }
           break;
         }

@@ -4,8 +4,9 @@ import { getTvDetail, getTvSeasonDetail } from "@/lib/tmdb";
 
 interface Props {
   params: Promise<{ id: string; season: string; episode: string }>;
-  searchParams: Promise<{ download?: string }>;
 }
+
+export const revalidate = 43200;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id, season, episode } = await params;
@@ -37,9 +38,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function WatchTvPage({ params, searchParams }: Props) {
+export default async function WatchTvPage({ params }: Props) {
   const { id, season, episode } = await params;
-  const { download } = await searchParams;
   const tvId = Number(id) || 1399;
   const seasonNum = Math.max(1, Number(season) || 1);
   const episodeNum = Math.max(1, Number(episode) || 1);
@@ -67,7 +67,6 @@ export default async function WatchTvPage({ params, searchParams }: Props) {
       cast={tv?.cast || []}
       recommendations={tv?.recommendations || []}
       reviews={tv?.reviews || []}
-      initialDownloadOpen={download === "1"}
     />
   );
 }

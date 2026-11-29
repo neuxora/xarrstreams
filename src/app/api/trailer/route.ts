@@ -38,5 +38,12 @@ export async function GET(request: Request) {
       ? await getAnimeTrailerKey(id)
       : await getTmdbTrailerKey(type, id);
 
-  return NextResponse.json({ youtubeKey });
+  return NextResponse.json(
+    { youtubeKey },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+      },
+    }
+  );
 }

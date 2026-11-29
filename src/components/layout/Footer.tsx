@@ -27,26 +27,37 @@ export function Footer() {
         <div className="flex flex-wrap items-center gap-5">
           <Link
             href="/movies"
+            prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
             Movies
           </Link>
-          <Link href="/tv" className="hover:text-[#FAFAFA] transition-colors">
+          <Link
+            href="/tv"
+            prefetch={false}
+            className="hover:text-[#FAFAFA] transition-colors"
+          >
             TV Shows
           </Link>
           <Link
             href="/anime"
+            prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
             Anime Hub
           </Link>
           <Link
             href="/my-list"
+            prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
             My List
           </Link>
-          <Link href="/dmca" className="hover:text-[#FAFAFA] transition-colors">
+          <Link
+            href="/dmca"
+            prefetch={false}
+            className="hover:text-[#FAFAFA] transition-colors"
+          >
             DMCA &amp; Disclaimer
           </Link>
         </div>

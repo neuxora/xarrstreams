@@ -32,6 +32,7 @@ export function CollectionSagaCard({
         </div>
         <Link
           href={`/collection/${collection.id}`}
+          prefetch={false}
           className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/10 bg-[#1E1E24] px-3.5 text-xs font-medium text-[#FAFAFA] transition-colors hover:bg-white/10"
         >
           View full saga
@@ -47,6 +48,7 @@ export function CollectionSagaCard({
               <Link
                 key={part.key}
                 href={`/watch/movie/${part.id}`}
+                prefetch={false}
                 className={cn(
                   "flex min-w-[200px] max-w-[200px] shrink-0 items-center gap-3 rounded-xl border p-2.5 transition-colors",
                   isCurrent

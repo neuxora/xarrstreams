@@ -77,8 +77,15 @@ export async function GET(request: Request) {
   }
 
   const chosen = pool[Math.floor(Math.random() * pool.length)];
-  return NextResponse.json({
-    item: chosen,
-    watchHref: buildWatchHref(chosen),
-  });
+  return NextResponse.json(
+    {
+      item: chosen,
+      watchHref: buildWatchHref(chosen),
+    },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300",
+      },
+    }
+  );
 }

@@ -14,7 +14,20 @@ import {
   getUpcomingMovies,
 } from "@/lib/tmdb";
 
-export const revalidate = 21600;
+export const revalidate = 43200;
+
+function trimCarouselItems<T extends { overview: string }>(
+  items: T[],
+  limit = 16
+): T[] {
+  return items.slice(0, limit).map((item) => ({
+    ...item,
+    overview:
+      item.overview.length > 200
+        ? `${item.overview.slice(0, 197)}...`
+        : item.overview,
+  }));
+}
 
 export default async function HomePage() {
   const [
@@ -60,8 +73,10 @@ export default async function HomePage() {
     })
   );
 
-  const top10Items =
-    trendingAll.length > 0 ? trendingAll.slice(0, 10) : trendingAnime.slice(0, 10);
+  const top10Items = trimCarouselItems(
+    trendingAll.length > 0 ? trendingAll : trendingAnime,
+    10
+  );
 
   return (
     <div className="space-y-10 pb-20">
@@ -81,54 +96,90 @@ export default async function HomePage() {
 
       <NetworkHubsStrip />
 
-      <ComingSoonStrip items={upcomingMovies} />
+      <ComingSoonStrip items={trimCarouselItems(upcomingMovies, 6)} />
 
       {trendingAll.length > 0 && (
-        <MediaCarousel title="Trending now" items={trendingAll} />
+        <MediaCarousel
+          title="Trending now"
+          items={trimCarouselItems(trendingAll)}
+        />
       )}
 
       {trendingTv.length > 0 && (
-        <MediaCarousel title="New seasons" items={trendingTv} />
+        <MediaCarousel
+          title="New seasons"
+          items={trimCarouselItems(trendingTv)}
+        />
       )}
 
       {trendingAnime.length > 0 && (
-        <MediaCarousel title="Trending Anime" items={trendingAnime} />
+        <MediaCarousel
+          title="Trending Anime"
+          items={trimCarouselItems(trendingAnime)}
+        />
       )}
 
       {dramaTv.length > 0 && (
-        <MediaCarousel title="Drama TV" items={dramaTv} />
+        <MediaCarousel
+          title="Drama TV"
+          items={trimCarouselItems(dramaTv)}
+        />
       )}
 
       {scifiTv.length > 0 && (
-        <MediaCarousel title="Sci-Fi & fantasy TV" items={scifiTv} />
+        <MediaCarousel
+          title="Sci-Fi & fantasy TV"
+          items={trimCarouselItems(scifiTv)}
+        />
       )}
 
       {comedyTv.length > 0 && (
-        <MediaCarousel title="Comedy TV" items={comedyTv} />
+        <MediaCarousel
+          title="Comedy TV"
+          items={trimCarouselItems(comedyTv)}
+        />
       )}
 
       {actionMovies.length > 0 && (
-        <MediaCarousel title="Action movies" items={actionMovies} />
+        <MediaCarousel
+          title="Action movies"
+          items={trimCarouselItems(actionMovies)}
+        />
       )}
 
       {adventureMovies.length > 0 && (
-        <MediaCarousel title="Adventure movies" items={adventureMovies} />
+        <MediaCarousel
+          title="Adventure movies"
+          items={trimCarouselItems(adventureMovies)}
+        />
       )}
 
       {thrillerMovies.length > 0 && (
-        <MediaCarousel title="Thriller movies" items={thrillerMovies} />
+        <MediaCarousel
+          title="Thriller movies"
+          items={trimCarouselItems(thrillerMovies)}
+        />
       )}
 
       {animationTv.length > 0 && (
-        <MediaCarousel title="Animation TV" items={animationTv} />
+        <MediaCarousel
+          title="Animation TV"
+          items={trimCarouselItems(animationTv)}
+        />
       )}
 
       {netflixCatalog.length > 0 && (
-        <MediaCarousel title="Netflix" items={netflixCatalog} />
+        <MediaCarousel
+          title="Netflix"
+          items={trimCarouselItems(netflixCatalog)}
+        />
       )}
 
       {primeCatalog.length > 0 && (
-        <MediaCarousel title="Prime Video" items={primeCatalog} />
+        <MediaCarousel
+          title="Prime Video"
+          items={trimCarouselItems(primeCatalog)}
+        />
       )}
     </div>
   );

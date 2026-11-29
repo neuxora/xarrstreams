@@ -9,7 +9,20 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/api/"],
+        disallow: ["/api/", "/watch/", "/person/", "/collection/", "/my-list"],
+      },
+      {
+        userAgent: [
+          "GPTBot",
+          "CCBot",
+          "Bytespider",
+          "ClaudeBot",
+          "Amazonbot",
+          "meta-externalagent",
+          "OAI-SearchBot",
+          "anthropic-ai",
+        ],
+        disallow: "/",
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

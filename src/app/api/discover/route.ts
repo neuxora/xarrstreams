@@ -58,5 +58,12 @@ export async function GET(request: Request) {
     watchProvider: parsed.data.provider,
   });
 
-  return NextResponse.json({ results });
+  return NextResponse.json(
+    { results },
+    {
+      headers: {
+        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+      },
+    }
+  );
 }

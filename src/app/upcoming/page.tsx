@@ -3,7 +3,7 @@ import { CalendarDays } from "lucide-react";
 import { UpcomingCalendarClient } from "@/components/upcoming/UpcomingCalendarClient";
 import { getUpcomingMovies, getUpcomingTv } from "@/lib/tmdb";
 
-export const revalidate = 21600;
+export const revalidate = 43200;
 
 export const metadata: Metadata = {
   title: "Release Calendar — Upcoming Movies & Series",

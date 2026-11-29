@@ -65,6 +65,7 @@ function SortableCard({
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#1E1E24]">
         <Link
           href={getMyListHref(item)}
+          prefetch={false}
           aria-label={`Watch ${item.title}`}
           className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
         >
@@ -111,6 +112,7 @@ function SortableCard({
         <div>
           <Link
             href={getMyListHref(item)}
+            prefetch={false}
             className="line-clamp-1 text-sm font-medium text-[#FAFAFA] hover:underline"
           >
             {item.title}
@@ -127,7 +129,7 @@ function SortableCard({
         </div>
 
         <Button asChild size="sm" variant="secondary" className="w-full">
-          <Link href={getMyListHref(item)}>
+          <Link href={getMyListHref(item)} prefetch={false}>
             <Play className="h-3.5 w-3.5 fill-current" />
             Watch
           </Link>
@@ -188,10 +190,14 @@ export function SortableMyList({ items, onChange }: SortableMyListProps) {
         </p>
         <div className="flex justify-center gap-3 pt-2">
           <Button asChild>
-            <Link href="/discover">Explore Catalog</Link>
+            <Link href="/discover" prefetch={false}>
+              Explore Catalog
+            </Link>
           </Button>
           <Button asChild variant="secondary">
-            <Link href="/anime">Browse Anime</Link>
+            <Link href="/anime" prefetch={false}>
+              Browse Anime
+            </Link>
           </Button>
         </div>
       </div>

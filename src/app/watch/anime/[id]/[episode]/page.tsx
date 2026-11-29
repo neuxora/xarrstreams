@@ -4,8 +4,9 @@ import { getAnimeDetail } from "@/lib/anilist";
 
 interface Props {
   params: Promise<{ id: string; episode: string }>;
-  searchParams: Promise<{ download?: string }>;
 }
+
+export const revalidate = 43200;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id, episode } = await params;
@@ -37,9 +38,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function WatchAnimePage({ params, searchParams }: Props) {
+export default async function WatchAnimePage({ params }: Props) {
   const { id, episode } = await params;
-  const { download } = await searchParams;
   const animeId = Number(id) || 16498;
   const episodeNum = Math.max(1, Number(episode) || 1);
   const anime = await getAnimeDetail(animeId);
@@ -63,7 +63,6 @@ export default async function WatchAnimePage({ params, searchParams }: Props) {
       relations={anime?.relations || []}
       recommendations={anime?.recommendations || []}
       studio={anime?.studio || null}
-      initialDownloadOpen={download === "1"}
     />
   );
 }

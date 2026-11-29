@@ -11,6 +11,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
+export interface FilterBarValues {
+  type: "movie" | "tv";
+  genre: string;
+  year: string;
+  sort: string;
+  rating: string;
+}
+
 interface FilterBarProps {
   mediaType: "movie" | "tv";
   showTypeToggle?: boolean;
@@ -19,6 +27,7 @@ interface FilterBarProps {
   selectedYear: string;
   selectedSort: string;
   selectedMinRating: string;
+  onFilterChange?: (next: FilterBarValues) => void;
 }
 
 export function FilterBar({
@@ -29,13 +38,13 @@ export function FilterBar({
   selectedYear,
   selectedSort,
   selectedMinRating,
+  onFilterChange,
 }: FilterBarProps) {
   const router = useRouter();
   const pathname = usePathname();
 
-  const updateFilter = (patch: Record<string, string>) => {
-    const params = new URLSearchParams();
-    const next = {
+  const updateFilter = (patch: Partial<FilterBarValues>) => {
+    const next: FilterBarValues = {
       type: mediaType,
       genre: selectedGenre,
       year: selectedYear,
@@ -43,6 +52,13 @@ export function FilterBar({
       rating: selectedMinRating,
       ...patch,
     };
+
+    if (onFilterChange) {
+      onFilterChange(next);
+      return;
+    }
+
+    const params = new URLSearchParams();
     if (showTypeToggle) params.set("type", next.type);
     if (next.genre && next.genre !== "all") params.set("genre", next.genre);
     if (next.year && next.year !== "all") params.set("year", next.year);
@@ -64,7 +80,10 @@ export function FilterBar({
         <Tabs
           value={mediaType}
           onValueChange={(val) =>
-            updateFilter({ type: val, genre: "all" })
+            updateFilter({
+              type: val === "tv" ? "tv" : "movie",
+              genre: "all",
+            })
           }
         >
           <TabsList>

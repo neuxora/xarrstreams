@@ -132,7 +132,11 @@ export function QuickPreviewSheet({
 
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Button asChild className="flex-1 min-w-[130px]">
-              <Link href={watchHref} onClick={() => onOpenChange(false)}>
+              <Link
+                href={watchHref}
+                prefetch={false}
+                onClick={() => onOpenChange(false)}
+              >
                 <Play className="h-4 w-4 fill-current" strokeWidth={1.75} />
                 Play Now
               </Link>
@@ -141,6 +145,7 @@ export function QuickPreviewSheet({
             <Button asChild variant="secondary">
               <Link
                 href={`${watchHref}?download=1`}
+                prefetch={false}
                 onClick={() => onOpenChange(false)}
               >
                 <Download className="h-4 w-4" strokeWidth={1.75} />

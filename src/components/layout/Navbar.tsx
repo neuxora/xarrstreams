@@ -111,6 +111,7 @@ export function Navbar() {
       <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between px-4 py-4 sm:px-8">
         <Link
           href="/"
+          prefetch={false}
           className="pointer-events-auto inline-flex min-h-[44px] items-center gap-2.5 rounded-full bg-[#09090B]/70 px-3.5 py-1.5 backdrop-blur-xl border border-white/[0.1] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-[#121215]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
           aria-label="XarrStreams Home"
         >
@@ -171,6 +172,7 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 aria-label={item.label}
                 aria-current={active ? "page" : undefined}
                 className={cn(

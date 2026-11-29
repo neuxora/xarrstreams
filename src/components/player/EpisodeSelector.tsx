@@ -172,6 +172,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                   >
                     <Link
                       href={`/watch/tv/${props.tvId}/${props.currentSeason}/${ep.episodeNumber}`}
+                      prefetch={false}
                       className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] rounded-lg"
                     >
                       <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]">
@@ -349,6 +350,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                     <Link
                       key={epNum}
                       href={`/watch/anime/${props.animeId}/${epNum}`}
+                      prefetch={false}
                       className={cn(
                         "relative flex min-h-[44px] items-center justify-center gap-1 rounded-lg border text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
                         isCurrent
