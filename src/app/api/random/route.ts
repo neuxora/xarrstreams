@@ -3,18 +3,13 @@ import { z } from "zod";
 import { getTopAllTimeAnime, getTrendingAnime } from "@/lib/anilist";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getDiscoverMedia, getTrendingAll } from "@/lib/tmdb";
+import { buildWatchHref } from "@/lib/urls";
 import type { MediaItem } from "@/types/media";
 
 const randomQuerySchema = z.object({
   type: z.enum(["all", "movie", "tv", "anime"]).default("all"),
   genres: z.string().max(40).optional(),
 });
-
-function buildWatchHref(item: MediaItem): string {
-  if (item.mediaType === "movie") return `/watch/movie/${item.id}`;
-  if (item.mediaType === "tv") return `/watch/tv/${item.id}/1/1`;
-  return `/watch/anime/${item.id}/1`;
-}
 
 export async function GET(request: Request) {
   const ip = getClientIp(request);

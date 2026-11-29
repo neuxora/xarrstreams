@@ -43,9 +43,9 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     const airingHeading = page.getByRole("heading", { name: /airing today/i });
     if (await airingHeading.isVisible()) {
       await expect(
-        page.getByRole("button", { name: /hari ini/i })
+        page.getByRole("button", { name: /^today/i })
       ).toBeVisible();
-      const tomorrowBtn = page.getByRole("button", { name: /besok/i });
+      const tomorrowBtn = page.getByRole("button", { name: /^tomorrow/i });
       await expect(tomorrowBtn).toBeVisible();
       await expect(
         page.getByRole("button", { name: /scroll airing today right/i })
@@ -232,20 +232,20 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
 
     // Delete single item (Dune)
     await page
-      .getByRole("button", { name: /hapus dune dari continue watching/i })
+      .getByRole("button", { name: /remove dune from continue watching/i })
       .click();
     await expect(
-      page.getByRole("button", { name: /hapus dune dari continue watching/i })
+      page.getByRole("button", { name: /remove dune from continue watching/i })
     ).toHaveCount(0);
     await expect(
       page.getByRole("button", {
-        name: /hapus game of thrones dari continue watching/i,
+        name: /remove game of thrones from continue watching/i,
       })
     ).toBeVisible();
 
     // Clear all with 2-step confirmation
-    await page.getByRole("button", { name: /hapus semua/i }).click();
-    await page.getByRole("button", { name: /yakin hapus\?/i }).click();
+    await page.getByRole("button", { name: /clear all/i }).click();
+    await page.getByRole("button", { name: /confirm clear\?/i }).click();
     await expect(page.getByText("Continue Watching")).toHaveCount(0);
   });
 
@@ -300,9 +300,9 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
   }) => {
     await page.goto("/my-list");
     await page.getByRole("tab", { name: /^playlists$/i }).click();
-    await expect(page.getByLabel(/nama playlist/i)).toBeVisible();
-    await page.getByLabel(/nama playlist/i).fill("Weekend Marathon");
-    await page.getByRole("button", { name: /buat playlist/i }).click();
+    await expect(page.getByLabel(/playlist name/i)).toBeVisible();
+    await page.getByLabel(/playlist name/i).fill("Weekend Marathon");
+    await page.getByRole("button", { name: /create playlist/i }).click();
     await expect(
       page.getByRole("heading", { name: "Weekend Marathon" })
     ).toBeVisible();
@@ -316,8 +316,24 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
 
     await page.getByRole("tab", { name: /^history$/i }).click();
     await expect(
-      page.getByPlaceholder(/cari di riwayat tontonan/i)
+      page.getByPlaceholder(/search watch history/i)
     ).toBeVisible();
     await expectNoSevereA11y(page);
+  });
+
+  test("Branded 404, robots.txt, and sitemap.xml work cleanly", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/this-route-does-not-exist");
+    await expect(
+      page.getByRole("heading", { name: /page not found/i })
+    ).toBeVisible();
+    await expectNoSevereA11y(page);
+
+    const robotsRes = await request.get("/robots.txt");
+    expect(robotsRes.status()).toBe(200);
+    const sitemapRes = await request.get("/sitemap.xml");
+    expect(sitemapRes.status()).toBe(200);
   });
 });

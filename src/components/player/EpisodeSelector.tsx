@@ -293,7 +293,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
             max={total}
             value={jumpValue}
             onChange={(e) => setJumpValue(e.target.value)}
-            placeholder="Lompat ke Ep..."
+            placeholder="Jump to Ep..."
             aria-label="Jump to episode number"
             className="h-10 w-36 rounded-lg border border-white/[0.1] bg-[#09090B] px-3 text-xs text-[#FAFAFA] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
           />

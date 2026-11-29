@@ -12,20 +12,13 @@ import {
   removeContinueWatchingItem,
   STORAGE_SYNC_EVENT,
 } from "@/lib/storage";
+import { buildWatchHref } from "@/lib/urls";
 import type { WatchProgressItem } from "@/types/media";
 
 function formatRemaining(currentTime: number, duration: number): string {
   if (!duration || duration <= currentTime) return "Resume";
   const mins = Math.max(1, Math.round((duration - currentTime) / 60));
   return `${mins}m left`;
-}
-
-function getProgressHref(item: WatchProgressItem): string {
-  if (item.mediaType === "movie") return `/watch/movie/${item.id}`;
-  if (item.mediaType === "tv") {
-    return `/watch/tv/${item.id}/${item.season || 1}/${item.episode || 1}`;
-  }
-  return `/watch/anime/${item.id}/${item.episode || 1}`;
 }
 
 export function ContinueWatchingRow() {
@@ -55,7 +48,7 @@ export function ContinueWatchingRow() {
   const handleRemoveOne = (item: WatchProgressItem) => {
     const next = removeContinueWatchingItem(item.key);
     setItems(next);
-    toast.success(`"${item.title}" dihapus dari Continue Watching`);
+    toast.success(`Removed "${item.title}" from Continue Watching`);
 
     void fetch("/api/progress", {
       method: "DELETE",
@@ -72,7 +65,7 @@ export function ContinueWatchingRow() {
     clearContinueWatching();
     setItems([]);
     setConfirmClear(false);
-    toast.success("Semua riwayat Continue Watching dihapus");
+    toast.success("Cleared Continue Watching history");
 
     void fetch("/api/progress", {
       method: "DELETE",
@@ -96,7 +89,7 @@ export function ContinueWatchingRow() {
           className="h-9 gap-1.5 text-xs"
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span>{confirmClear ? "Yakin Hapus?" : "Hapus Semua"}</span>
+          <span>{confirmClear ? "Confirm Clear?" : "Clear All"}</span>
         </Button>
       </div>
 
@@ -114,7 +107,7 @@ export function ContinueWatchingRow() {
                 className="group relative min-w-[260px] max-w-[260px] shrink-0 overflow-hidden rounded-xl border border-white/[0.08] bg-[#121215] sm:min-w-[300px] sm:max-w-[300px]"
               >
                 <Link
-                  href={getProgressHref(item)}
+                  href={buildWatchHref(item)}
                   className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
                 >
                   <div className="relative aspect-video w-full overflow-hidden bg-[#1E1E24]">
@@ -168,7 +161,7 @@ export function ContinueWatchingRow() {
                 <button
                   type="button"
                   onClick={() => handleRemoveOne(item)}
-                  aria-label={`Hapus ${item.title} dari Continue Watching`}
+                  aria-label={`Remove ${item.title} from Continue Watching`}
                   className="absolute right-2 top-2 z-10 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/75 text-[#FAFAFA] backdrop-blur-md transition-all hover:bg-[#E11D48] md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 cursor-pointer focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
                 >
                   <X className="h-4 w-4" strokeWidth={1.75} />

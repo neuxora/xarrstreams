@@ -10,34 +10,26 @@ import {
   ChevronRight,
   Clapperboard,
   Download,
-  Layers,
   ListPlus,
   Maximize2,
   Minimize2,
-  Play,
-  Plus,
   Server,
   Share2,
   ShieldCheck,
   ShieldOff,
   Star,
-  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { VidRiftPlayer } from "@/components/player/VidRiftPlayer";
 import { DownloadModal } from "@/components/player/DownloadModal";
 import { EpisodeSelector } from "@/components/player/EpisodeSelector";
 import { CastCarousel } from "@/components/player/CastCarousel";
+import { CollectionSagaCard } from "@/components/player/CollectionSagaCard";
+import { PlaylistPickerDialog } from "@/components/player/PlaylistPickerDialog";
 import { ReviewsSection } from "@/components/player/ReviewsSection";
+import { UpNextOverlay } from "@/components/player/UpNextOverlay";
 import { TrailerModal } from "@/components/media/TrailerModal";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { getAvailableServers, type PlayerServerId } from "@/lib/servers";
@@ -122,7 +114,6 @@ export function WatchPageClient({
   const [trailerOpen, setTrailerOpen] = React.useState(false);
   const [playlistOpen, setPlaylistOpen] = React.useState(false);
   const [playlists, setPlaylists] = React.useState<CustomPlaylist[]>([]);
-  const [newPlaylistName, setNewPlaylistName] = React.useState("");
   const [autoNextSec, setAutoNextSec] = React.useState<number | null>(null);
   const [theaterMode, setTheaterMode] = React.useState(false);
   const [dub, setDub] = React.useState(false);
@@ -229,9 +220,8 @@ export function WatchPageClient({
     );
   };
 
-  const handleCreatePlaylistAndAdd = (e: React.FormEvent) => {
-    e.preventDefault();
-    const created = createPlaylist(newPlaylistName);
+  const handleCreatePlaylistAndAdd = (name: string) => {
+    const created = createPlaylist(name);
     if (!created) return;
     const res = toggleItemInPlaylist(created.id, {
       key: mediaKey,
@@ -244,7 +234,6 @@ export function WatchPageClient({
       genres,
     });
     setPlaylists(res.playlists);
-    setNewPlaylistName("");
     toast.success(`Created "${created.name}" and added "${title}"`);
   };
 
@@ -312,42 +301,16 @@ export function WatchPageClient({
           />
 
           {autoNextSec !== null && nextEpHref && (
-            <div
-              role="dialog"
-              aria-label="Up next episode countdown"
-              className="mx-auto mt-3 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E11D48]/35 bg-[#121215]/95 px-4 py-3 shadow-2xl"
-            >
-              <div className="space-y-0.5">
-                <p className="text-xs font-medium text-[#FDA4AF] tabular-nums">
-                  Up Next in {autoNextSec}s
-                </p>
-                <p className="text-sm font-semibold text-[#FAFAFA]">
-                  {title} · Episode {activeEpisode + 1}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() => {
-                    setAutoNextSec(null);
-                    router.push(nextEpHref);
-                  }}
-                >
-                  <Play className="h-3.5 w-3.5 fill-current" />
-                  Play Next Now
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => setAutoNextSec(null)}
-                >
-                  <X className="h-3.5 w-3.5" />
-                  Cancel
-                </Button>
-              </div>
-            </div>
+            <UpNextOverlay
+              seconds={autoNextSec}
+              title={title}
+              nextEpisode={activeEpisode + 1}
+              onPlayNow={() => {
+                setAutoNextSec(null);
+                router.push(nextEpHref);
+              }}
+              onCancel={() => setAutoNextSec(null)}
+            />
           )}
         </div>
 
@@ -457,7 +420,7 @@ export function WatchPageClient({
               ) : (
                 <div className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/[0.06] bg-[#09090B]/60 px-3.5 py-1.5 text-xs text-[#A1A1AA]">
                   <ShieldOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                  <span>Popup Shield: pilih server alternatif</span>
+                  <span>Popup Shield: switch to alternate server</span>
                 </div>
               )}
             </div>
@@ -465,7 +428,7 @@ export function WatchPageClient({
 
           {currentServerConfig.supportsSandbox && popupShield && (
             <p className="text-xs text-[#A1A1AA]">
-              Jika video tidak muncul atau menolak diputar, coba matikan Popup Shield atau pindah server.
+              If video fails to load or play, try disabling Popup Shield or switching servers.
             </p>
           )}
         </section>
@@ -637,7 +600,7 @@ export function WatchPageClient({
       {mediaType === "anime" && relations.length > 0 && (
         <section className="mx-auto max-w-6xl space-y-4">
           <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
-            Season &amp; Urutan Nonton
+            Seasons &amp; Watch Order
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {relations.map((rel) => (
@@ -675,67 +638,11 @@ export function WatchPageClient({
 
       {/* Franchise Collection Banner & Saga Strip */}
       {mediaType === "movie" && collection && (
-        <section className="mx-auto max-w-6xl space-y-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5">
-              <Layers className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
-              <div>
-                <p className="text-xs font-medium text-[#A1A1AA]">
-                  Franchise Collection
-                </p>
-                <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
-                  {collection.name}
-                </h2>
-              </div>
-            </div>
-            <Link
-              href={`/collection/${collection.id}`}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-white/10 bg-[#1E1E24] px-3.5 text-xs font-medium text-[#FAFAFA] transition-colors hover:bg-white/10"
-            >
-              View full saga
-              <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          {collectionParts.length > 0 && (
-            <div className="flex gap-3 overflow-x-auto pb-1">
-              {collectionParts.map((part, idx) => {
-                const isCurrent = part.id === id;
-                return (
-                  <Link
-                    key={part.key}
-                    href={`/watch/movie/${part.id}`}
-                    className={cn(
-                      "flex min-w-[200px] max-w-[200px] shrink-0 items-center gap-3 rounded-xl border p-2.5 transition-colors",
-                      isCurrent
-                        ? "border-[#F7F4EF] bg-[#1E1E24]"
-                        : "border-white/[0.06] bg-[#09090B]/70 hover:bg-[#1E1E24]"
-                    )}
-                  >
-                    <div className="h-14 w-10 shrink-0 overflow-hidden rounded-md bg-[#1E1E24]">
-                      {part.posterUrl && (
-                        <img
-                          src={part.posterUrl}
-                          alt={part.title}
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-[11px] text-[#A1A1AA] tabular-nums">
-                        Part {idx + 1} · {part.year || "TBA"}
-                      </p>
-                      <p className="truncate text-xs font-semibold text-[#FAFAFA]">
-                        {part.title}
-                      </p>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </section>
+        <CollectionSagaCard
+          collection={collection}
+          parts={collectionParts}
+          currentMovieId={id}
+        />
       )}
 
       {/* Cast */}
@@ -777,67 +684,15 @@ export function WatchPageClient({
         title={title}
       />
 
-      <Dialog open={playlistOpen} onOpenChange={setPlaylistOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Save to Custom Playlist</DialogTitle>
-            <DialogDescription>
-              Organize &ldquo;{title}&rdquo; into your personal watch folders.
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleCreatePlaylistAndAdd} className="flex gap-2">
-            <input
-              type="text"
-              value={newPlaylistName}
-              onChange={(e) => setNewPlaylistName(e.target.value)}
-              placeholder="New playlist name..."
-              aria-label="New playlist name"
-              className="h-10 flex-1 rounded-lg border border-white/[0.1] bg-[#09090B] px-3 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
-            />
-            <Button type="submit" size="sm">
-              <Plus className="h-4 w-4" />
-              Create
-            </Button>
-          </form>
-
-          <div className="max-h-64 space-y-2 overflow-y-auto pt-1">
-            {playlists.length === 0 ? (
-              <p className="rounded-xl border border-white/[0.06] bg-[#09090B]/60 p-4 text-center text-xs text-[#A1A1AA]">
-                No custom playlists yet. Create your first folder above.
-              </p>
-            ) : (
-              playlists.map((pl) => {
-                const checked = pl.items.some((i) => i.key === mediaKey);
-                return (
-                  <button
-                    key={pl.id}
-                    type="button"
-                    onClick={() => handleTogglePlaylistItem(pl.id, pl.name)}
-                    className={cn(
-                      "flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-left text-sm transition-colors cursor-pointer",
-                      checked
-                        ? "border-emerald-500/40 bg-emerald-500/15 text-[#FAFAFA]"
-                        : "border-white/[0.08] bg-[#141418] text-[#D4D4D8] hover:bg-white/[0.08]"
-                    )}
-                  >
-                    <div className="min-w-0">
-                      <p className="truncate font-medium">{pl.name}</p>
-                      <p className="text-xs text-[#A1A1AA] tabular-nums">
-                        {pl.items.length}{" "}
-                        {pl.items.length === 1 ? "title" : "titles"}
-                      </p>
-                    </div>
-                    {checked && (
-                      <Check className="h-4 w-4 shrink-0 text-emerald-400" />
-                    )}
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <PlaylistPickerDialog
+        open={playlistOpen}
+        onOpenChange={setPlaylistOpen}
+        mediaKey={mediaKey}
+        title={title}
+        playlists={playlists}
+        onTogglePlaylistItem={handleTogglePlaylistItem}
+        onCreatePlaylistAndAdd={handleCreatePlaylistAndAdd}
+      />
     </div>
   );
 }

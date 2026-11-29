@@ -132,6 +132,8 @@ export function HeroBanner({
             <img
               src={activeItem.backdropUrl || activeItem.posterUrl || ""}
               alt={activeItem.title}
+              fetchPriority="high"
+              decoding="async"
               className="h-full w-full object-cover object-center"
             />
           ) : (

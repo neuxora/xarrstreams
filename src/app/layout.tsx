@@ -19,6 +19,9 @@ const spaceGrotesk = Space_Grotesk({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://xarrstreams.vercel.app"
+  ),
   title: {
     default: "XarrStreams — Watch & Download Movies, TV Shows & Anime",
     template: "%s | XarrStreams",
@@ -55,13 +58,22 @@ export default function RootLayout({
       <head>
         <link rel="preconnect" href="https://embed.vidrift.net" />
         <link rel="preconnect" href="https://image.tmdb.org" />
+        <link rel="preconnect" href="https://s4.anilist.co" />
       </head>
       <body className="min-h-screen bg-[#09090B] text-[#FAFAFA] antialiased">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-xl focus:bg-[#F7F4EF] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#09090B]"
+        >
+          Skip to main content
+        </a>
         <div aria-hidden="true" className="film-grain" />
         <Providers>
           <Navbar />
           <CommandSearch />
-          <main className="min-h-screen">{children}</main>
+          <main id="main-content" className="min-h-screen">
+            {children}
+          </main>
           <Footer />
         </Providers>
       </body>

@@ -26,6 +26,9 @@ const eslintConfig = [
   {
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
+      // next.config.ts intentionally enables images.unoptimized for TMDB/AniList CDNs
+      // to stay within Vercel Hobby image optimization quotas.
+      "@next/next/no-img-element": "off",
     },
   },
 ];

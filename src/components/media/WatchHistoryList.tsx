@@ -9,19 +9,12 @@ import {
   clearContinueWatching,
   removeContinueWatchingItem,
 } from "@/lib/storage";
+import { buildWatchHref } from "@/lib/urls";
 import type { WatchProgressItem } from "@/types/media";
 
 interface WatchHistoryListProps {
   items: WatchProgressItem[];
   onChange: (next: WatchProgressItem[]) => void;
-}
-
-function buildWatchHref(item: WatchProgressItem): string {
-  if (item.mediaType === "movie") return `/watch/movie/${item.id}`;
-  if (item.mediaType === "tv") {
-    return `/watch/tv/${item.id}/${item.season || 1}/${item.episode || 1}`;
-  }
-  return `/watch/anime/${item.id}/${item.episode || 1}`;
 }
 
 export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
@@ -47,7 +40,7 @@ export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
 
   const groups = React.useMemo(() => {
     if (nowMs === null) {
-      return [{ label: "Semua Riwayat", entries: filtered }];
+      return [{ label: "All History", entries: filtered }];
     }
     const nowDate = new Date(nowMs);
     const startToday = new Date(
@@ -72,19 +65,21 @@ export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
     }
 
     return [
-      { label: "Hari Ini", entries: today },
-      { label: "Kemarin", entries: yesterday },
-      { label: "Sebelumnya", entries: earlier },
+      { label: "Today", entries: today },
+      { label: "Yesterday", entries: yesterday },
+      { label: "Earlier", entries: earlier },
     ].filter((g) => g.entries.length > 0);
   }, [filtered, nowMs]);
 
   const handleRemoveOne = (item: WatchProgressItem) => {
     const next = removeContinueWatchingItem(item.key);
     onChange(next);
-    void fetch(`/api/progress?key=${encodeURIComponent(item.key)}`, {
+    void fetch("/api/progress", {
       method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mediaKey: item.key }),
     }).catch(() => {});
-    toast.success(`"${item.title}" dihapus dari riwayat.`);
+    toast.success(`Removed "${item.title}" from watch history.`);
   };
 
   const handleClearAll = () => {
@@ -95,8 +90,12 @@ export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
     clearContinueWatching();
     onChange([]);
     setConfirmClear(false);
-    void fetch("/api/progress?all=1", { method: "DELETE" }).catch(() => {});
-    toast.success("Seluruh riwayat tontonan dibersihkan.");
+    void fetch("/api/progress", {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ clearAll: true }),
+    }).catch(() => {});
+    toast.success("Cleared all watch history.");
   };
 
   return (
@@ -111,8 +110,8 @@ export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari di riwayat tontonan..."
-            aria-label="Cari di riwayat tontonan"
+            placeholder="Search watch history..."
+            aria-label="Search watch history"
             className="h-10 w-full rounded-xl border border-white/[0.1] bg-[#121215] pl-9 pr-3 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
           />
         </div>
@@ -126,7 +125,7 @@ export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
             className="h-10 self-start sm:self-auto"
           >
             <Trash2 className="h-4 w-4" />
-            {confirmClear ? "Konfirmasi Hapus Semua" : "Hapus Semua Riwayat"}
+            {confirmClear ? "Confirm Clear All" : "Clear History"}
           </Button>
         )}
       </div>
@@ -134,8 +133,8 @@ export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
       {filtered.length === 0 ? (
         <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-10 text-center text-sm text-[#A1A1AA]">
           {items.length === 0
-            ? "Belum ada riwayat tontonan."
-            : "Tidak ada riwayat tontonan yang cocok dengan pencarian."}
+            ? "No watch history yet."
+            : "No matching titles in watch history."}
         </div>
       ) : (
         <div className="space-y-6">

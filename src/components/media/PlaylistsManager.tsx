@@ -10,17 +10,12 @@ import {
   deletePlaylist,
   toggleItemInPlaylist,
 } from "@/lib/storage";
+import { buildWatchHref } from "@/lib/urls";
 import type { CustomPlaylist, MyListItem } from "@/types/media";
 
 interface PlaylistsManagerProps {
   playlists: CustomPlaylist[];
   onChange: (next: CustomPlaylist[]) => void;
-}
-
-function buildWatchHref(item: MyListItem): string {
-  if (item.mediaType === "movie") return `/watch/movie/${item.id}`;
-  if (item.mediaType === "tv") return `/watch/tv/${item.id}/1/1`;
-  return `/watch/anime/${item.id}/1`;
 }
 
 export function PlaylistsManager({
@@ -34,25 +29,25 @@ export function PlaylistsManager({
     e.preventDefault();
     const created = createPlaylist(name, description);
     if (!created) {
-      toast.error("Masukkan nama playlist terlebih dahulu.");
+      toast.error("Please enter a playlist name first.");
       return;
     }
     onChange([created, ...playlists]);
     setName("");
     setDescription("");
-    toast.success(`Playlist "${created.name}" berhasil dibuat.`);
+    toast.success(`Created playlist "${created.name}".`);
   };
 
   const handleDelete = (pl: CustomPlaylist) => {
     const next = deletePlaylist(pl.id);
     onChange(next);
-    toast.success(`Playlist "${pl.name}" dihapus.`);
+    toast.success(`Deleted playlist "${pl.name}".`);
   };
 
   const handleRemoveItem = (pl: CustomPlaylist, item: MyListItem) => {
     const res = toggleItemInPlaylist(pl.id, item);
     onChange(res.playlists);
-    toast.success(`"${item.title}" dihapus dari "${pl.name}".`);
+    toast.success(`Removed "${item.title}" from "${pl.name}".`);
   };
 
   const handleSharePlaylist = async (pl: CustomPlaylist) => {
@@ -68,9 +63,9 @@ export function PlaylistsManager({
     ];
     try {
       await navigator.clipboard.writeText(lines.join("\n"));
-      toast.success(`Link daftar tontonan "${pl.name}" disalin ke clipboard.`);
+      toast.success(`Copied shareable link list for "${pl.name}".`);
     } catch {
-      toast.error("Gagal menyalin daftar playlist.");
+      toast.error("Unable to copy playlist links.");
     }
   };
 
@@ -85,14 +80,14 @@ export function PlaylistsManager({
             htmlFor="playlist-name-input"
             className="text-xs font-medium text-[#D4D4D8]"
           >
-            Nama Playlist
+            Playlist Name
           </label>
           <input
             id="playlist-name-input"
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Weekend Marathon, Anime Favorit..."
+            placeholder="Weekend Marathon, Top Anime..."
             className="h-10 w-full rounded-lg border border-white/[0.1] bg-[#09090B] px-3 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
           />
         </div>
@@ -102,28 +97,28 @@ export function PlaylistsManager({
             htmlFor="playlist-desc-input"
             className="text-xs font-medium text-[#D4D4D8]"
           >
-            Catatan Singkat (Opsional)
+            Short Note (Optional)
           </label>
           <input
             id="playlist-desc-input"
             type="text"
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            placeholder="Film sci-fi dan thriller pilihan..."
+            placeholder="Curated sci-fi and thriller picks..."
             className="h-10 w-full rounded-lg border border-white/[0.1] bg-[#09090B] px-3 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
           />
         </div>
 
         <Button type="submit" className="h-10">
           <FolderPlus className="h-4 w-4" />
-          Buat Playlist
+          Create Playlist
         </Button>
       </form>
 
       {playlists.length === 0 ? (
         <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-10 text-center text-sm text-[#A1A1AA]">
-          Belum ada custom playlist. Buat folder baru di atas atau klik tombol
-          Playlist di halaman tonton mana saja.
+          No custom playlists yet. Create your first folder above or use the
+          Playlist button on any watch page.
         </div>
       ) : (
         <div className="grid gap-5 md:grid-cols-2">
@@ -145,7 +140,7 @@ export function PlaylistsManager({
                     )}
                     <p className="text-xs text-[#A1A1AA] tabular-nums">
                       {pl.items.length}{" "}
-                      {pl.items.length === 1 ? "judul" : "judul"}
+                      {pl.items.length === 1 ? "title" : "titles"}
                     </p>
                   </div>
 
@@ -173,8 +168,8 @@ export function PlaylistsManager({
 
                 {pl.items.length === 0 ? (
                   <p className="rounded-xl border border-white/[0.06] bg-[#09090B]/60 px-3 py-4 text-center text-xs text-[#A1A1AA]">
-                    Folder ini masih kosong. Tambahkan judul lewat tombol
-                    Playlist di halaman tonton.
+                    This folder is empty. Add titles using the Playlist button
+                    on any watch page.
                   </p>
                 ) : (
                   <div className="space-y-2">
