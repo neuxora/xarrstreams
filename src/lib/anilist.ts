@@ -200,6 +200,80 @@ export async function getSeasonalAnime(
   return (data?.Page?.media || []).map(mapAniListMedia);
 }
 
+export type AnimeSeasonSort = "POPULARITY_DESC" | "SCORE_DESC" | "TRENDING_DESC";
+export type AnimeFormatFilter = "ALL" | "TV" | "MOVIE" | "ONA";
+
+const SEASONAL_PAGE_QUERY = `
+query GetSeasonalAnimePage(
+  $season: MediaSeason!
+  $seasonYear: Int!
+  $page: Int = 1
+  $perPage: Int = 12
+  $sort: [MediaSort] = [POPULARITY_DESC]
+  $format: MediaFormat
+) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      hasNextPage
+    }
+    media(
+      type: ANIME
+      season: $season
+      seasonYear: $seasonYear
+      sort: $sort
+      format: $format
+      isAdult: false
+    ) {
+      id
+      idMal
+      title { romaji english }
+      description(asHtml: false)
+      format
+      episodes
+      averageScore
+      seasonYear
+      coverImage { large extraLarge }
+      bannerImage
+      genres
+      nextAiringEpisode { airingAt timeUntilAiring episode }
+      studios(isMain: true) { nodes { id name } }
+    }
+  }
+}
+`;
+
+export async function getSeasonalAnimePage(params: {
+  season: AnimeSeason;
+  seasonYear: number;
+  page?: number;
+  perPage?: number;
+  sort?: AnimeSeasonSort;
+  format?: AnimeFormatFilter;
+}): Promise<{ items: MediaItem[]; hasNextPage: boolean }> {
+  const variables: Record<string, unknown> = {
+    season: params.season,
+    seasonYear: params.seasonYear,
+    page: params.page ?? 1,
+    perPage: params.perPage ?? 12,
+    sort: [params.sort ?? "POPULARITY_DESC"],
+  };
+  if (params.format && params.format !== "ALL") {
+    variables.format = params.format;
+  }
+
+  const data = await fetchAniList<{
+    Page?: {
+      pageInfo?: { hasNextPage?: boolean | null } | null;
+      media?: RawAniListMedia[];
+    } | null;
+  }>(SEASONAL_PAGE_QUERY, variables, 3600);
+
+  return {
+    items: (data?.Page?.media || []).map(mapAniListMedia),
+    hasNextPage: Boolean(data?.Page?.pageInfo?.hasNextPage),
+  };
+}
+
 const TRENDING_ANIME_QUERY = `
 query GetTrendingAnime($page: Int = 1, $perPage: Int = 20, $sort: [MediaSort] = [TRENDING_DESC], $format: MediaFormat) {
   Page(page: $page, perPage: $perPage) {

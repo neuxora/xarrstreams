@@ -20,7 +20,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   getAnimeByStudioPage,
   getAnimeHubData,
+  getSeasonalAnimePage,
+  type AnimeFormatFilter,
   type AnimeSeason,
+  type AnimeSeasonSort,
 } from "@/lib/anilist";
 import { cn } from "@/lib/utils";
 import type { AiringScheduleItem, MediaItem } from "@/types/media";
@@ -57,16 +60,43 @@ const MORE_STUDIOS = [
 
 const ALL_STUDIOS = [...TOP_STUDIOS, ...MORE_STUDIOS] as const;
 
-interface StudioCacheEntry {
+interface CachePageEntry {
   items: MediaItem[];
   page: number;
   hasNextPage: boolean;
 }
 
+function makeSeasonalKey(
+  season: AnimeSeason,
+  year: string | number,
+  sort: AnimeSeasonSort,
+  format: AnimeFormatFilter
+): string {
+  return `${season}:${year}:${sort}:${format}`;
+}
+
+function buildInitialSeasonalCache(
+  seasonalByTab: Record<AnimeSeason, MediaItem[]>,
+  initialYear: number
+): Record<string, CachePageEntry> {
+  const cache: Record<string, CachePageEntry> = {};
+  for (const s of SEASONS) {
+    const items = seasonalByTab[s.value] || [];
+    if (items.length > 0) {
+      cache[makeSeasonalKey(s.value, initialYear, "POPULARITY_DESC", "ALL")] = {
+        items,
+        page: 1,
+        hasNextPage: items.length >= 12,
+      };
+    }
+  }
+  return cache;
+}
+
 function buildInitialStudioCache(
   studioMap: Record<string, MediaItem[]>
-): Record<string, StudioCacheEntry> {
-  const cache: Record<string, StudioCacheEntry> = {};
+): Record<string, CachePageEntry> {
+  const cache: Record<string, CachePageEntry> = {};
   for (const [studio, items] of Object.entries(studioMap)) {
     if (items.length > 0) {
       cache[studio] = {
@@ -121,15 +151,27 @@ export function AnimeHubClient({
   const [selectedYear, setSelectedYear] = React.useState<string>(
     String(initialYear)
   );
+  const [selectedSort, setSelectedSort] =
+    React.useState<AnimeSeasonSort>("POPULARITY_DESC");
+  const [selectedFormat, setSelectedFormat] =
+    React.useState<AnimeFormatFilter>("ALL");
+  const [seasonalCache, setSeasonalCache] = React.useState<
+    Record<string, CachePageEntry>
+  >(() => buildInitialSeasonalCache(seasonalByTab, initialYear));
+  const [seasonalLoading, setSeasonalLoading] = React.useState(false);
+  const [seasonalLoadingMore, setSeasonalLoadingMore] = React.useState(false);
   const [selectedStudio, setSelectedStudio] = React.useState<string>("MAPPA");
   const [showAllStudios, setShowAllStudios] = React.useState(false);
   const [studioCache, setStudioCache] = React.useState<
-    Record<string, StudioCacheEntry>
+    Record<string, CachePageEntry>
   >(() => buildInitialStudioCache(studioMap));
   const [studioLoading, setStudioLoading] = React.useState(false);
   const [studioLoadingMore, setStudioLoadingMore] = React.useState(false);
   const [previewItem, setPreviewItem] = React.useState<MediaItem | null>(null);
   const studioReqRef = React.useRef(0);
+  const seasonalReqRef = React.useRef(0);
+  const seasonalCacheRef = React.useRef(seasonalCache);
+  seasonalCacheRef.current = seasonalCache;
 
   React.useEffect(() => {
     if (initialTrending.length > 0 || topAllTime.length > 0) return;
@@ -145,6 +187,13 @@ export function AnimeHubClient({
           data.animeMovies.length > 0
         ) {
           setHubData(data);
+          const seededSeasonal = buildInitialSeasonalCache(
+            data.seasonalByTab,
+            initialYear
+          );
+          if (Object.keys(seededSeasonal).length > 0) {
+            setSeasonalCache((prev) => ({ ...seededSeasonal, ...prev }));
+          }
           const mappaItems = data.studioMap["MAPPA"] || [];
           if (mappaItems.length > 0) {
             setStudioCache((prev) => ({
@@ -167,6 +216,119 @@ export function AnimeHubClient({
       cancelled = true;
     };
   }, [initialTrending.length, initialYear, topAllTime.length]);
+
+  const loadSeasonal = async (
+    season: AnimeSeason,
+    yearStr: string,
+    sort: AnimeSeasonSort,
+    format: AnimeFormatFilter
+  ) => {
+    const key = makeSeasonalKey(season, yearStr, sort, format);
+    if (seasonalCacheRef.current[key]) {
+      seasonalReqRef.current += 1;
+      setSeasonalLoading(false);
+      setSeasonalLoadingMore(false);
+      return;
+    }
+
+    const reqId = ++seasonalReqRef.current;
+    setSeasonalLoading(true);
+    setSeasonalLoadingMore(false);
+
+    try {
+      const res = await getSeasonalAnimePage({
+        season,
+        seasonYear: Number(yearStr),
+        page: 1,
+        perPage: 12,
+        sort,
+        format,
+      });
+      if (seasonalReqRef.current !== reqId) return;
+      setSeasonalCache((prev) => ({
+        ...prev,
+        [key]: {
+          items: res.items,
+          page: 1,
+          hasNextPage: res.hasNextPage,
+        },
+      }));
+    } catch {
+      // Leave empty state on transient error
+    } finally {
+      if (seasonalReqRef.current === reqId) {
+        setSeasonalLoading(false);
+      }
+    }
+  };
+
+  const handleSeasonalChange = (patch: {
+    season?: AnimeSeason;
+    year?: string;
+    sort?: AnimeSeasonSort;
+    format?: AnimeFormatFilter;
+  }) => {
+    const nextSeason = patch.season ?? selectedSeason;
+    const nextYear = patch.year ?? selectedYear;
+    const nextSort = patch.sort ?? selectedSort;
+    const nextFormat = patch.format ?? selectedFormat;
+
+    if (patch.season) setSelectedSeason(patch.season);
+    if (patch.year) setSelectedYear(patch.year);
+    if (patch.sort) setSelectedSort(patch.sort);
+    if (patch.format) setSelectedFormat(patch.format);
+
+    void loadSeasonal(nextSeason, nextYear, nextSort, nextFormat);
+  };
+
+  const handleLoadMoreSeasonal = async () => {
+    const key = makeSeasonalKey(
+      selectedSeason,
+      selectedYear,
+      selectedSort,
+      selectedFormat
+    );
+    const current = seasonalCache[key];
+    if (!current || !current.hasNextPage || seasonalLoadingMore) return;
+
+    const nextPage = current.page + 1;
+    const reqId = ++seasonalReqRef.current;
+    setSeasonalLoadingMore(true);
+
+    try {
+      const res = await getSeasonalAnimePage({
+        season: selectedSeason,
+        seasonYear: Number(selectedYear),
+        page: nextPage,
+        perPage: 12,
+        sort: selectedSort,
+        format: selectedFormat,
+      });
+      if (seasonalReqRef.current !== reqId) return;
+      setSeasonalCache((prev) => {
+        const entry = prev[key];
+        const existingKeys = new Set((entry?.items || []).map((i) => i.key));
+        const merged = [
+          ...(entry?.items || []),
+          ...res.items.filter((i) => !existingKeys.has(i.key)),
+        ];
+        return {
+          ...prev,
+          [key]: {
+            items: merged,
+            page: nextPage,
+            hasNextPage: res.hasNextPage,
+          },
+        };
+      });
+    } catch {
+      // Keep already loaded items
+    } finally {
+      if (seasonalReqRef.current === reqId) {
+        setSeasonalLoadingMore(false);
+      }
+    }
+  };
 
   const handleSelectStudio = async (studio: string) => {
     setSelectedStudio(studio);
@@ -242,14 +404,10 @@ export function AnimeHubClient({
   const currentStudioEntry = studioCache[selectedStudio];
   const studioItems = currentStudioEntry?.items || [];
   const visibleStudios = showAllStudios ? ALL_STUDIOS : TOP_STUDIOS;
-  const years = [initialYear, initialYear - 1, initialYear - 2, initialYear - 3];
-
-  const filterByYear = (list: MediaItem[]) => {
-    const yr = Number(selectedYear);
-    if (yr === initialYear) return list;
-    const matched = list.filter((i) => Number(i.year) === yr);
-    return matched.length > 0 ? matched : list;
-  };
+  const years = Array.from(
+    { length: Math.max(1, initialYear - 2015 + 1) },
+    (_, idx) => initialYear - idx
+  );
 
   return (
     <div className="space-y-10 pb-20">
@@ -268,17 +426,59 @@ export function AnimeHubClient({
       <div className="space-y-12">
         <AiringTodayCarousel items={hubData.airingToday} />
 
-      {/* Seasonal Anime Tabs + Year Select */}
+      {/* Seasonal Anime Tabs + Format/Sort/Year Controls */}
       <section className="space-y-5 px-4 sm:px-8">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl">
             Seasonal Anime
           </h2>
-          <div className="flex flex-wrap items-center gap-3">
-            <Select value={selectedYear} onValueChange={setSelectedYear}>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Select
+              value={selectedFormat}
+              onValueChange={(v) =>
+                handleSeasonalChange({ format: v as AnimeFormatFilter })
+              }
+            >
+              <SelectTrigger
+                aria-label="Filter seasonal anime format"
+                className="w-[140px]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="ALL">All Formats</SelectItem>
+                <SelectItem value="TV">TV Series</SelectItem>
+                <SelectItem value="MOVIE">Movies</SelectItem>
+                <SelectItem value="ONA">ONA</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={selectedSort}
+              onValueChange={(v) =>
+                handleSeasonalChange({ sort: v as AnimeSeasonSort })
+              }
+            >
+              <SelectTrigger
+                aria-label="Sort seasonal anime"
+                className="w-[155px]"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="POPULARITY_DESC">Most Popular</SelectItem>
+                <SelectItem value="SCORE_DESC">Highest Rated</SelectItem>
+                <SelectItem value="TRENDING_DESC">Trending</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select
+              value={selectedYear}
+              onValueChange={(v) => handleSeasonalChange({ year: v })}
+            >
               <SelectTrigger
                 aria-label="Select anime year"
-                className="w-[120px]"
+                className="w-[110px]"
               >
                 <SelectValue />
               </SelectTrigger>
@@ -295,7 +495,9 @@ export function AnimeHubClient({
 
         <Tabs
           value={selectedSeason}
-          onValueChange={(v) => setSelectedSeason(v as AnimeSeason)}
+          onValueChange={(v) =>
+            handleSeasonalChange({ season: v as AnimeSeason })
+          }
         >
           <TabsList className="flex-wrap">
             {SEASONS.map((s) => (
@@ -306,30 +508,63 @@ export function AnimeHubClient({
           </TabsList>
 
           {SEASONS.map((s) => {
-            const seasonItems = filterByYear(
-              hubData.seasonalByTab[s.value] || []
+            const cacheKey = makeSeasonalKey(
+              s.value,
+              selectedYear,
+              selectedSort,
+              selectedFormat
             );
+            const entry = seasonalCache[cacheKey];
+            const seasonItems = entry?.items || [];
+            const isLoading =
+              (seasonalLoading || loadingFallback) && seasonItems.length === 0;
+
             return (
               <TabsContent key={s.value} value={s.value}>
-                {loadingFallback && seasonItems.length === 0 ? (
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                {isLoading ? (
+                  <div
+                    aria-busy="true"
+                    aria-label={`Loading ${s.label} ${selectedYear} anime`}
+                    className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+                  >
                     {Array.from({ length: 6 }).map((_, idx) => (
                       <MediaCard key={idx} loading />
                     ))}
                   </div>
                 ) : seasonItems.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-                    {seasonItems.slice(0, 12).map((item) => (
-                      <MediaCard
-                        key={item.key}
-                        item={item}
-                        onQuickPreview={setPreviewItem}
-                      />
-                    ))}
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                      {seasonItems.map((item) => (
+                        <MediaCard
+                          key={item.key}
+                          item={item}
+                          onQuickPreview={setPreviewItem}
+                        />
+                      ))}
+                    </div>
+
+                    {entry?.hasNextPage && (
+                      <div className="flex justify-center">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          disabled={seasonalLoadingMore}
+                          onClick={() => void handleLoadMoreSeasonal()}
+                          className="min-w-[180px]"
+                        >
+                          {seasonalLoadingMore && (
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                          )}
+                          {seasonalLoadingMore
+                            ? "Loading..."
+                            : `Load More ${s.label} ${selectedYear}`}
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 ) : (
                   <div className="rounded-xl border border-white/[0.08] bg-[#121215] p-6 text-sm text-[#A1A1AA]">
-                    No seasonal titles available right now.
+                    No seasonal titles available for {s.label} {selectedYear} with these filters.
                   </div>
                 )}
               </TabsContent>
