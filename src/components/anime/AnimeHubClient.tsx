@@ -10,12 +10,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { AiringTodayCarousel } from "@/components/anime/AiringTodayCarousel";
+import { HeroBanner } from "@/components/home/HeroBanner";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { MediaCard } from "@/components/media/MediaCard";
 import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getAnimeHubData, type AnimeSeason } from "@/lib/anilist";
 import { cn } from "@/lib/utils";
 import type { AiringScheduleItem, MediaItem } from "@/types/media";
-import type { AnimeSeason } from "@/lib/anilist";
 
 const STUDIOS = [
   "MAPPA",
@@ -36,6 +38,7 @@ const SEASONS: { value: AnimeSeason; label: string }[] = [
 ];
 
 interface AnimeHubClientProps {
+  initialTrending: MediaItem[];
   airingToday: AiringScheduleItem[];
   initialSeason: AnimeSeason;
   initialYear: number;
@@ -46,6 +49,7 @@ interface AnimeHubClientProps {
 }
 
 export function AnimeHubClient({
+  initialTrending,
   airingToday,
   initialSeason,
   initialYear,
@@ -54,6 +58,15 @@ export function AnimeHubClient({
   topAllTime,
   animeMovies,
 }: AnimeHubClientProps) {
+  const [hubData, setHubData] = React.useState({
+    trendingAnime: initialTrending,
+    airingToday,
+    seasonalByTab,
+    studioMap,
+    topAllTime,
+    animeMovies,
+  });
+  const [loadingFallback, setLoadingFallback] = React.useState(false);
   const [selectedSeason, setSelectedSeason] =
     React.useState<AnimeSeason>(initialSeason);
   const [selectedYear, setSelectedYear] = React.useState<string>(
@@ -62,7 +75,33 @@ export function AnimeHubClient({
   const [selectedStudio, setSelectedStudio] = React.useState<string>("MAPPA");
   const [previewItem, setPreviewItem] = React.useState<MediaItem | null>(null);
 
-  const studioItems = studioMap[selectedStudio] || [];
+  React.useEffect(() => {
+    if (initialTrending.length > 0 || topAllTime.length > 0) return;
+    let cancelled = false;
+    setLoadingFallback(true);
+
+    getAnimeHubData(initialYear, STUDIOS)
+      .then((data) => {
+        if (cancelled) return;
+        if (
+          data.trendingAnime.length > 0 ||
+          data.topAllTime.length > 0 ||
+          data.animeMovies.length > 0
+        ) {
+          setHubData(data);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoadingFallback(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [initialTrending.length, initialYear, topAllTime.length]);
+
+  const studioItems = hubData.studioMap[selectedStudio] || [];
   const years = [initialYear, initialYear - 1, initialYear - 2, initialYear - 3];
 
   const filterByYear = (list: MediaItem[]) => {
@@ -73,8 +112,21 @@ export function AnimeHubClient({
   };
 
   return (
-    <div className="space-y-12">
-      <AiringTodayCarousel items={airingToday} />
+    <div className="space-y-10 pb-20">
+      {loadingFallback && hubData.trendingAnime.length === 0 ? (
+        <div
+          aria-busy="true"
+          aria-label="Loading Anime Hub spotlight"
+          className="relative h-[68vh] min-h-[500px] max-h-[680px] w-full overflow-hidden bg-[#09090B]"
+        >
+          <Skeleton className="h-full w-full rounded-none bg-[#121215]" />
+        </div>
+      ) : (
+        <HeroBanner items={hubData.trendingAnime.slice(0, 5)} />
+      )}
+
+      <div className="space-y-12">
+        <AiringTodayCarousel items={hubData.airingToday} />
 
       {/* Seasonal Anime Tabs + Year Select */}
       <section className="space-y-5 px-4 sm:px-8">
@@ -114,10 +166,18 @@ export function AnimeHubClient({
           </TabsList>
 
           {SEASONS.map((s) => {
-            const seasonItems = filterByYear(seasonalByTab[s.value] || []);
+            const seasonItems = filterByYear(
+              hubData.seasonalByTab[s.value] || []
+            );
             return (
               <TabsContent key={s.value} value={s.value}>
-                {seasonItems.length > 0 ? (
+                {loadingFallback && seasonItems.length === 0 ? (
+                  <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                    {Array.from({ length: 6 }).map((_, idx) => (
+                      <MediaCard key={idx} loading />
+                    ))}
+                  </div>
+                ) : seasonItems.length > 0 ? (
                   <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                     {seasonItems.slice(0, 12).map((item) => (
                       <MediaCard
@@ -138,9 +198,17 @@ export function AnimeHubClient({
         </Tabs>
       </section>
 
-      <MediaCarousel title="Top All-Time Anime" items={topAllTime} />
+      <MediaCarousel
+        title="Top All-Time Anime"
+        items={hubData.topAllTime}
+        loading={loadingFallback}
+      />
 
-      <MediaCarousel title="Anime Movies" items={animeMovies} />
+      <MediaCarousel
+        title="Anime Movies"
+        items={hubData.animeMovies}
+        loading={loadingFallback}
+      />
 
       {/* Explore by Studio */}
       <section className="space-y-5 px-4 sm:px-8">
@@ -189,6 +257,7 @@ export function AnimeHubClient({
           if (!open) setPreviewItem(null);
         }}
       />
+      </div>
     </div>
   );
 }

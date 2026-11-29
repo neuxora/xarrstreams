@@ -35,6 +35,7 @@ import { ShareCardDialog } from "@/components/player/ShareCardDialog";
 import { UpNextOverlay } from "@/components/player/UpNextOverlay";
 import { TrailerModal } from "@/components/media/TrailerModal";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
+import { getAnimeDetail } from "@/lib/anilist";
 import { getAvailableServers, type PlayerServerId } from "@/lib/servers";
 import {
   createPlaylist,
@@ -46,6 +47,7 @@ import {
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import type {
+  AnimeDetail,
   AnimeRelation,
   CastMember,
   CollectionSummary,
@@ -128,6 +130,9 @@ export function WatchPageClient({
   const [activeServer, setActiveServer] =
     React.useState<PlayerServerId>("vidrift");
   const [popupShield, setPopupShield] = React.useState(true);
+  const [hydratedAnime, setHydratedAnime] = React.useState<AnimeDetail | null>(
+    null
+  );
 
   const availableServers = React.useMemo(
     () => getAvailableServers(mediaType),
@@ -137,6 +142,54 @@ export function WatchPageClient({
     availableServers.find((s) => s.id === activeServer) || availableServers[0];
 
   const mediaKey = `${mediaType}:${id}`;
+
+  React.useEffect(() => {
+    setHydratedAnime(null);
+    if (mediaType !== "anime") return;
+    if (overview || title !== `Anime #${id}`) return;
+
+    let cancelled = false;
+    getAnimeDetail(id)
+      .then((detail) => {
+        if (!cancelled && detail) {
+          setHydratedAnime(detail);
+        }
+      })
+      .catch(() => {});
+
+    return () => {
+      cancelled = true;
+    };
+  }, [id, mediaType, overview, title]);
+
+  const resolvedTitle = hydratedAnime?.title || title;
+  const resolvedSubtitle = hydratedAnime?.nativeTitle || subtitle;
+  const resolvedOverview = hydratedAnime?.overview || overview;
+  const resolvedPosterUrl = hydratedAnime?.posterUrl || posterUrl;
+  const resolvedBackdropUrl = hydratedAnime?.backdropUrl || backdropUrl;
+  const resolvedRating = hydratedAnime?.rating || rating;
+  const resolvedYear = hydratedAnime?.seasonYear
+    ? String(hydratedAnime.seasonYear)
+    : year;
+  const resolvedGenres =
+    hydratedAnime && hydratedAnime.genres.length > 0
+      ? hydratedAnime.genres
+      : genres;
+  const resolvedMalId = hydratedAnime?.idMal ?? malId;
+  const resolvedIsAnimeMovie = hydratedAnime
+    ? hydratedAnime.format === "MOVIE"
+    : isAnimeMovie;
+  const resolvedTotalAnimeEpisodes =
+    hydratedAnime?.availableEpisodes || totalAnimeEpisodes;
+  const resolvedRelations =
+    hydratedAnime && hydratedAnime.relations.length > 0
+      ? hydratedAnime.relations
+      : relations;
+  const resolvedRecommendations =
+    hydratedAnime && hydratedAnime.recommendations.length > 0
+      ? hydratedAnime.recommendations
+      : recommendations;
+  const resolvedStudio = hydratedAnime?.studio || studio;
 
   React.useEffect(() => {
     setActiveSeason(season);
@@ -184,15 +237,15 @@ export function WatchPageClient({
   const prevEpHref =
     mediaType === "tv" && activeEpisode > 1
       ? `/watch/tv/${id}/${activeSeason}/${activeEpisode - 1}`
-      : mediaType === "anime" && !isAnimeMovie && activeEpisode > 1
+      : mediaType === "anime" && !resolvedIsAnimeMovie && activeEpisode > 1
       ? `/watch/anime/${id}/${activeEpisode - 1}`
       : null;
 
   const hasNextEp =
     mediaType === "tv"
       ? tvEpisodes.length === 0 || activeEpisode < tvEpisodes.length
-      : mediaType === "anime" && !isAnimeMovie
-      ? activeEpisode < totalAnimeEpisodes
+      : mediaType === "anime" && !resolvedIsAnimeMovie
+      ? activeEpisode < resolvedTotalAnimeEpisodes
       : false;
 
   const nextEpHref = hasNextEp
@@ -219,17 +272,17 @@ export function WatchPageClient({
       key: mediaKey,
       id,
       mediaType,
-      title,
-      posterPath: posterUrl,
-      rating,
-      year,
-      genres,
+      title: resolvedTitle,
+      posterPath: resolvedPosterUrl,
+      rating: resolvedRating,
+      year: resolvedYear,
+      genres: resolvedGenres,
     });
     setPlaylists(res.playlists);
     toast.success(
       res.added
-        ? `Added "${title}" to "${playlistName}"`
-        : `Removed "${title}" from "${playlistName}"`
+        ? `Added "${resolvedTitle}" to "${playlistName}"`
+        : `Removed "${resolvedTitle}" from "${playlistName}"`
     );
   };
 
@@ -240,14 +293,14 @@ export function WatchPageClient({
       key: mediaKey,
       id,
       mediaType,
-      title,
-      posterPath: posterUrl,
-      rating,
-      year,
-      genres,
+      title: resolvedTitle,
+      posterPath: resolvedPosterUrl,
+      rating: resolvedRating,
+      year: resolvedYear,
+      genres: resolvedGenres,
     });
     setPlaylists(res.playlists);
-    toast.success(`Created "${created.name}" and added "${title}"`);
+    toast.success(`Created "${created.name}" and added "${resolvedTitle}"`);
   };
 
   const handleToggleMyList = () => {
@@ -255,15 +308,17 @@ export function WatchPageClient({
       key: mediaKey,
       id,
       mediaType,
-      title,
-      posterPath: posterUrl,
-      rating,
-      year,
-      genres,
+      title: resolvedTitle,
+      posterPath: resolvedPosterUrl,
+      rating: resolvedRating,
+      year: resolvedYear,
+      genres: resolvedGenres,
     });
     setInList(res.added);
     toast.success(
-      res.added ? `Added "${title}" to My List` : `Removed "${title}" from My List`
+      res.added
+        ? `Added "${resolvedTitle}" to My List`
+        : `Removed "${resolvedTitle}" from My List`
     );
   };
 
@@ -291,12 +346,12 @@ export function WatchPageClient({
           <VidRiftPlayer
             mediaType={mediaType}
             id={id}
-            malId={malId}
-            title={title}
-            backdropUrl={backdropUrl}
+            malId={resolvedMalId}
+            title={resolvedTitle}
+            backdropUrl={resolvedBackdropUrl}
             season={activeSeason}
             episode={activeEpisode}
-            isAnimeMovie={isAnimeMovie}
+            isAnimeMovie={resolvedIsAnimeMovie}
             dub={dub}
             downloadInPlayer={downloadInPlayer}
             serverId={activeServer}
@@ -316,7 +371,7 @@ export function WatchPageClient({
           {autoNextSec !== null && nextEpHref && (
             <UpNextOverlay
               seconds={autoNextSec}
-              title={title}
+              title={resolvedTitle}
               nextEpisode={activeEpisode + 1}
               onPlayNow={() => {
                 setAutoNextSec(null);
@@ -459,25 +514,27 @@ export function WatchPageClient({
                 Season {activeSeason} · Episode {activeEpisode}
               </span>
             )}
-            {mediaType === "anime" && !isAnimeMovie && (
+            {mediaType === "anime" && !resolvedIsAnimeMovie && (
               <span className="font-medium text-[#FAFAFA]">
                 Episode {activeEpisode}
               </span>
             )}
-            {year && <span>{year}</span>}
-            {rating > 0 && (
+            {resolvedYear && <span>{resolvedYear}</span>}
+            {resolvedRating > 0 && (
               <span className="inline-flex items-center gap-1 text-[#FACC15]">
                 <Star className="h-3.5 w-3.5 fill-[#FACC15]" />
-                {rating}
+                {resolvedRating}
               </span>
             )}
-            {studio && <span>· {studio}</span>}
+            {resolvedStudio && <span>· {resolvedStudio}</span>}
           </div>
 
           <h1 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA] sm:text-3xl">
-            {title}
+            {resolvedTitle}
           </h1>
-          {subtitle && <p className="text-xs text-[#A1A1AA]">{subtitle}</p>}
+          {resolvedSubtitle && (
+            <p className="text-xs text-[#A1A1AA]">{resolvedSubtitle}</p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -580,11 +637,12 @@ export function WatchPageClient({
       {/* Synopsis + Genres */}
       <section className="mx-auto max-w-6xl space-y-3">
         <p className="max-w-4xl text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-          {overview || "Stream in HD directly through the XarrStreams player."}
+          {resolvedOverview ||
+            "Stream in HD directly through the XarrStreams player."}
         </p>
-        {genres.length > 0 && (
+        {resolvedGenres.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            {genres.map((g) => (
+            {resolvedGenres.map((g) => (
               <Badge key={g} variant="muted">
                 {g}
               </Badge>
@@ -607,25 +665,25 @@ export function WatchPageClient({
         </div>
       )}
 
-      {mediaType === "anime" && !isAnimeMovie && (
+      {mediaType === "anime" && !resolvedIsAnimeMovie && (
         <div className="mx-auto max-w-6xl">
           <EpisodeSelector
             mode="anime"
             animeId={id}
-            totalEpisodes={totalAnimeEpisodes}
+            totalEpisodes={resolvedTotalAnimeEpisodes}
             currentEpisode={activeEpisode}
           />
         </div>
       )}
 
       {/* Anime Watch Order / Relations */}
-      {mediaType === "anime" && relations.length > 0 && (
+      {mediaType === "anime" && resolvedRelations.length > 0 && (
         <section className="mx-auto max-w-6xl space-y-4">
           <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
             Seasons &amp; Watch Order
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {relations.map((rel) => (
+            {resolvedRelations.map((rel) => (
               <Link
                 key={`${rel.relationType}-${rel.id}`}
                 href={`/watch/anime/${rel.id}/1`}
@@ -673,9 +731,9 @@ export function WatchPageClient({
         mediaKey={mediaKey}
         id={id}
         mediaType={mediaType}
-        title={title}
-        posterUrl={posterUrl}
-        year={year}
+        title={resolvedTitle}
+        posterUrl={resolvedPosterUrl}
+        year={resolvedYear}
       />
 
       {/* Cast */}
@@ -685,9 +743,12 @@ export function WatchPageClient({
       <ReviewsSection reviews={reviews} />
 
       {/* Recommendations */}
-      {recommendations.length > 0 && (
+      {resolvedRecommendations.length > 0 && (
         <div className="-mx-4 sm:-mx-8">
-          <MediaCarousel title="More Like This" items={recommendations} />
+          <MediaCarousel
+            title="More Like This"
+            items={resolvedRecommendations}
+          />
         </div>
       )}
 
@@ -696,7 +757,7 @@ export function WatchPageClient({
         onOpenChange={setDownloadOpen}
         mediaType={mediaType}
         id={id}
-        title={title}
+        title={resolvedTitle}
         season={activeSeason}
         episode={activeEpisode}
         onEnablePlayerDownload={
@@ -714,14 +775,14 @@ export function WatchPageClient({
         onOpenChange={setTrailerOpen}
         mediaType={mediaType}
         id={id}
-        title={title}
+        title={resolvedTitle}
       />
 
       <PlaylistPickerDialog
         open={playlistOpen}
         onOpenChange={setPlaylistOpen}
         mediaKey={mediaKey}
-        title={title}
+        title={resolvedTitle}
         playlists={playlists}
         onTogglePlaylistItem={handleTogglePlaylistItem}
         onCreatePlaylistAndAdd={handleCreatePlaylistAndAdd}
@@ -732,11 +793,11 @@ export function WatchPageClient({
         onOpenChange={setShareCardOpen}
         mediaKey={mediaKey}
         mediaType={mediaType}
-        title={title}
-        year={year}
-        rating={rating}
-        genres={genres}
-        posterUrl={posterUrl}
+        title={resolvedTitle}
+        year={resolvedYear}
+        rating={resolvedRating}
+        genres={resolvedGenres}
+        posterUrl={resolvedPosterUrl}
       />
     </div>
   );

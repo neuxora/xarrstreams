@@ -5,6 +5,7 @@ import { ComingSoonStrip } from "@/components/home/ComingSoonStrip";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { NetworkHubsStrip } from "@/components/home/NetworkHubsStrip";
 import { TastePickerRow } from "@/components/home/TastePickerRow";
+import { TrendingAnimeRow } from "@/components/home/TrendingAnimeRow";
 import { getTrendingAnime } from "@/lib/anilist";
 import {
   getDiscoverMedia,
@@ -112,12 +113,7 @@ export default async function HomePage() {
         />
       )}
 
-      {trendingAnime.length > 0 && (
-        <MediaCarousel
-          title="Trending Anime"
-          items={trimCarouselItems(trendingAnime)}
-        />
-      )}
+      <TrendingAnimeRow initialItems={trimCarouselItems(trendingAnime)} />
 
       {dramaTv.length > 0 && (
         <MediaCarousel

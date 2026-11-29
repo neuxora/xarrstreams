@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { HeroBanner } from "@/components/home/HeroBanner";
 import { AnimeHubClient } from "@/components/anime/AnimeHubClient";
 import { getAnimeHubData, getCurrentAnimeSeason } from "@/lib/anilist";
 
@@ -35,18 +34,15 @@ export default async function AnimeHubPage() {
   } = await getAnimeHubData(year, STUDIOS);
 
   return (
-    <div className="space-y-10 pb-20">
-      <HeroBanner items={trendingAnime.slice(0, 5)} />
-
-      <AnimeHubClient
-        airingToday={airingToday}
-        initialSeason={season}
-        initialYear={year}
-        seasonalByTab={seasonalByTab}
-        studioMap={studioMap}
-        topAllTime={topAllTime}
-        animeMovies={animeMovies}
-      />
-    </div>
+    <AnimeHubClient
+      initialTrending={trendingAnime}
+      airingToday={airingToday}
+      initialSeason={season}
+      initialYear={year}
+      seasonalByTab={seasonalByTab}
+      studioMap={studioMap}
+      topAllTime={topAllTime}
+      animeMovies={animeMovies}
+    />
   );
 }

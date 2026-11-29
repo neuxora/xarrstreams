@@ -45,15 +45,19 @@ async function fetchAniList<T>(
 
   const body = JSON.stringify({ query, variables });
 
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Accept: "application/json",
+  };
+  if (typeof window === "undefined") {
+    headers["User-Agent"] = "XarrStreams/1.0";
+  }
+
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const res = await fetch(ANILIST_ENDPOINT, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-          "User-Agent": "XarrStreams/1.0",
-        },
+        headers,
         body,
         signal: AbortSignal.timeout(8000),
       });

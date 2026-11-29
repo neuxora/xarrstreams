@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { OPEN_COMMAND_EVENT } from "@/components/layout/Navbar";
+import { searchAniList } from "@/lib/anilist";
 import type { MediaItem } from "@/types/media";
 
 interface SearchResponse {
@@ -90,11 +91,17 @@ export function CommandSearch({
           return;
         }
         const data = (await res.json()) as SearchResponse;
-        setResults({
-          movies: data.movies || [],
-          tv: data.tv || [],
-          anime: data.anime || [],
-        });
+        let animeList = data.anime || [];
+        if (animeList.length === 0 && !controller.signal.aborted) {
+          animeList = await searchAniList(trimmed, 1, 8);
+        }
+        if (!controller.signal.aborted) {
+          setResults({
+            movies: data.movies || [],
+            tv: data.tv || [],
+            anime: animeList,
+          });
+        }
       } catch {
         // Ignore abort errors
       } finally {
