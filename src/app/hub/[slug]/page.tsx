@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
+import { NetworkHubLogo } from "@/components/home/NetworkHubLogo";
 import { CatalogGrid } from "@/components/media/CatalogGrid";
 import { getNetworkHubBySlug } from "@/lib/hubs";
 import { getDiscoverMedia } from "@/lib/tmdb";
@@ -65,18 +66,14 @@ export default async function NetworkHubPage({ params }: Props) {
         </Link>
 
         <div className="rounded-3xl border border-white/[0.08] bg-[#121215] p-6 sm:p-8">
-          <div className="flex flex-wrap items-center gap-3">
-            <span
-              aria-hidden="true"
-              className="h-3 w-3 rounded-full"
-              style={{ backgroundColor: hub.accent }}
-            />
+          <div className="flex flex-wrap items-center gap-4">
+            <NetworkHubLogo slug={hub.slug} size="lg" />
             <span className="rounded-full border border-white/10 bg-white/[0.05] px-3 py-0.5 text-xs font-medium text-[#D4D4D8]">
               {hub.badge}
             </span>
           </div>
 
-          <h1 className="mt-3 font-display text-3xl font-bold tracking-tight text-[#FAFAFA] sm:text-4xl">
+          <h1 className="mt-4 font-display text-3xl font-bold tracking-tight text-[#FAFAFA] sm:text-4xl">
             {hub.name}
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-[#A1A1AA] sm:text-base">
