@@ -12,7 +12,8 @@ Arsitektur teknis Next.js (App Router) + TypeScript untuk XarrStreams (platform 
 | **UI Primitives & Styling** | [shadcn/ui](https://github.com/shadcn-ui/ui) + [Radix UI](https://github.com/radix-ui/primitives) + [Tailwind CSS](https://github.com/tailwindlabs/tailwindcss) + [Lucide](https://github.com/lucide-icons/lucide) | Fondasi komponen aksesibel, responsif, dan seragam. |
 | **Interaksi & Motion** | [Motion](https://github.com/motiondivision/motion), [Magic UI](https://github.com/magicuidesign/magicui), [Embla Carousel](https://github.com/davidjerleke/embla-carousel), [Floating UI](https://github.com/floating-ui/floating-ui), [cmdk](https://github.com/dip/cmdk), Sonner, [dnd kit](https://dndkit.com/), Recharts | Micro-interactions, galeri swipeable, pencarian `⌘K`, toast, drag-reorder `My List`, dan visualisasi statistik. |
 | **Media & Download** | [VidRift](https://vidrift.net/docs#notes) & [Streamrip](https://streamrip.fun) | Streaming adaptif via iframe + `postMessage`, serta halaman unduhan multi-mirror. |
-| **Metadata** | TMDB REST API v3 & AniList GraphQL API | Katalog film, serial TV, anime, dan ID kanonik. |
+| **Metadata** | TMDB REST API v3 & AniList GraphQL API | Katalog film, serial TV, anime, dan ID kanonik (plus fallback CORS AniList di browser). |
+| **Hosting & Edge** | Cloudflare Workers (`@opennextjs/cloudflare`) + Neon Postgres | Runtime OpenNext dengan Smart Placement, ISR 12–24 jam, `public/_headers`, dan `Cloudflare-CDN-Cache-Control`. |
 | **QA & Validation** | Storybook, [axe-core](https://github.com/dequelabs/axe-core), Playwright | Dokumentasi state komponen, audit aksesibilitas otomatis, dan E2E testing lintas browser. |
 
 ---
@@ -27,48 +28,62 @@ src/
 │   ├── movies/page.tsx                         # Katalog Film
 │   ├── tv/page.tsx                             # Katalog Serial TV
 │   ├── anime/page.tsx                          # Anime Hub (Airing, Seasonal, Studio — lihat ANIME_HUB.md)
-│   ├── discover/page.tsx                       # Filter & eksplorasi multi-parameter
-│   ├── my-list/page.tsx                        # Sortable My List (dnd kit) + Watch Stats (Recharts)
+│   ├── discover/page.tsx                       # Filter & eksplorasi multi-parameter (ISR + client filter)
+│   ├── upcoming/page.tsx                       # Release Calendar film & serial TV mendatang
+│   ├── collection/[id]/page.tsx                # Saga & franchise collection detail
+│   ├── hub/[slug]/page.tsx                     # Halaman kurasi studio & network streaming
+│   ├── person/[id]/page.tsx                    # Profil & filmografi aktor
+│   ├── my-list/page.tsx                        # Sortable My List (dnd kit) + Watch Stats (Recharts) + Diary
 │   ├── dmca/page.tsx                           # Halaman DMCA & Disclaimer
 │   ├── watch/
 │   │   ├── movie/[id]/page.tsx                 # Watch Movie (TMDB ID)
 │   │   ├── tv/[id]/[season]/[episode]/page.tsx # Watch TV (TMDB ID + S/E)
 │   │   └── anime/[id]/[episode]/page.tsx       # Watch Anime (AniList ID + Ep)
 │   └── api/
-│       ├── search/route.ts                     # Proxy pencarian gabungan TMDB + AniList (untuk cmdk)
-│       ├── discover/route.ts                   # Proxy filter discover & pagination (Zod + rate-limit)
+│       ├── search/route.ts                     # Proxy pencarian gabungan TMDB + AniList (CDN cached)
+│       ├── discover/route.ts                   # Proxy filter discover & pagination (Zod + rate-limit + CDN cached)
+│       ├── trailer/route.ts                    # Lookup trailer YouTube (CDN cached)
+│       ├── recommendations/route.ts            # Rekomendasi judul (CDN cached)
+│       ├── random/route.ts                     # Surprise Me picker
+│       ├── poster-proxy/route.ts               # Proxy gambar CORS-safe untuk Share Card canvas
 │       ├── my-list/route.ts                    # Sync My List ke Neon Postgres (Zod)
 │       └── progress/route.ts                   # Sync Continue Watching ke Neon Postgres (Zod, throttled)
 ├── components/
 │   ├── ui/                                     # Komponen shadcn/ui (Radix + Tailwind)
 │   ├── layout/
-│   │   ├── Navbar.tsx                          # Sticky header + pemicu ⌘K
-│   │   ├── CommandSearch.tsx                   # Global Command Palette (cmdk)
+│   │   ├── Navbar.tsx                          # Sticky corners + Floating Bottom Pill Dock + ⌘K
+│   │   ├── CommandSearch.tsx                   # Global Command Palette (cmdk + browser AniList fallback)
 │   │   └── Footer.tsx                          # Disclaimer & DMCA
 │   ├── home/
 │   │   ├── HeroBanner.tsx                      # Hero sinematik + Motion + optional 1 Magic UI accent
 │   │   ├── MediaCarousel.tsx                   # Rak horizontal berbasis Embla Carousel (+ varian Top 10)
+│   │   ├── TrendingAnimeRow.tsx                # Rak Trending Anime dengan fallback CORS browser
 │   │   └── ContinueWatchingRow.tsx             # Rak riwayat tontonan dari localStorage
 │   ├── media/
 │   │   ├── MediaCard.tsx                       # Kartu poster + Motion hover + Floating UI preview
+│   │   ├── FilterableCatalog.tsx               # Katalog klien + sync URL via history.replaceState
 │   │   ├── SortableMyList.tsx                  # Grid drag-and-reorder berbasis dnd kit
 │   │   ├── WatchStatsChart.tsx                 # Grafik ringkas distribusi tontonan (Recharts)
 │   │   └── FilterBar.tsx                       # Filter berbasis Radix Select/Tabs
 │   └── player/
-│       ├── VidRiftPlayer.tsx                   # Iframe VidRift + postMessage listener
+│       ├── VidRiftPlayer.tsx                   # Iframe VidRift + postMessage listener (60s sync throttle)
 │       ├── EpisodeSelector.tsx                 # Radix Tabs Season + grid episode
-│       └── DownloadModal.tsx                   # Radix Dialog + lazy-loaded Streamrip iframe
+│       └── DownloadModal.tsx                   # Radix Dialog + lazy-loaded iframe Streamrip
 ├── db/
 │   ├── schema.ts                               # Skema Drizzle ORM (users, my_list, continue_watching)
 │   └── index.ts                                # Koneksi Neon Serverless (neon-http)
 ├── lib/
-│   ├── tmdb.ts                                 # Server-only TMDB client + revalidate caching
-│   ├── anilist.ts                              # AniList GraphQL client
+│   ├── tmdb.ts                                 # Server-only TMDB client + memory-cache
+│   ├── anilist.ts                              # Batched AniList GraphQL client + 429 retry + browser CORS support
+│   ├── memory-cache.ts                         # In-memory TTL cache per Worker/isolate
 │   ├── vidrift.ts                              # Builder URL VidRift & tipe postMessage
 │   ├── streamrip.ts                            # Builder URL Streamrip
 │   └── storage.ts                              # Helper SSR-safe localStorage (my_list + order + progress)
 └── types/
     └── media.ts                                # Interface TypeScript terpusat
+public/_headers                                 # Header cache edge Cloudflare Static Assets
+open-next.config.ts                             # Konfigurasi OpenNext Cloudflare
+wrangler.jsonc                                  # Konfigurasi Worker xarrstreams, Smart Placement & custom domain
 stories/                                        # Storybook stories untuk komponen UI utama
 e2e/                                            # Playwright + @axe-core/playwright test specs
 ```

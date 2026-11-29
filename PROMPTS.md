@@ -22,7 +22,7 @@ Sebelum menulis kode apa pun, baca secara lengkap:
 - Kerjakan SELURUH item di `TASKS.md` secara berurutan dari awal sampai selesai TANPA berhenti untuk meminta izin antar-fase.
 - Centang (`[x]`) setiap task di `TASKS.md` segera setelah terverifikasi selesai.
 - JANGAN pernah melompati error, memakai `any`, menaruh `sandbox` di iframe VidRift, membocorkan `TMDB_API_KEY` ke client, atau menghasilkan UI *AI slop*.
-- Hanya berhenti bertanya ke pengguna jika benar-benar terblokir (misal `TMDB_API_KEY` belum diisi di `.env.local` atau Composio MCP meminta konfirmasi login untuk akun Vercel `xarr@neuxie.my.id`).
+- Hanya berhenti bertanya ke pengguna jika benar-benar terblokir (misal `TMDB_API_KEY` belum diisi di `.env.local` atau Composio MCP meminta konfirmasi otorisasi untuk Cloudflare / Neon).
 
 ### URUTAN KERJA & GERBANG VERIFIKASI MANDIRI (SELF-HEAL LOOP)
 
@@ -51,10 +51,10 @@ Sebelum menulis kode apa pun, baca secara lengkap:
    - Buat Storybook stories (`default`, `loading`, `empty`, `error`) untuk komponen inti.
    - Jalankan `npx playwright test` (termasuk audit `@axe-core/playwright` dan pengecekan zero hydration error). Jika ada test atau a11y gagal, perbaiki kodenya dan jalankan ulang sampai 100% hijau.
 
-5. **Provisioning Neon & Deploy Vercel via Composio MCP**
+5. **Provisioning Neon & Deploy Cloudflare Workers via Composio MCP**
    - Gunakan **Composio MCP** untuk membuat/mengambil proyek database **Neon** `XarrStreams` (pooled `DATABASE_URL`) dan jalankan `npx drizzle-kit push`.
-   - Gunakan **Composio MCP** untuk **Vercel**, pastikan akun aktif adalah **`xarr@neuxie.my.id`**, buat/tautkan proyek `XarrStreams`, pasang seluruh environment variables (`TMDB_API_KEY`, `DATABASE_URL`, `NEXT_PUBLIC_SITE_NAME=XarrStreams`, `NEXT_PUBLIC_BRAND_COLOR=E11D48`, `NEXT_PUBLIC_BRAND_LOGO_URL`, `NEXT_PUBLIC_DEFAULT_SUB=id`), lalu trigger deployment dan verifikasi URL produksi berjalan tanpa error.
+   - Gunakan **Composio MCP** untuk **Cloudflare Workers**, buat Worker `xarrstreams` dengan `@opennextjs/cloudflare` (`wrangler.jsonc`, `open-next.config.ts`, `public/_headers`), hubungkan repo GitHub (`npm run cf:build` + `npx wrangler deploy`), pasang secrets (`TMDB_API_KEY`, `DATABASE_URL`) dan custom domain `https://xarrstreams.neuxie.my.id`, lalu verifikasi URL produksi berjalan tanpa error.
 
 ### LAPORAN AKHIR
-Setelah semuanya lulus, berikan ringkasan singkat berisi: status seluruh checklist `TASKS.md`, hasil `build` & `playwright test`, serta URL live **XarrStreams** di Vercel.
+Setelah semuanya lulus, berikan ringkasan singkat berisi: status seluruh checklist `TASKS.md`, hasil `build` & `playwright test`, serta URL live **XarrStreams** di Cloudflare Workers (`https://xarrstreams.neuxie.my.id`).
 ```

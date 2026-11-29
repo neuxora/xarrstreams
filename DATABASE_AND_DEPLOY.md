@@ -1,13 +1,14 @@
-# Database & Deployment Guide: Vercel + Neon (via Composio MCP)
+# Database & Deployment Guide: Cloudflare Workers + Neon (via Composio MCP)
 
-Panduan lengkap mengintegrasikan **[Neon Serverless Postgres](https://neon.com/pricing)** (Free tier: 1 GB storage, 100 CU-hours/bulan, scale-to-zero) dengan **Drizzle ORM** dan deploy ke **[Vercel](https://vercel.com/pricing)** (Hobby tier) menggunakan **Composio MCP**.
+Panduan mengintegrasikan **[Neon Serverless Postgres](https://neon.com/pricing)** (Free tier: 1 GB storage, 100 CU-hours/bulan, scale-to-zero) dengan **Drizzle ORM** dan men-deploy XarrStreams ke **Cloudflare Workers** (`https://xarrstreams.neuxie.my.id`) menggunakan **`@opennextjs/cloudflare`**, **Wrangler**, dan **Composio MCP**.
 
 ---
 
 ## 1. Catatan Infrastruktur & Akun (Composio MCP)
 
-* **Integrasi Agent:** Seluruh setup, provisioning, pengaturan environment variables, dan pengecekan status **Vercel** maupun **Neon** dilakukan oleh coding agent melalui **Composio MCP**.
-* **Akun Vercel:** Wajib menggunakan koneksi akun **`xarr@neuxie.my.id`**. Sebelum membuat project atau mengubah env vars di Vercel, pastikan agent memverifikasi bahwa sesi Composio MCP Vercel terhubung ke akun tersebut.
+* **Hosting Produksi:** Cloudflare Workers (`xarrstreams`) dengan custom domain **`https://xarrstreams.neuxie.my.id`** melalui `@opennextjs/cloudflare` (`open-next.config.ts` & `wrangler.jsonc`).
+* **Integrasi Agent:** Provisioning Worker, DNS/custom domain, build trigger GitHub, secret management, dan database **Neon** dikelola agent melalui **Composio MCP** (`cloudflare` dan `neon`).
+* **Konfigurasi Wrangler:** `wrangler.jsonc` mengaktifkan `nodejs_compat`, `global_fetch_strictly_public`, Smart Placement (`placement.mode: "smart"`), dan `compatibility_date: "2026-01-01"`.
 
 ---
 
@@ -15,15 +16,15 @@ Panduan lengkap mengintegrasikan **[Neon Serverless Postgres](https://neon.com/p
 
 Agar pengunjung bisa langsung menonton tanpa dipaksa login:
 * **Pengguna Tamu (Guest):** `My List` dan `Continue Watching` disimpan di browser `localStorage` (0 query ke Neon, hemat CU-hours).
-* **Pengguna Login:** Saat pengguna masuk (via Neon Managed Better Auth atau Auth.js), data `localStorage` di-merge ke Neon Postgres dan seluruh perubahan selanjutnya disinkronkan melalui Next.js Route Handlers (`/api/my-list` dan `/api/progress`).
+* **Pengguna Login:** Saat pengguna masuk, data `localStorage` disinkronkan ke Neon Postgres melalui Next.js Route Handlers (`/api/my-list` dan `/api/progress`).
 
 ---
 
-## 3. Instalasi Paket Database
+## 3. Instalasi Paket Database & Cloudflare
 
 ```bash
-npm install drizzle-orm @neondatabase/serverless
-npm install -D drizzle-kit
+npm install drizzle-orm @neondatabase/serverless @opennextjs/cloudflare
+npm install -D drizzle-kit wrangler
 ```
 
 ---
@@ -43,7 +44,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 export const users = pgTable("users", {
-  id: text("id").primaryKey(), // ID dari provider Auth (Better Auth / Auth.js)
+  id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
   name: text("name"),
   image: text("image"),
@@ -65,7 +66,7 @@ export const myList = pgTable(
     rating: real("rating").default(0).notNull(),
     year: text("year").default("").notNull(),
     genres: jsonb("genres").$type<string[]>().default([]).notNull(),
-    position: integer("position").default(0).notNull(), // Urutan drag-and-reorder dnd kit
+    position: integer("position").default(0).notNull(),
     addedAt: timestamp("added_at").defaultNow().notNull(),
   },
   (table) => [
@@ -81,7 +82,7 @@ export const continueWatching = pgTable(
     userId: text("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
-    mediaKey: text("media_key").notNull(), // "movie:438631" | "tv:1399" | "anime:16498"
+    mediaKey: text("media_key").notNull(),
     mediaId: integer("media_id").notNull(),
     mediaType: text("media_type").notNull(),
     title: text("title").notNull(),
@@ -108,22 +109,18 @@ import { neon } from "@neondatabase/serverless";
 import { drizzle } from "drizzle-orm/neon-http";
 import * as schema from "./schema";
 
-const sql = neon(process.env.DATABASE_URL!);
-export const db = drizzle(sql, { schema });
-```
-
-### Konfigurasi `drizzle.config.ts`
-```ts
-import { defineConfig } from "drizzle-kit";
-
-export default defineConfig({
-  schema: "./src/db/schema.ts",
-  out: "./drizzle",
-  dialect: "postgresql",
-  dbCredentials: {
-    url: process.env.DATABASE_URL!,
-  },
-});
+export function getDb() {
+  const url = process.env.DATABASE_URL;
+  if (
+    !url ||
+    url.includes("user:password@ep-xxxx") ||
+    !url.startsWith("postgres")
+  ) {
+    return null;
+  }
+  const sql = neon(url);
+  return drizzle(sql, { schema });
+}
 ```
 
 Dorong skema ke Neon:
@@ -133,25 +130,28 @@ npx drizzle-kit push
 
 ---
 
-## 6. Tips Hemat Kuota Free Tier (Neon 100 CU-hours & Vercel Hobby)
+## 6. Optimasi Free Tier (Cloudflare Workers & Neon 100 CU-hours)
 
-1. **Throttle Sinkronisasi `vidrift:progress`:** Event `vidrift:progress` dikirim setiap 5 detik. Simpan ke `localStorage` setiap 5 detik, tetapi kirim `POST /api/progress` ke Neon hanya **setiap 30–60 detik** atau saat `vidrift:paused` / `vidrift:ended` agar compute Neon cepat kembali *scale-to-zero*.
-2. **Gunakan Pooled Connection String:** Selalu pakai URL koneksi Neon yang mengandung `-pooler` di `DATABASE_URL` agar aman dari batas koneksi serverless Vercel.
-3. **Cache Katalog di Next.js:** Pertahankan `next: { revalidate: 3600 }` untuk request TMDB & AniList supaya Vercel Function invocations tetap rendah.
+1. **Throttle Sinkronisasi `vidrift:progress`:** Simpan progres ke `localStorage` setiap update, tetapi kirim `POST /api/progress` ke Neon maksimal setiap **60 detik** (atau saat `pause`/`ended`), dan lewati sync jika selisih waktu `< 5 detik` dari sync terakhir.
+2. **Gunakan Pooled Connection String (`-pooler`) & Smart Placement:** Driver `neon-http` dengan `-pooler` menghindari batas koneksi, sementara `placement: { mode: "smart" }` di `wrangler.jsonc` menjalankan Worker lebih dekat ke region Neon (`ap-southeast-1`).
+3. **ISR 12–24 Jam & Client Filter:** Halaman `/`, `/anime`, `/upcoming`, `/movies`, `/tv`, dan `/discover` di-cache 12 jam (`revalidate = 43200`), sedangkan `/watch/movie/[id]`, `/person/[id]`, `/collection/[id]`, dan `/hub/[slug]` di-cache 12–24 jam tanpa membaca `searchParams` di server.
+4. **CDN Cache & Static Assets Headers:** Seluruh API baca publik (`/api/discover`, `/api/search`, `/api/trailer`, `/api/recommendations`, `/api/random`, `/api/poster-proxy`) menyertakan `Cache-Control` dan `Cloudflare-CDN-Cache-Control`, sementara `public/_headers` memberi cache `immutable` 1 tahun untuk `/_next/static/*`.
+5. **Matikan Link Prefetch & Batasi Bot:** `<Link prefetch={false}>` diterapkan di tautan navigasi/katalog agar tidak memicu burst invocation, dan `robots.ts` memblokir crawler pada `/api/`, `/watch/`, `/person/`, `/collection/`, `/my-list`, serta scraper AI.
+6. **Fallback AniList CORS di Browser:** Karena `graphql.anilist.co` dapat menolak request server-side dari IP Cloudflare Workers/CI, komponen Anime melakukan fetch CORS langsung di browser hanya ketika data SSR kosong.
 
 ---
 
-## 7. Alur Provisioning & Deploy (via Composio MCP)
+## 7. Alur Provisioning & Deploy (Cloudflare Workers + Neon via Composio MCP)
 
 1. **Provisioning Neon via Composio MCP:**
-   * Buat proyek database baru di Neon melalui Composio MCP dan ambil **pooled connection string** (`-pooler`) sebagai `DATABASE_URL`.
-   * Jalankan `npx drizzle-kit push` (atau eksekusi migrasi SQL lewat Composio MCP Neon) untuk membuat tabel `users`, `my_list`, dan `continue_watching`.
-2. **Setup & Deploy Vercel via Composio MCP (`xarr@neuxie.my.id`):**
-   * Pastikan akun Vercel aktif di Composio MCP adalah **`xarr@neuxie.my.id`**.
-   * Buat atau tautkan proyek Vercel ke repositori GitHub proyek ini.
-   * Set Environment Variables via Composio MCP:
+   * Buat atau gunakan proyek database di Neon dan ambil **pooled connection string** (`-pooler`) sebagai `DATABASE_URL`.
+   * Jalankan `npx drizzle-kit push` untuk memastikan tabel `users`, `my_list`, dan `continue_watching` tersedia.
+2. **Konfigurasi & Deploy Cloudflare Workers (`xarrstreams`):**
+   * Pastikan `open-next.config.ts`, `wrangler.jsonc`, dan `public/_headers` tersedia di branch `main`.
+   * Hubungkan repositori GitHub ke Workers Builds dengan Build command `npm run cf:build` dan Deploy command `npx wrangler deploy`.
+   * Simpan secret terenkripsi di Cloudflare Worker (`Settings -> Variables and Secrets` atau via Composio MCP):
      * `TMDB_API_KEY` (wajib, server-only tanpa prefix `NEXT_PUBLIC_`)
      * `DATABASE_URL` (pooled PostgreSQL URI dari Neon)
-     * `AUTH_SECRET` (jika fitur login aktif)
-     * `NEXT_PUBLIC_SITE_NAME`, `NEXT_PUBLIC_BRAND_COLOR`, `NEXT_PUBLIC_DEFAULT_SUB`
-   * Trigger deployment dan verifikasi build logs serta URL produksi melalui Composio MCP.
+     * `AUTH_SECRET` (opsional jika fitur login aktif)
+   * Variabel publik di `wrangler.jsonc`: `NEXT_PUBLIC_SITE_NAME`, `NEXT_PUBLIC_SITE_URL=https://xarrstreams.neuxie.my.id`, `NEXT_PUBLIC_BRAND_COLOR`, `NEXT_PUBLIC_DEFAULT_SUB`.
+   * Custom domain `xarrstreams.neuxie.my.id` diarahkan langsung ke Worker `xarrstreams` via Cloudflare Workers Custom Domains.

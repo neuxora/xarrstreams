@@ -59,4 +59,4 @@ Kerjakan 2–3 task per sesi prompt agar kode tetap bersih, terukur, dan tervali
     5. Zero violation *critical*/*serious* dari `axe-core`.
 
 - [x] **Task 4.3: Production Build & Deploy**
-  - Jalankan `npm run lint`, `npx tsc --noEmit`, `npm run build`, dan `npx playwright test`. Siap deploy ke Vercel / Cloudflare Pages.
+  - Jalankan `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm run cf:build`, dan `npx playwright test`. Deployed live di Cloudflare Workers (`https://xarrstreams.neuxie.my.id`).
