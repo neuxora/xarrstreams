@@ -35,6 +35,7 @@ import { ShareCardDialog } from "@/components/player/ShareCardDialog";
 import { UpNextOverlay } from "@/components/player/UpNextOverlay";
 import { TrailerModal } from "@/components/media/TrailerModal";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { getAnimeDetail } from "@/lib/anilist";
 import { getAvailableServers, type PlayerServerId } from "@/lib/servers";
 import {
@@ -115,6 +116,7 @@ export function WatchPageClient({
   initialDownloadOpen = false,
 }: WatchPageClientProps) {
   const router = useRouter();
+  const { t } = useI18n();
   const [downloadOpen, setDownloadOpen] = React.useState(initialDownloadOpen);
   const [trailerOpen, setTrailerOpen] = React.useState(false);
   const [playlistOpen, setPlaylistOpen] = React.useState(false);
@@ -325,9 +327,9 @@ export function WatchPageClient({
   const handleShare = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
-      toast.success("Watch link copied to clipboard");
+      toast.success(t.watch.linkCopied);
     } catch {
-      toast.error("Unable to copy link");
+      toast.error(t.watch.linkCopyFailed);
     }
   };
 
@@ -425,7 +427,7 @@ export function WatchPageClient({
                 <Button asChild size="sm" variant="secondary" className="h-10">
                   <Link href={prevEpHref} prefetch={false}>
                     <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
-                    Prev Ep
+                    {t.watch.prevEp}
                   </Link>
                 </Button>
               )}
@@ -433,7 +435,7 @@ export function WatchPageClient({
               {nextEpHref && (
                 <Button asChild size="sm" variant="secondary" className="h-10">
                   <Link href={nextEpHref} prefetch={false}>
-                    Next Ep
+                    {t.watch.nextEp}
                     <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
                   </Link>
                 </Button>
@@ -455,7 +457,7 @@ export function WatchPageClient({
                 ) : (
                   <Maximize2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                 )}
-                <span>Theater</span>
+                <span>{t.watch.theater}</span>
               </button>
 
               {currentServerConfig.supportsSandbox ? (
@@ -483,21 +485,22 @@ export function WatchPageClient({
                   ) : (
                     <ShieldOff className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                   )}
-                  <span>Popup Shield: {popupShield ? "ON" : "OFF"}</span>
+                  <span>
+                    {t.watch.popupShield}:{" "}
+                    {popupShield ? t.watch.popupShieldOn : t.watch.popupShieldOff}
+                  </span>
                 </button>
               ) : (
                 <div className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/[0.06] bg-[#09090B]/60 px-3.5 py-1.5 text-xs text-[#A1A1AA]">
                   <ShieldOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                  <span>Popup Shield: switch to alternate server</span>
+                  <span>{t.watch.popupShieldAlternate}</span>
                 </div>
               )}
             </div>
           </div>
 
           {currentServerConfig.supportsSandbox && popupShield && (
-            <p className="text-xs text-[#A1A1AA]">
-              If video fails to load or play, try disabling Popup Shield or switching servers.
-            </p>
+            <p className="text-xs text-[#A1A1AA]">{t.watch.popupShieldTip}</p>
           )}
         </section>
       </div>
@@ -511,12 +514,13 @@ export function WatchPageClient({
             </Badge>
             {mediaType === "tv" && (
               <span className="font-medium text-[#FAFAFA]">
-                Season {activeSeason} · Episode {activeEpisode}
+                {t.watch.seasonLabel} {activeSeason} · {t.watch.episodeLabel}{" "}
+                {activeEpisode}
               </span>
             )}
             {mediaType === "anime" && !resolvedIsAnimeMovie && (
               <span className="font-medium text-[#FAFAFA]">
-                Episode {activeEpisode}
+                {t.watch.episodeLabel} {activeEpisode}
               </span>
             )}
             {resolvedYear && <span>{resolvedYear}</span>}
@@ -579,7 +583,7 @@ export function WatchPageClient({
             onClick={() => setDownloadOpen(true)}
           >
             <Download className="h-4 w-4" strokeWidth={1.75} />
-            Download
+            {t.watch.download}
           </Button>
 
           <Button
@@ -588,7 +592,7 @@ export function WatchPageClient({
             onClick={() => setTrailerOpen(true)}
           >
             <Clapperboard className="h-4 w-4" strokeWidth={1.75} />
-            Trailer
+            {t.watch.trailer}
           </Button>
 
           <Button
@@ -601,7 +605,7 @@ export function WatchPageClient({
             ) : (
               <Bookmark className="h-4 w-4" strokeWidth={1.75} />
             )}
-            {inList ? "In My List" : "+ My List"}
+            {inList ? t.watch.inMyList : t.watch.addToMyList}
           </Button>
 
           <Button
@@ -610,7 +614,7 @@ export function WatchPageClient({
             onClick={() => setPlaylistOpen(true)}
           >
             <ListPlus className="h-4 w-4" strokeWidth={1.75} />
-            Playlist
+            {t.watch.playlist}
           </Button>
 
           <Button
@@ -619,7 +623,7 @@ export function WatchPageClient({
             onClick={() => setShareCardOpen(true)}
           >
             <ImageDown className="h-4 w-4" strokeWidth={1.75} />
-            Share Card
+            {t.watch.shareCard}
           </Button>
 
           <Button
@@ -637,8 +641,7 @@ export function WatchPageClient({
       {/* Synopsis + Genres */}
       <section className="mx-auto max-w-6xl space-y-3">
         <p className="max-w-4xl text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-          {resolvedOverview ||
-            "Stream in HD directly through the XarrStreams player."}
+          {resolvedOverview || t.watch.fallbackSynopsis}
         </p>
         {resolvedGenres.length > 0 && (
           <div className="flex flex-wrap gap-2">
@@ -680,7 +683,7 @@ export function WatchPageClient({
       {mediaType === "anime" && resolvedRelations.length > 0 && (
         <section className="mx-auto max-w-6xl space-y-4">
           <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
-            Seasons &amp; Watch Order
+            {t.watch.watchOrder}
           </h2>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {resolvedRelations.map((rel) => (
@@ -746,7 +749,7 @@ export function WatchPageClient({
       {resolvedRecommendations.length > 0 && (
         <div className="-mx-4 sm:-mx-8">
           <MediaCarousel
-            title="More Like This"
+            title={t.watch.moreLikeThis}
             items={resolvedRecommendations}
           />
         </div>

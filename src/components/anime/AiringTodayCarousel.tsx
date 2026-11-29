@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight, Clock, Film, Play, Star } from "lucide-react";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { cn } from "@/lib/utils";
 import type { AiringScheduleItem } from "@/types/media";
 
@@ -21,6 +22,7 @@ interface AiringTodayCarouselProps {
 }
 
 export function AiringTodayCarousel({ items }: AiringTodayCarouselProps) {
+  const { t } = useI18n();
   const [nowEpoch, setNowEpoch] = React.useState<number | null>(null);
   const [dayFilter, setDayFilter] = React.useState<"today" | "tomorrow">("today");
   const [canScrollPrev, setCanScrollPrev] = React.useState(false);
@@ -105,7 +107,7 @@ export function AiringTodayCarousel({ items }: AiringTodayCarouselProps) {
               className="h-2.5 w-2.5 rounded-full bg-[#E11D48]"
             />
             <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl">
-              Airing Today
+              {t.anime.airingToday}
             </h2>
           </div>
 
@@ -125,7 +127,8 @@ export function AiringTodayCarousel({ items }: AiringTodayCarouselProps) {
                   : "bg-white/[0.06] text-[#A1A1AA] hover:bg-white/[0.1] hover:text-[#FAFAFA]"
               )}
             >
-              Today{nowEpoch !== null ? ` (${todayItems.length})` : ""}
+              {t.anime.today}
+              {nowEpoch !== null ? ` (${todayItems.length})` : ""}
             </button>
             <button
               type="button"
@@ -138,14 +141,15 @@ export function AiringTodayCarousel({ items }: AiringTodayCarouselProps) {
                   : "bg-white/[0.06] text-[#A1A1AA] hover:bg-white/[0.1] hover:text-[#FAFAFA]"
               )}
             >
-              Tomorrow{nowEpoch !== null ? ` (${tomorrowItems.length})` : ""}
+              {t.anime.tomorrow}
+              {nowEpoch !== null ? ` (${tomorrowItems.length})` : ""}
             </button>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="hidden text-xs text-[#A1A1AA] sm:inline">
-            Live AniList Schedule
+            {t.anime.liveSchedule}
           </span>
           <div className="flex items-center gap-1.5">
             <button
@@ -173,7 +177,7 @@ export function AiringTodayCarousel({ items }: AiringTodayCarouselProps) {
       {filteredAiring.length === 0 ? (
         <div className="px-4 sm:px-8">
           <div className="rounded-2xl border border-white/[0.08] bg-[#121215] px-4 py-6 text-sm text-[#A1A1AA]">
-            No airing schedule for this day yet.
+            {t.anime.noSchedule}
           </div>
         </div>
       ) : (

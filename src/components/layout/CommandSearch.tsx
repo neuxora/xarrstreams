@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { OPEN_COMMAND_EVENT } from "@/components/layout/Navbar";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { searchAniList } from "@/lib/anilist";
 import type { MediaItem } from "@/types/media";
 
@@ -44,6 +45,7 @@ export function CommandSearch({
   initialOpen?: boolean;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const [open, setOpen] = React.useState(initialOpen);
   const [query, setQuery] = React.useState("");
   const [loading, setLoading] = React.useState(false);
@@ -128,11 +130,11 @@ export function CommandSearch({
         watchHref?: string;
       };
       if (data.item) {
-        toast.success(`Picked "${data.item.title}" for you`);
+        toast.success(`${t.search.pickedToastPrefix} "${data.item.title}"`);
       }
       navigateTo(data.watchHref || "/watch/movie/438631");
     } catch {
-      toast.error("Unable to pick a random title right now");
+      toast.error(t.search.randomError);
     }
   };
 
@@ -143,7 +145,7 @@ export function CommandSearch({
   return (
     <CommandDialog open={open} onOpenChange={setOpen}>
       <CommandInput
-        placeholder="Search movies, TV shows, or anime..."
+        placeholder={t.search.placeholder}
         value={query}
         onValueChange={setQuery}
       />
@@ -151,41 +153,43 @@ export function CommandSearch({
         {loading && (
           <div className="flex items-center justify-center gap-2 py-8 text-sm text-[#A1A1AA]">
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span>Searching catalog...</span>
+            <span>{t.search.searching}</span>
           </div>
         )}
 
         {!loading && hasQuery && totalCount === 0 && (
-          <CommandEmpty>No titles found for &ldquo;{query}&rdquo;.</CommandEmpty>
+          <CommandEmpty>
+            {t.search.noResultsPrefix} &ldquo;{query}&rdquo;.
+          </CommandEmpty>
         )}
 
         {!hasQuery && (
-          <CommandGroup heading="Quick Actions">
+          <CommandGroup heading={t.search.quickActions}>
             <CommandItem onSelect={() => void handleSurpriseMe()}>
               <Shuffle className="h-4 w-4 text-[#FACC15]" strokeWidth={1.75} />
-              <span>Surprise Me — Pick Something Great</span>
+              <span>{t.search.surpriseMe}</span>
             </CommandItem>
             <CommandItem onSelect={() => navigateTo("/movies")}>
               <Clapperboard className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
-              <span>Browse Movies</span>
+              <span>{t.search.browseMovies}</span>
             </CommandItem>
             <CommandItem onSelect={() => navigateTo("/tv")}>
               <Tv className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
-              <span>Browse TV Shows</span>
+              <span>{t.search.browseTv}</span>
             </CommandItem>
             <CommandItem onSelect={() => navigateTo("/anime")}>
               <Compass className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
-              <span>Explore Anime Hub</span>
+              <span>{t.search.exploreAnime}</span>
             </CommandItem>
             <CommandItem onSelect={() => navigateTo("/my-list")}>
               <Bookmark className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
-              <span>Open My List</span>
+              <span>{t.search.openMyList}</span>
             </CommandItem>
           </CommandGroup>
         )}
 
         {!loading && results.movies.length > 0 && (
-          <CommandGroup heading="Movies">
+          <CommandGroup heading={t.search.moviesGroup}>
             {results.movies.slice(0, 6).map((item) => (
               <SearchResultRow
                 key={item.key}
@@ -197,7 +201,7 @@ export function CommandSearch({
         )}
 
         {!loading && results.tv.length > 0 && (
-          <CommandGroup heading="TV Shows">
+          <CommandGroup heading={t.search.tvGroup}>
             {results.tv.slice(0, 6).map((item) => (
               <SearchResultRow
                 key={item.key}
@@ -209,7 +213,7 @@ export function CommandSearch({
         )}
 
         {!loading && results.anime.length > 0 && (
-          <CommandGroup heading="Anime">
+          <CommandGroup heading={t.search.animeGroup}>
             {results.anime.slice(0, 6).map((item) => (
               <SearchResultRow
                 key={item.key}

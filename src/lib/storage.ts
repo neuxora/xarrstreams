@@ -276,16 +276,19 @@ export function saveTasteGenres(genres: string[]): void {
 export const DEFAULT_SETTINGS: UserSettings = {
   ambientGlow: true,
   defaultSub: process.env.NEXT_PUBLIC_DEFAULT_SUB || "id",
+  locale: "id",
 };
 
 export function getUserSettings(): UserSettings {
   if (!isBrowser()) return DEFAULT_SETTINGS;
+  const parsed = safeParse<Partial<UserSettings>>(
+    window.localStorage.getItem(SETTINGS_KEY),
+    {}
+  );
   return {
     ...DEFAULT_SETTINGS,
-    ...safeParse<Partial<UserSettings>>(
-      window.localStorage.getItem(SETTINGS_KEY),
-      {}
-    ),
+    ...parsed,
+    locale: parsed.locale === "en" ? "en" : "id",
   };
 }
 

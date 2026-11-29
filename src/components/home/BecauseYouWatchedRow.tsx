@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import {
   getContinueWatching,
   getMyList,
@@ -17,6 +18,7 @@ interface SeedTitle {
 }
 
 export function BecauseYouWatchedRow() {
+  const { t } = useI18n();
   const [seed, setSeed] = React.useState<SeedTitle | null>(null);
   const [items, setItems] = React.useState<MediaItem[]>([]);
 
@@ -88,7 +90,7 @@ export function BecauseYouWatchedRow() {
 
   return (
     <MediaCarousel
-      title={`Because you watched ${seed.title}`}
+      title={`${t.home.becauseYouWatchedPrefix} ${seed.title}`}
       items={items}
     />
   );

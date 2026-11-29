@@ -195,9 +195,12 @@ export interface WatchProgressItem {
   updatedAt: number;
 }
 
+export type AppLocale = "id" | "en";
+
 export interface UserSettings {
   ambientGlow: boolean;
   defaultSub: string;
+  locale: AppLocale;
 }
 
 export interface VidRiftProgressEvent {

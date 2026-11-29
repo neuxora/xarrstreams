@@ -4,6 +4,7 @@ import * as React from "react";
 import { MediaCard } from "@/components/media/MediaCard";
 import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import type { MediaItem } from "@/types/media";
 
 export function CatalogGrid({
@@ -13,6 +14,7 @@ export function CatalogGrid({
   items: MediaItem[];
   loading?: boolean;
 }) {
+  const { t } = useI18n();
   const [previewItem, setPreviewItem] = React.useState<MediaItem | null>(null);
 
   if (loading) {
@@ -32,8 +34,7 @@ export function CatalogGrid({
   if (items.length === 0) {
     return (
       <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-10 text-center text-sm text-[#A1A1AA]">
-        No titles matched the selected filters. Try widening your criteria or
-        verifying your TMDB API key in environment settings.
+        {t.catalog.emptyMessage}
       </div>
     );
   }

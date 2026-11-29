@@ -1,6 +1,11 @@
+"use client";
+
 import Link from "next/link";
+import { useI18n } from "@/components/layout/LanguageProvider";
 
 export function Footer() {
+  const { t } = useI18n();
+
   return (
     <footer className="border-t border-white/[0.08] bg-[#09090B] pb-28 pt-10 text-xs text-[#A1A1AA]">
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-8 md:flex-row md:items-center md:justify-between">
@@ -17,11 +22,7 @@ export function Footer() {
               XarrStreams
             </span>
           </div>
-          <p className="max-w-xl leading-relaxed">
-            XarrStreams does not host, upload, or store any video files. All
-            metadata is provided by TMDB and AniList; playback and download
-            mirrors are embedded from third-party providers.
-          </p>
+          <p className="max-w-xl leading-relaxed">{t.footer.disclaimer}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-5">
@@ -30,35 +31,35 @@ export function Footer() {
             prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
-            Movies
+            {t.footer.movies}
           </Link>
           <Link
             href="/tv"
             prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
-            TV Shows
+            {t.footer.tvShows}
           </Link>
           <Link
             href="/anime"
             prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
-            Anime Hub
+            {t.footer.animeHub}
           </Link>
           <Link
             href="/my-list"
             prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
-            My List
+            {t.footer.myList}
           </Link>
           <Link
             href="/dmca"
             prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
-            DMCA &amp; Disclaimer
+            {t.footer.dmca}
           </Link>
         </div>
       </div>

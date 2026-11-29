@@ -6,6 +6,7 @@ import { Loader2, Shuffle, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import {
   getTasteGenres,
   saveTasteGenres,
@@ -27,6 +28,7 @@ const TASTE_OPTIONS = [
 
 export function TastePickerRow() {
   const router = useRouter();
+  const { t } = useI18n();
   const [mounted, setMounted] = React.useState(false);
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const [items, setItems] = React.useState<MediaItem[]>([]);
@@ -116,11 +118,9 @@ export function TastePickerRow() {
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#FAFAFA]">
               <Sparkles className="h-4 w-4 text-[#FACC15]" strokeWidth={1.75} />
-              <span>Pilih hingga 3 genre favoritmu</span>
+              <span>{t.home.tastePrompt}</span>
             </div>
-            <p className="text-xs text-[#A1A1AA]">
-              Personalize a transparent shelf tailored to your taste, or let Surprise Me pick.
-            </p>
+            <p className="text-xs text-[#A1A1AA]">{t.home.tasteSubtitle}</p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -157,7 +157,7 @@ export function TastePickerRow() {
               ) : (
                 <Shuffle className="h-3.5 w-3.5" strokeWidth={1.75} />
               )}
-              Surprise Me
+              {t.home.surpriseMe}
             </Button>
           </div>
         </div>
@@ -165,7 +165,7 @@ export function TastePickerRow() {
 
       {selectedLabels.length > 0 && (items.length > 0 || loading) && (
         <MediaCarousel
-          title={`Karena kamu menyukai ${selectedLabels.join(" & ")}`}
+          title={`${t.home.tasteShelfPrefix} ${selectedLabels.join(" & ")}`}
           items={items}
           loading={loading}
         />

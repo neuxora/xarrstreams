@@ -5,6 +5,8 @@ import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { MediaCard } from "@/components/media/MediaCard";
 import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";
+import { useI18n } from "@/components/layout/LanguageProvider";
+import { translateShelfTitle } from "@/lib/i18n";
 import type { MediaItem } from "@/types/media";
 
 interface MediaCarouselProps {
@@ -22,8 +24,10 @@ export function MediaCarousel({
   variant = "default",
   loading = false,
   error = false,
-  emptyMessage = "No titles available in this collection right now.",
+  emptyMessage,
 }: MediaCarouselProps) {
+  const { locale, t } = useI18n();
+  const displayTitle = translateShelfTitle(title, locale);
   const [emblaRef, emblaApi] = useEmblaCarousel({
     dragFree: true,
     containScroll: "trimSnaps",
@@ -39,7 +43,7 @@ export function MediaCarousel({
     <section className="group/row relative space-y-4">
       <div className="flex items-center justify-between px-4 sm:px-8">
         <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl">
-          {title}
+          {displayTitle}
         </h2>
 
         {!loading && !error && items.length > 0 && (
@@ -47,7 +51,7 @@ export function MediaCarousel({
             <button
               type="button"
               onClick={scrollPrev}
-              aria-label={`Scroll ${title} left`}
+              aria-label={`Scroll ${displayTitle} left`}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.1] bg-[#121215]/90 text-[#FAFAFA] hover:bg-[#1E1E24] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
             >
               <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
@@ -55,7 +59,7 @@ export function MediaCarousel({
             <button
               type="button"
               onClick={scrollNext}
-              aria-label={`Scroll ${title} right`}
+              aria-label={`Scroll ${displayTitle} right`}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-white/[0.1] bg-[#121215]/90 text-[#FAFAFA] hover:bg-[#1E1E24] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
             >
               <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
@@ -72,11 +76,11 @@ export function MediaCarousel({
         </div>
       ) : error ? (
         <div className="mx-4 rounded-xl border border-white/[0.08] bg-[#121215] p-6 text-sm text-[#A1A1AA] sm:mx-8">
-          Unable to load {title} right now. Please try again shortly.
+          {t.home.carouselErrorPrefix} {displayTitle} {t.home.carouselErrorSuffix}
         </div>
       ) : items.length === 0 ? (
         <div className="mx-4 rounded-xl border border-white/[0.08] bg-[#121215] p-6 text-sm text-[#A1A1AA] sm:mx-8">
-          {emptyMessage}
+          {emptyMessage || t.home.carouselEmpty}
         </div>
       ) : (
         <div className="relative">

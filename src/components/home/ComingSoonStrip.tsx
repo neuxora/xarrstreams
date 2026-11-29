@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { CalendarDays, ChevronRight, Film } from "lucide-react";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { buildWatchHref } from "@/lib/urls";
 import type { UpcomingMediaItem } from "@/types/media";
 
@@ -8,6 +11,7 @@ interface ComingSoonStripProps {
 }
 
 export function ComingSoonStrip({ items }: ComingSoonStripProps) {
+  const { t } = useI18n();
   if (items.length === 0) return null;
 
   return (
@@ -22,7 +26,7 @@ export function ComingSoonStrip({ items }: ComingSoonStripProps) {
             aria-hidden="true"
           />
           <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl">
-            Coming Soon
+            {t.home.comingSoon}
           </h2>
         </div>
 
@@ -31,7 +35,7 @@ export function ComingSoonStrip({ items }: ComingSoonStripProps) {
           prefetch={false}
           className="inline-flex items-center gap-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
         >
-          View Release Calendar
+          {t.home.viewCalendar}
           <ChevronRight className="h-3.5 w-3.5" />
         </Link>
       </div>

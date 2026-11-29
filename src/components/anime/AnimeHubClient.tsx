@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { AiringTodayCarousel } from "@/components/anime/AiringTodayCarousel";
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { MediaCard } from "@/components/media/MediaCard";
 import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -137,6 +138,7 @@ export function AnimeHubClient({
   topAllTime,
   animeMovies,
 }: AnimeHubClientProps) {
+  const { t } = useI18n();
   const [hubData, setHubData] = React.useState({
     trendingAnime: initialTrending,
     airingToday,
@@ -430,7 +432,7 @@ export function AnimeHubClient({
       <section className="space-y-5 px-4 sm:px-8">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl">
-            Seasonal Anime
+            {t.anime.seasonalTitle}
           </h2>
           <div className="flex flex-wrap items-center gap-2.5">
             <Select
@@ -440,16 +442,16 @@ export function AnimeHubClient({
               }
             >
               <SelectTrigger
-                aria-label="Filter seasonal anime format"
+                aria-label={t.anime.allFormats}
                 className="w-[140px]"
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">All Formats</SelectItem>
-                <SelectItem value="TV">TV Series</SelectItem>
-                <SelectItem value="MOVIE">Movies</SelectItem>
-                <SelectItem value="ONA">ONA</SelectItem>
+                <SelectItem value="ALL">{t.anime.allFormats}</SelectItem>
+                <SelectItem value="TV">{t.anime.tvSeries}</SelectItem>
+                <SelectItem value="MOVIE">{t.anime.movies}</SelectItem>
+                <SelectItem value="ONA">{t.anime.ona}</SelectItem>
               </SelectContent>
             </Select>
 
@@ -460,15 +462,21 @@ export function AnimeHubClient({
               }
             >
               <SelectTrigger
-                aria-label="Sort seasonal anime"
-                className="w-[155px]"
+                aria-label={t.anime.mostPopular}
+                className="w-[165px]"
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="POPULARITY_DESC">Most Popular</SelectItem>
-                <SelectItem value="SCORE_DESC">Highest Rated</SelectItem>
-                <SelectItem value="TRENDING_DESC">Trending</SelectItem>
+                <SelectItem value="POPULARITY_DESC">
+                  {t.anime.mostPopular}
+                </SelectItem>
+                <SelectItem value="SCORE_DESC">
+                  {t.anime.highestRated}
+                </SelectItem>
+                <SelectItem value="TRENDING_DESC">
+                  {t.anime.trending}
+                </SelectItem>
               </SelectContent>
             </Select>
 
@@ -500,14 +508,32 @@ export function AnimeHubClient({
           }
         >
           <TabsList className="flex-wrap">
-            {SEASONS.map((s) => (
-              <TabsTrigger key={s.value} value={s.value}>
-                {s.label}
-              </TabsTrigger>
-            ))}
+            {SEASONS.map((s) => {
+              const seasonLabel =
+                s.value === "WINTER"
+                  ? t.anime.winter
+                  : s.value === "SPRING"
+                  ? t.anime.spring
+                  : s.value === "SUMMER"
+                  ? t.anime.summer
+                  : t.anime.fall;
+              return (
+                <TabsTrigger key={s.value} value={s.value}>
+                  {seasonLabel}
+                </TabsTrigger>
+              );
+            })}
           </TabsList>
 
           {SEASONS.map((s) => {
+            const seasonLabel =
+              s.value === "WINTER"
+                ? t.anime.winter
+                : s.value === "SPRING"
+                ? t.anime.spring
+                : s.value === "SUMMER"
+                ? t.anime.summer
+                : t.anime.fall;
             const cacheKey = makeSeasonalKey(
               s.value,
               selectedYear,
@@ -524,7 +550,7 @@ export function AnimeHubClient({
                 {isLoading ? (
                   <div
                     aria-busy="true"
-                    aria-label={`Loading ${s.label} ${selectedYear} anime`}
+                    aria-label={`Loading ${seasonLabel} ${selectedYear}`}
                     className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
                   >
                     {Array.from({ length: 6 }).map((_, idx) => (
@@ -556,15 +582,15 @@ export function AnimeHubClient({
                             <Loader2 className="h-4 w-4 animate-spin" />
                           )}
                           {seasonalLoadingMore
-                            ? "Loading..."
-                            : `Load More ${s.label} ${selectedYear}`}
+                            ? t.anime.loading
+                            : `${t.anime.loadMore} (${seasonLabel} ${selectedYear})`}
                         </Button>
                       </div>
                     )}
                   </div>
                 ) : (
                   <div className="rounded-xl border border-white/[0.08] bg-[#121215] p-6 text-sm text-[#A1A1AA]">
-                    No seasonal titles available for {s.label} {selectedYear} with these filters.
+                    {t.anime.noSeasonal}
                   </div>
                 )}
               </TabsContent>
@@ -590,10 +616,10 @@ export function AnimeHubClient({
         <div className="space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl">
-              Explore by Studio
+              {t.anime.exploreByStudio}
             </h2>
             <span className="text-xs text-[#A1A1AA] tabular-nums">
-              {ALL_STUDIOS.length} Studios
+              {ALL_STUDIOS.length} {t.anime.studiosCountSuffix}
             </span>
           </div>
 
@@ -626,8 +652,8 @@ export function AnimeHubClient({
             >
               <span>
                 {showAllStudios
-                  ? "Show Less"
-                  : `More Studios (+${MORE_STUDIOS.length})`}
+                  ? t.anime.showLess
+                  : `${t.anime.moreStudios} (+${MORE_STUDIOS.length})`}
               </span>
               {showAllStudios ? (
                 <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
@@ -674,15 +700,15 @@ export function AnimeHubClient({
                     <Loader2 className="h-4 w-4 animate-spin" />
                   )}
                   {studioLoadingMore
-                    ? "Loading..."
-                    : `Load More ${selectedStudio}`}
+                    ? t.anime.loading
+                    : `${t.anime.loadMore} (${selectedStudio})`}
                 </Button>
               </div>
             )}
           </div>
         ) : (
           <div className="rounded-xl border border-white/[0.08] bg-[#121215] p-6 text-sm text-[#A1A1AA]">
-            No titles found for {selectedStudio} right now.
+            {t.anime.noStudioTitles}
           </div>
         )}
       </section>

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getWatchHref } from "@/components/layout/CommandSearch";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";
 import { TrailerModal } from "@/components/media/TrailerModal";
 import {
@@ -30,6 +31,7 @@ export function HeroBanner({
   loading = false,
   error = false,
 }: HeroBannerProps) {
+  const { t } = useI18n();
   const spotlights = items.slice(0, 5);
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [isPaused, setIsPaused] = React.useState(false);
@@ -69,21 +71,20 @@ export function HeroBanner({
       <section className="relative flex h-[54vh] min-h-[420px] items-end bg-[#121215] px-4 pb-12 sm:px-8">
         <div className="mx-auto w-full max-w-7xl space-y-4">
           <h1 className="font-display text-3xl font-bold text-[#FAFAFA] sm:text-5xl">
-            XarrStreams Cinema
+            {t.home.fallbackHeroTitle}
           </h1>
           <p className="max-w-xl text-sm text-[#A1A1AA]">
-            Stream movies, television series, and anime effortlessly. Use Search
-            (⌘K) or jump straight into the Anime Hub.
+            {t.home.fallbackHeroDesc}
           </p>
           <div className="flex gap-3">
             <Button asChild>
               <Link href="/anime" prefetch={false}>
-                Explore Anime Hub
+                {t.home.exploreAnimeHub}
               </Link>
             </Button>
             <Button asChild variant="secondary">
               <Link href="/watch/movie/438631" prefetch={false}>
-                Watch Featured
+                {t.home.watchFeatured}
               </Link>
             </Button>
           </div>
@@ -198,8 +199,7 @@ export function HeroBanner({
             )}
 
             <p className="line-clamp-3 max-w-xl text-sm leading-relaxed text-[#FAFAFA]/80 sm:text-base">
-              {activeItem.overview ||
-                "Watch instantly with multi-language subtitles and multi-mirror downloads."}
+              {activeItem.overview || t.home.fallbackOverview}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -212,7 +212,7 @@ export function HeroBanner({
                 <Button asChild size="lg" className="relative rounded-[11px]">
                   <Link href={watchHref} prefetch={false}>
                     <Play className="h-4 w-4 fill-current" strokeWidth={1.75} />
-                    Play
+                    {t.home.play}
                   </Link>
                 </Button>
               </div>
@@ -224,7 +224,7 @@ export function HeroBanner({
                 onClick={() => setTrailerOpen(true)}
               >
                 <Clapperboard className="h-4 w-4" strokeWidth={1.75} />
-                Trailer
+                {t.home.trailer}
               </Button>
 
               <Button
@@ -234,7 +234,7 @@ export function HeroBanner({
                 onClick={() => setPreviewOpen(true)}
               >
                 <Info className="h-4 w-4" strokeWidth={1.75} />
-                More info
+                {t.home.moreInfo}
               </Button>
 
               <Button

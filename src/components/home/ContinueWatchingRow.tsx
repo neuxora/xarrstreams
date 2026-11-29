@@ -6,6 +6,7 @@ import useEmblaCarousel from "embla-carousel-react";
 import { Film, Play, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import {
   clearContinueWatching,
   getContinueWatching,
@@ -15,13 +16,19 @@ import {
 import { buildWatchHref } from "@/lib/urls";
 import type { WatchProgressItem } from "@/types/media";
 
-function formatRemaining(currentTime: number, duration: number): string {
-  if (!duration || duration <= currentTime) return "Resume";
+function formatRemaining(
+  currentTime: number,
+  duration: number,
+  resumeLabel: string,
+  minsLeftSuffix: string
+): string {
+  if (!duration || duration <= currentTime) return resumeLabel;
   const mins = Math.max(1, Math.round((duration - currentTime) / 60));
-  return `${mins}m left`;
+  return `${mins}${minsLeftSuffix}`;
 }
 
 export function ContinueWatchingRow() {
+  const { t } = useI18n();
   const [items, setItems] = React.useState<WatchProgressItem[]>([]);
   const [confirmClear, setConfirmClear] = React.useState(false);
   const [emblaRef] = useEmblaCarousel({
@@ -78,7 +85,7 @@ export function ContinueWatchingRow() {
     <section className="space-y-4">
       <div className="flex items-center justify-between gap-4 px-4 sm:px-8">
         <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl">
-          Continue Watching
+          {t.home.continueWatching}
         </h2>
 
         <Button
@@ -89,7 +96,7 @@ export function ContinueWatchingRow() {
           className="h-9 gap-1.5 text-xs"
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span>{confirmClear ? "Confirm Clear?" : "Clear All"}</span>
+          <span>{confirmClear ? t.home.confirmClear : t.home.clearAll}</span>
         </Button>
       </div>
 
@@ -148,12 +155,17 @@ export function ContinueWatchingRow() {
                         {item.mediaType === "tv"
                           ? `S${item.season || 1} · E${item.episode || 1}`
                           : item.mediaType === "anime"
-                          ? `Episode ${item.episode || 1}`
-                          : "Movie"}
+                          ? `${t.home.episodeLabel} ${item.episode || 1}`
+                          : t.home.movieLabel}
                       </p>
                     </div>
                     <span className="shrink-0 text-xs font-medium text-[#A1A1AA] tabular-nums">
-                      {formatRemaining(item.currentTime, item.duration)}
+                      {formatRemaining(
+                        item.currentTime,
+                        item.duration,
+                        t.home.resume,
+                        t.home.minsLeftSuffix
+                      )}
                     </span>
                   </div>
                 </Link>

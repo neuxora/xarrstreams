@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { useI18n } from "@/components/layout/LanguageProvider";
 
 export interface FilterBarValues {
   type: "movie" | "tv";
@@ -42,6 +43,7 @@ export function FilterBar({
 }: FilterBarProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const { t } = useI18n();
 
   const updateFilter = (patch: Partial<FilterBarValues>) => {
     const next: FilterBarValues = {
@@ -87,8 +89,8 @@ export function FilterBar({
           }
         >
           <TabsList>
-            <TabsTrigger value="movie">Movies</TabsTrigger>
-            <TabsTrigger value="tv">TV Shows</TabsTrigger>
+            <TabsTrigger value="movie">{t.catalog.moviesTab}</TabsTrigger>
+            <TabsTrigger value="tv">{t.catalog.tvTab}</TabsTrigger>
           </TabsList>
         </Tabs>
       )}
@@ -99,10 +101,10 @@ export function FilterBar({
           onValueChange={(val) => updateFilter({ genre: val })}
         >
           <SelectTrigger aria-label="Filter by genre">
-            <SelectValue placeholder="All Genres" />
+            <SelectValue placeholder={t.catalog.allGenres} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Genres</SelectItem>
+            <SelectItem value="all">{t.catalog.allGenres}</SelectItem>
             {genres.map((g) => (
               <SelectItem key={g.id} value={String(g.id)}>
                 {g.name}
@@ -116,10 +118,10 @@ export function FilterBar({
           onValueChange={(val) => updateFilter({ year: val })}
         >
           <SelectTrigger aria-label="Filter by release year">
-            <SelectValue placeholder="All Years" />
+            <SelectValue placeholder={t.catalog.allYears} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Years</SelectItem>
+            <SelectItem value="all">{t.catalog.allYears}</SelectItem>
             {years.map((y) => (
               <SelectItem key={y} value={y}>
                 {y}
@@ -133,13 +135,13 @@ export function FilterBar({
           onValueChange={(val) => updateFilter({ rating: val })}
         >
           <SelectTrigger aria-label="Filter by minimum rating">
-            <SelectValue placeholder="Any Rating" />
+            <SelectValue placeholder={t.catalog.anyRating} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="0">Any Rating</SelectItem>
-            <SelectItem value="6">6.0+ Rating</SelectItem>
-            <SelectItem value="7">7.0+ Rating</SelectItem>
-            <SelectItem value="8">8.0+ Rating</SelectItem>
+            <SelectItem value="0">{t.catalog.anyRating}</SelectItem>
+            <SelectItem value="6">{t.catalog.rating6}</SelectItem>
+            <SelectItem value="7">{t.catalog.rating7}</SelectItem>
+            <SelectItem value="8">{t.catalog.rating8}</SelectItem>
           </SelectContent>
         </Select>
 
@@ -148,11 +150,15 @@ export function FilterBar({
           onValueChange={(val) => updateFilter({ sort: val })}
         >
           <SelectTrigger aria-label="Sort results">
-            <SelectValue placeholder="Most Popular" />
+            <SelectValue placeholder={t.catalog.mostPopular} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="popularity.desc">Most Popular</SelectItem>
-            <SelectItem value="vote_average.desc">Highest Rated</SelectItem>
+            <SelectItem value="popularity.desc">
+              {t.catalog.mostPopular}
+            </SelectItem>
+            <SelectItem value="vote_average.desc">
+              {t.catalog.highestRated}
+            </SelectItem>
             <SelectItem
               value={
                 mediaType === "movie"
@@ -160,7 +166,7 @@ export function FilterBar({
                   : "first_air_date.desc"
               }
             >
-              Newest Releases
+              {t.catalog.newestReleases}
             </SelectItem>
           </SelectContent>
         </Select>

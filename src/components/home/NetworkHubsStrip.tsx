@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { Sparkles } from "lucide-react";
 import { NetworkHubLogo } from "@/components/home/NetworkHubLogo";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { NETWORK_HUBS } from "@/lib/hubs";
 import { cn } from "@/lib/utils";
 
@@ -9,6 +12,8 @@ interface NetworkHubsStripProps {
 }
 
 export function NetworkHubsStrip({ compact = false }: NetworkHubsStripProps) {
+  const { t } = useI18n();
+
   return (
     <section
       aria-label="Studios and streaming hubs"
@@ -18,7 +23,7 @@ export function NetworkHubsStrip({ compact = false }: NetworkHubsStripProps) {
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
           <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl">
-            Studios &amp; Networks
+            {t.home.studiosNetworks}
           </h2>
         </div>
         <Link
@@ -26,7 +31,7 @@ export function NetworkHubsStrip({ compact = false }: NetworkHubsStripProps) {
           prefetch={false}
           className="text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
         >
-          Browse all
+          {t.home.browseAll}
         </Link>
       </div>
 

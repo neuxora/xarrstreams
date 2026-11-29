@@ -24,6 +24,7 @@ import { Film, GripVertical, Play, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { saveMyList } from "@/lib/storage";
 import type { MyListItem } from "@/types/media";
 
@@ -36,9 +37,11 @@ function getMyListHref(item: MyListItem): string {
 function SortableCard({
   item,
   onRemove,
+  watchLabel,
 }: {
   item: MyListItem;
   onRemove: (key: string, title: string) => void;
+  watchLabel: string;
 }) {
   const {
     attributes,
@@ -131,7 +134,7 @@ function SortableCard({
         <Button asChild size="sm" variant="secondary" className="w-full">
           <Link href={getMyListHref(item)} prefetch={false}>
             <Play className="h-3.5 w-3.5 fill-current" />
-            Watch
+            {watchLabel}
           </Link>
         </Button>
       </div>
@@ -145,6 +148,7 @@ interface SortableMyListProps {
 }
 
 export function SortableMyList({ items, onChange }: SortableMyListProps) {
+  const { t } = useI18n();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } }),
@@ -162,7 +166,7 @@ export function SortableMyList({ items, onChange }: SortableMyListProps) {
     const reordered = arrayMove(items, oldIndex, newIndex);
     onChange(reordered);
     saveMyList(reordered);
-    toast.success("Watchlist order saved");
+    toast.success(t.myList.orderSaved);
 
     void fetch("/api/my-list", {
       method: "PUT",
@@ -182,21 +186,20 @@ export function SortableMyList({ items, onChange }: SortableMyListProps) {
     return (
       <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-10 text-center space-y-4">
         <p className="font-display text-lg font-semibold text-[#FAFAFA]">
-          Your watchlist is empty
+          {t.myList.emptyTitle}
         </p>
         <p className="mx-auto max-w-md text-sm text-[#A1A1AA]">
-          Save movies, TV shows, or anime from anywhere on XarrStreams, then
-          drag and reorder your watch queue here.
+          {t.myList.emptyDesc}
         </p>
         <div className="flex justify-center gap-3 pt-2">
           <Button asChild>
             <Link href="/discover" prefetch={false}>
-              Explore Catalog
+              {t.myList.exploreCatalog}
             </Link>
           </Button>
           <Button asChild variant="secondary">
             <Link href="/anime" prefetch={false}>
-              Browse Anime
+              {t.myList.browseAnime}
             </Link>
           </Button>
         </div>
@@ -218,7 +221,12 @@ export function SortableMyList({ items, onChange }: SortableMyListProps) {
       >
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
           {items.map((item) => (
-            <SortableCard key={item.key} item={item} onRemove={handleRemove} />
+            <SortableCard
+              key={item.key}
+              item={item}
+              onRemove={handleRemove}
+              watchLabel={t.myList.watch}
+            />
           ))}
         </div>
       </SortableContext>

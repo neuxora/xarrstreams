@@ -1,0 +1,586 @@
+import type { AppLocale } from "@/types/media";
+
+export interface Messages {
+  nav: {
+    home: string;
+    movies: string;
+    tv: string;
+    anime: string;
+    discover: string;
+    myList: string;
+    search: string;
+    installApp: string;
+    openSearchLabel: string;
+    settingsLabel: string;
+  };
+  settings: {
+    title: string;
+    description: string;
+    languageLabel: string;
+    languageIndonesian: string;
+    languageEnglish: string;
+    ambientGlowTitle: string;
+    ambientGlowDesc: string;
+    defaultSubLabel: string;
+    backupTitle: string;
+    backupDesc: string;
+    installTitle: string;
+    installDesc: string;
+    installButton: string;
+    adFreeTitle: string;
+    adFreeDescPrefix: string;
+    adFreeDescSuffix: string;
+    preferencesUpdated: string;
+  };
+  footer: {
+    disclaimer: string;
+    movies: string;
+    tvShows: string;
+    animeHub: string;
+    myList: string;
+    dmca: string;
+  };
+  search: {
+    placeholder: string;
+    searching: string;
+    noResultsPrefix: string;
+    quickActions: string;
+    surpriseMe: string;
+    browseMovies: string;
+    browseTv: string;
+    exploreAnime: string;
+    openMyList: string;
+    moviesGroup: string;
+    tvGroup: string;
+    animeGroup: string;
+    pickedToastPrefix: string;
+    randomError: string;
+  };
+  home: {
+    play: string;
+    trailer: string;
+    moreInfo: string;
+    fallbackHeroTitle: string;
+    fallbackHeroDesc: string;
+    exploreAnimeHub: string;
+    watchFeatured: string;
+    fallbackOverview: string;
+    continueWatching: string;
+    clearAll: string;
+    confirmClear: string;
+    resume: string;
+    minsLeftSuffix: string;
+    movieLabel: string;
+    episodeLabel: string;
+    becauseYouWatchedPrefix: string;
+    tastePrompt: string;
+    tasteSubtitle: string;
+    surpriseMe: string;
+    tasteShelfPrefix: string;
+    studiosNetworks: string;
+    browseAll: string;
+    comingSoon: string;
+    viewCalendar: string;
+    carouselErrorPrefix: string;
+    carouselErrorSuffix: string;
+    carouselEmpty: string;
+    shelfTitles: Record<string, string>;
+  };
+  anime: {
+    airingToday: string;
+    today: string;
+    tomorrow: string;
+    liveSchedule: string;
+    noSchedule: string;
+    seasonalTitle: string;
+    allFormats: string;
+    tvSeries: string;
+    movies: string;
+    ona: string;
+    mostPopular: string;
+    highestRated: string;
+    trending: string;
+    winter: string;
+    spring: string;
+    summer: string;
+    fall: string;
+    loadMore: string;
+    loading: string;
+    noSeasonal: string;
+    exploreByStudio: string;
+    studiosCountSuffix: string;
+    moreStudios: string;
+    showLess: string;
+    noStudioTitles: string;
+  };
+  catalog: {
+    moviesTitle: string;
+    moviesDesc: string;
+    tvTitle: string;
+    tvDesc: string;
+    discoverTitle: string;
+    discoverDesc: string;
+    releaseCalendar: string;
+    moviesTab: string;
+    tvTab: string;
+    allGenres: string;
+    allYears: string;
+    anyRating: string;
+    rating6: string;
+    rating7: string;
+    rating8: string;
+    mostPopular: string;
+    highestRated: string;
+    newestReleases: string;
+    emptyMessage: string;
+  };
+  watch: {
+    prevEp: string;
+    nextEp: string;
+    theater: string;
+    popupShield: string;
+    popupShieldOn: string;
+    popupShieldOff: string;
+    popupShieldAlternate: string;
+    popupShieldTip: string;
+    seasonLabel: string;
+    episodeLabel: string;
+    download: string;
+    trailer: string;
+    inMyList: string;
+    addToMyList: string;
+    playlist: string;
+    shareCard: string;
+    fallbackSynopsis: string;
+    watchOrder: string;
+    moreLikeThis: string;
+    linkCopied: string;
+    linkCopyFailed: string;
+  };
+  preview: {
+    playNow: string;
+    download: string;
+    trailer: string;
+    studioLabel: string;
+    fallbackSynopsis: string;
+  };
+  myList: {
+    emptyTitle: string;
+    emptyDesc: string;
+    exploreCatalog: string;
+    browseAnime: string;
+    watch: string;
+    orderSaved: string;
+  };
+}
+
+export const MESSAGES: Record<AppLocale, Messages> = {
+  id: {
+    nav: {
+      home: "Beranda",
+      movies: "Film",
+      tv: "Serial TV",
+      anime: "Anime",
+      discover: "Jelajah",
+      myList: "Daftar Saya",
+      search: "Cari",
+      installApp: "Pasang App",
+      openSearchLabel: "Buka pencarian cepat",
+      settingsLabel: "Pengaturan pemutar & bahasa",
+    },
+    settings: {
+      title: "Pengaturan Pemutar & Tampilan",
+      description:
+        "Sesuaikan bahasa antarmuka, suasana pemutar, dan subtitle bawaan XarrStreams.",
+      languageLabel: "Bahasa Antarmuka",
+      languageIndonesian: "Bahasa Indonesia",
+      languageEnglish: "English",
+      ambientGlowTitle: "Cahaya Bioskop Ambien",
+      ambientGlowDesc:
+        "Efek cahaya latar lembut di belakang pemutar video 16:9.",
+      defaultSubLabel: "Bahasa Subtitle Bawaan",
+      backupTitle: "Cadangkan & Pulihkan Data",
+      backupDesc:
+        "Ekspor atau gabungkan Daftar Saya dan riwayat Tontonan ke perangkat lain.",
+      installTitle: "Pasang Aplikasi XarrStreams",
+      installDesc:
+        "Jalankan langsung dari layar utama seperti aplikasi mandiri.",
+      installButton: "Pasang",
+      adFreeTitle: "Tips Menonton Bebas Iklan",
+      adFreeDescPrefix:
+        "Untuk mengurangi iklan pemutar pihak ketiga, coba ganti server dengan Popup Shield AKTIF, aktifkan DNS Pribadi",
+      adFreeDescSuffix:
+        "atau gunakan browser pemblokir iklan bawaan seperti Brave.",
+      preferencesUpdated: "Preferensi diperbarui",
+    },
+    footer: {
+      disclaimer:
+        "XarrStreams tidak meng-host, mengunggah, atau menyimpan file video apa pun. Seluruh metadata berasal dari TMDB dan AniList; pemutaran dan tautan unduhan disematkan dari penyedia pihak ketiga.",
+      movies: "Film",
+      tvShows: "Serial TV",
+      animeHub: "Anime Hub",
+      myList: "Daftar Saya",
+      dmca: "DMCA & Penafian",
+    },
+    search: {
+      placeholder: "Cari film, serial TV, atau anime...",
+      searching: "Mencari katalog...",
+      noResultsPrefix: "Tidak ada judul yang cocok untuk",
+      quickActions: "Aksi Cepat",
+      surpriseMe: "Kejutkan Saya — Pilih Tontonan Acak",
+      browseMovies: "Jelajahi Film",
+      browseTv: "Jelajahi Serial TV",
+      exploreAnime: "Buka Anime Hub",
+      openMyList: "Buka Daftar Saya",
+      moviesGroup: "Film",
+      tvGroup: "Serial TV",
+      animeGroup: "Anime",
+      pickedToastPrefix: "Dipilihkan untukmu:",
+      randomError: "Gagal memilih judul acak saat ini",
+    },
+    home: {
+      play: "Putar",
+      trailer: "Trailer",
+      moreInfo: "Info",
+      fallbackHeroTitle: "XarrStreams Cinema",
+      fallbackHeroDesc:
+        "Tonton film, serial TV, dan anime dengan mudah. Gunakan Pencarian (⌘K) atau langsung masuk ke Anime Hub.",
+      exploreAnimeHub: "Buka Anime Hub",
+      watchFeatured: "Tonton Pilihan",
+      fallbackOverview:
+        "Tonton langsung dengan subtitle multi-bahasa dan pilihan mirror unduhan.",
+      continueWatching: "Lanjutkan Menonton",
+      clearAll: "Hapus Semua",
+      confirmClear: "Yakin Hapus?",
+      resume: "Lanjutkan",
+      minsLeftSuffix: "m tersisa",
+      movieLabel: "Film",
+      episodeLabel: "Episode",
+      becauseYouWatchedPrefix: "Karena kamu menonton",
+      tastePrompt: "Pilih hingga 3 genre favoritmu",
+      tasteSubtitle:
+        "Personalisasi rak tontonan sesuai seleramu, atau biarkan Kejutkan Saya memilih.",
+      surpriseMe: "Kejutkan Saya",
+      tasteShelfPrefix: "Karena kamu menyukai",
+      studiosNetworks: "Studio & Jaringan",
+      browseAll: "Lihat semua",
+      comingSoon: "Segera Tayang",
+      viewCalendar: "Lihat Kalender Rilis",
+      carouselErrorPrefix: "Gagal memuat",
+      carouselErrorSuffix: "saat ini. Silakan coba lagi sebentar lagi.",
+      carouselEmpty: "Belum ada judul tersedia di koleksi ini.",
+      shelfTitles: {
+        "Top 10 Today": "Top 10 Hari Ini",
+        "Trending now": "Sedang Tren",
+        "New seasons": "Musim Terbaru",
+        "Trending Anime": "Anime Populer",
+        "Drama TV": "Serial Drama",
+        "Sci-Fi & fantasy TV": "Serial Sci-Fi & Fantasi",
+        "Comedy TV": "Serial Komedi",
+        "Action movies": "Film Aksi",
+        "Adventure movies": "Film Petualangan",
+        "Thriller movies": "Film Thriller",
+        "Animation TV": "Animasi TV",
+        "Top All-Time Anime": "Anime Terbaik Sepanjang Masa",
+        "Anime Movies": "Film Anime",
+      },
+    },
+    anime: {
+      airingToday: "Tayang Hari Ini",
+      today: "Hari Ini",
+      tomorrow: "Besok",
+      liveSchedule: "Jadwal Langsung AniList",
+      noSchedule: "Belum ada jadwal tayang untuk hari ini.",
+      seasonalTitle: "Anime Musiman",
+      allFormats: "Semua Format",
+      tvSeries: "Serial TV",
+      movies: "Film",
+      ona: "ONA",
+      mostPopular: "Terpopuler",
+      highestRated: "Rating Tertinggi",
+      trending: "Sedang Tren",
+      winter: "Winter (Dingin)",
+      spring: "Spring (Semi)",
+      summer: "Summer (Panas)",
+      fall: "Fall (Gugur)",
+      loadMore: "Muat Lebih Banyak",
+      loading: "Memuat...",
+      noSeasonal: "Belum ada anime musiman untuk filter ini.",
+      exploreByStudio: "Jelajahi per Studio",
+      studiosCountSuffix: "Studio",
+      moreStudios: "Studio Lainnya",
+      showLess: "Tampilkan Sedikit",
+      noStudioTitles: "Belum ada judul ditemukan untuk studio ini.",
+    },
+    catalog: {
+      moviesTitle: "Film",
+      moviesDesc:
+        "Saring film layar lebar berdasarkan genre, tahun rilis, dan rating penonton.",
+      tvTitle: "Serial TV",
+      tvDesc:
+        "Jelajahi musim terbaru, miniseri, dan drama serial favorit.",
+      discoverTitle: "Jelajah",
+      discoverDesc:
+        "Gabungkan format media, genre, tahun rilis, dan batas rating.",
+      releaseCalendar: "Kalender Rilis",
+      moviesTab: "Film",
+      tvTab: "Serial TV",
+      allGenres: "Semua Genre",
+      allYears: "Semua Tahun",
+      anyRating: "Semua Rating",
+      rating6: "Rating 6.0+",
+      rating7: "Rating 7.0+",
+      rating8: "Rating 8.0+",
+      mostPopular: "Terpopuler",
+      highestRated: "Rating Tertinggi",
+      newestReleases: "Rilis Terbaru",
+      emptyMessage:
+        "Tidak ada judul yang cocok dengan filter ini. Coba longgarkan kriteria pencarian.",
+    },
+    watch: {
+      prevEp: "Ep Sebelumnya",
+      nextEp: "Ep Berikutnya",
+      theater: "Mode Teater",
+      popupShield: "Pelindung Popup",
+      popupShieldOn: "AKTIF",
+      popupShieldOff: "NONAKTIF",
+      popupShieldAlternate: "Pelindung Popup: ganti ke server alternatif",
+      popupShieldTip:
+        "Jika video gagal dimuat atau diputar, coba matikan Pelindung Popup atau ganti server.",
+      seasonLabel: "Musim",
+      episodeLabel: "Episode",
+      download: "Unduh",
+      trailer: "Trailer",
+      inMyList: "Di Daftar Saya",
+      addToMyList: "+ Daftar Saya",
+      playlist: "Playlist",
+      shareCard: "Kartu Bagikan",
+      fallbackSynopsis: "Tonton langsung dalam kualitas HD melalui pemutar XarrStreams.",
+      watchOrder: "Musim & Urutan Tonton",
+      moreLikeThis: "Rekomendasi Serupa",
+      linkCopied: "Tautan tonton disalin ke papan klip",
+      linkCopyFailed: "Gagal menyalin tautan",
+    },
+    preview: {
+      playNow: "Tonton Sekarang",
+      download: "Unduh",
+      trailer: "Trailer",
+      studioLabel: "Studio",
+      fallbackSynopsis: "Sinopsis belum tersedia untuk judul ini.",
+    },
+    myList: {
+      emptyTitle: "Daftar tontonanmu masih kosong",
+      emptyDesc:
+        "Simpan film, serial TV, atau anime dari mana saja di XarrStreams, lalu seret dan atur urutannya di sini.",
+      exploreCatalog: "Jelajahi Katalog",
+      browseAnime: "Buka Anime Hub",
+      watch: "Tonton",
+      orderSaved: "Urutan daftar tontonan disimpan",
+    },
+  },
+  en: {
+    nav: {
+      home: "Home",
+      movies: "Movies",
+      tv: "TV",
+      anime: "Anime",
+      discover: "Discover",
+      myList: "My List",
+      search: "Search",
+      installApp: "Install App",
+      openSearchLabel: "Open command search",
+      settingsLabel: "Player settings",
+    },
+    settings: {
+      title: "Playback & Display Settings",
+      description:
+        "Customize your interface language, XarrStreams atmosphere, and subtitle defaults.",
+      languageLabel: "Interface Language",
+      languageIndonesian: "Bahasa Indonesia",
+      languageEnglish: "English",
+      ambientGlowTitle: "Ambient Cinema Glow",
+      ambientGlowDesc: "Soft backdrop glow behind the 16:9 video player.",
+      defaultSubLabel: "Default Subtitle Language",
+      backupTitle: "Backup & Restore Data",
+      backupDesc:
+        "Export or merge your My List and Continue Watching history across devices.",
+      installTitle: "Install XarrStreams App",
+      installDesc: "Launch directly from your home screen in standalone mode.",
+      installButton: "Install",
+      adFreeTitle: "Ad-Free Viewing Tips",
+      adFreeDescPrefix:
+        "To eliminate third-party player ads, try alternate servers with Popup Shield ON, enable Private DNS",
+      adFreeDescSuffix:
+        "or watch inside a browser with built-in ad blocking such as Brave.",
+      preferencesUpdated: "Preferences updated",
+    },
+    footer: {
+      disclaimer:
+        "XarrStreams does not host, upload, or store any video files. All metadata is provided by TMDB and AniList; playback and download mirrors are embedded from third-party providers.",
+      movies: "Movies",
+      tvShows: "TV Shows",
+      animeHub: "Anime Hub",
+      myList: "My List",
+      dmca: "DMCA & Disclaimer",
+    },
+    search: {
+      placeholder: "Search movies, TV shows, or anime...",
+      searching: "Searching catalog...",
+      noResultsPrefix: "No titles found for",
+      quickActions: "Quick Actions",
+      surpriseMe: "Surprise Me — Pick Something Great",
+      browseMovies: "Browse Movies",
+      browseTv: "Browse TV Shows",
+      exploreAnime: "Explore Anime Hub",
+      openMyList: "Open My List",
+      moviesGroup: "Movies",
+      tvGroup: "TV Shows",
+      animeGroup: "Anime",
+      pickedToastPrefix: "Picked for you:",
+      randomError: "Unable to pick a random title right now",
+    },
+    home: {
+      play: "Play",
+      trailer: "Trailer",
+      moreInfo: "More info",
+      fallbackHeroTitle: "XarrStreams Cinema",
+      fallbackHeroDesc:
+        "Stream movies, television series, and anime effortlessly. Use Search (⌘K) or jump straight into the Anime Hub.",
+      exploreAnimeHub: "Explore Anime Hub",
+      watchFeatured: "Watch Featured",
+      fallbackOverview:
+        "Watch instantly with multi-language subtitles and multi-mirror downloads.",
+      continueWatching: "Continue Watching",
+      clearAll: "Clear All",
+      confirmClear: "Confirm Clear?",
+      resume: "Resume",
+      minsLeftSuffix: "m left",
+      movieLabel: "Movie",
+      episodeLabel: "Episode",
+      becauseYouWatchedPrefix: "Because you watched",
+      tastePrompt: "Pick up to 3 favorite genres",
+      tasteSubtitle:
+        "Personalize a transparent shelf tailored to your taste, or let Surprise Me pick.",
+      surpriseMe: "Surprise Me",
+      tasteShelfPrefix: "Because you like",
+      studiosNetworks: "Studios & Networks",
+      browseAll: "Browse all",
+      comingSoon: "Coming Soon",
+      viewCalendar: "View Release Calendar",
+      carouselErrorPrefix: "Unable to load",
+      carouselErrorSuffix: "right now. Please try again shortly.",
+      carouselEmpty: "No titles available in this collection right now.",
+      shelfTitles: {
+        "Top 10 Today": "Top 10 Today",
+        "Trending now": "Trending now",
+        "New seasons": "New seasons",
+        "Trending Anime": "Trending Anime",
+        "Drama TV": "Drama TV",
+        "Sci-Fi & fantasy TV": "Sci-Fi & fantasy TV",
+        "Comedy TV": "Comedy TV",
+        "Action movies": "Action movies",
+        "Adventure movies": "Adventure movies",
+        "Thriller movies": "Thriller movies",
+        "Animation TV": "Animation TV",
+        "Top All-Time Anime": "Top All-Time Anime",
+        "Anime Movies": "Anime Movies",
+      },
+    },
+    anime: {
+      airingToday: "Airing Today",
+      today: "Today",
+      tomorrow: "Tomorrow",
+      liveSchedule: "Live AniList Schedule",
+      noSchedule: "No airing schedule for this day yet.",
+      seasonalTitle: "Seasonal Anime",
+      allFormats: "All Formats",
+      tvSeries: "TV Series",
+      movies: "Movies",
+      ona: "ONA",
+      mostPopular: "Most Popular",
+      highestRated: "Highest Rated",
+      trending: "Trending",
+      winter: "Winter",
+      spring: "Spring",
+      summer: "Summer",
+      fall: "Fall",
+      loadMore: "Load More",
+      loading: "Loading...",
+      noSeasonal: "No seasonal titles available for these filters.",
+      exploreByStudio: "Explore by Studio",
+      studiosCountSuffix: "Studios",
+      moreStudios: "More Studios",
+      showLess: "Show Less",
+      noStudioTitles: "No titles found for this studio right now.",
+    },
+    catalog: {
+      moviesTitle: "Movies",
+      moviesDesc:
+        "Filter feature films by genre, release year, and viewer rating.",
+      tvTitle: "TV Shows",
+      tvDesc:
+        "Browse ongoing seasons, miniseries, and binge-worthy dramas.",
+      discoverTitle: "Discover",
+      discoverDesc:
+        "Combine media format, genre, release year, and rating thresholds.",
+      releaseCalendar: "Release Calendar",
+      moviesTab: "Movies",
+      tvTab: "TV Shows",
+      allGenres: "All Genres",
+      allYears: "All Years",
+      anyRating: "Any Rating",
+      rating6: "6.0+ Rating",
+      rating7: "7.0+ Rating",
+      rating8: "8.0+ Rating",
+      mostPopular: "Most Popular",
+      highestRated: "Highest Rated",
+      newestReleases: "Newest Releases",
+      emptyMessage:
+        "No titles matched the selected filters. Try widening your criteria or verifying your TMDB API key.",
+    },
+    watch: {
+      prevEp: "Prev Ep",
+      nextEp: "Next Ep",
+      theater: "Theater",
+      popupShield: "Popup Shield",
+      popupShieldOn: "ON",
+      popupShieldOff: "OFF",
+      popupShieldAlternate: "Popup Shield: switch to alternate server",
+      popupShieldTip:
+        "If video fails to load or play, try disabling Popup Shield or switching servers.",
+      seasonLabel: "Season",
+      episodeLabel: "Episode",
+      download: "Download",
+      trailer: "Trailer",
+      inMyList: "In My List",
+      addToMyList: "+ My List",
+      playlist: "Playlist",
+      shareCard: "Share Card",
+      fallbackSynopsis: "Stream in HD directly through the XarrStreams player.",
+      watchOrder: "Seasons & Watch Order",
+      moreLikeThis: "More Like This",
+      linkCopied: "Watch link copied to clipboard",
+      linkCopyFailed: "Unable to copy link",
+    },
+    preview: {
+      playNow: "Play Now",
+      download: "Download",
+      trailer: "Trailer",
+      studioLabel: "Studio",
+      fallbackSynopsis: "Synopsis is currently unavailable for this title.",
+    },
+    myList: {
+      emptyTitle: "Your watchlist is empty",
+      emptyDesc:
+        "Save movies, TV shows, or anime from anywhere on XarrStreams, then drag and reorder your watch queue here.",
+      exploreCatalog: "Explore Catalog",
+      browseAnime: "Browse Anime",
+      watch: "Watch",
+      orderSaved: "Watchlist order saved",
+    },
+  },
+};
+
+export function translateShelfTitle(title: string, locale: AppLocale): string {
+  return MESSAGES[locale].home.shelfTitles[title] || title;
+}

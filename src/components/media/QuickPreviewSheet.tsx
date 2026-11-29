@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TrailerModal } from "@/components/media/TrailerModal";
 import { getWatchHref } from "@/components/layout/CommandSearch";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import {
   isInMyList,
   STORAGE_SYNC_EVENT,
@@ -33,6 +34,7 @@ export function QuickPreviewSheet({
   open,
   onOpenChange,
 }: QuickPreviewSheetProps) {
+  const { t } = useI18n();
   const [inList, setInList] = React.useState(false);
   const [trailerOpen, setTrailerOpen] = React.useState(false);
 
@@ -110,7 +112,7 @@ export function QuickPreviewSheet({
             </div>
             <SheetTitle className="text-2xl">{item.title}</SheetTitle>
             <SheetDescription className="text-sm leading-relaxed text-[#A1A1AA]">
-              {item.overview || "Synopsis is currently unavailable for this title."}
+              {item.overview || t.preview.fallbackSynopsis}
             </SheetDescription>
           </SheetHeader>
 
@@ -126,7 +128,8 @@ export function QuickPreviewSheet({
 
           {item.studio && (
             <p className="text-xs text-[#A1A1AA]">
-              Studio: <span className="text-[#FAFAFA]">{item.studio}</span>
+              {t.preview.studioLabel}:{" "}
+              <span className="text-[#FAFAFA]">{item.studio}</span>
             </p>
           )}
 
@@ -138,7 +141,7 @@ export function QuickPreviewSheet({
                 onClick={() => onOpenChange(false)}
               >
                 <Play className="h-4 w-4 fill-current" strokeWidth={1.75} />
-                Play Now
+                {t.preview.playNow}
               </Link>
             </Button>
 
@@ -149,7 +152,7 @@ export function QuickPreviewSheet({
                 onClick={() => onOpenChange(false)}
               >
                 <Download className="h-4 w-4" strokeWidth={1.75} />
-                Download
+                {t.preview.download}
               </Link>
             </Button>
 
@@ -159,7 +162,7 @@ export function QuickPreviewSheet({
               onClick={() => setTrailerOpen(true)}
             >
               <Clapperboard className="h-4 w-4" strokeWidth={1.75} />
-              Trailer
+              {t.preview.trailer}
             </Button>
 
             <Button
