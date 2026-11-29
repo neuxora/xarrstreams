@@ -184,6 +184,19 @@ export interface Messages {
     featuredStream: string;
     myRating: string;
   };
+  hub: {
+    backToDiscover: string;
+    moreHubs: string;
+    showLess: string;
+    moviesTab: string;
+    tvTab: string;
+    loadMore: string;
+    loadingMore: string;
+    allGenres: string;
+    sortPopular: string;
+    sortTopRated: string;
+    sortNewest: string;
+  };
 }
 
 export const MESSAGES: Record<AppLocale, Messages> = {
@@ -402,6 +415,19 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       featuredStream: "Tayangan Pilihan",
       myRating: "RATING SAYA",
     },
+    hub: {
+      backToDiscover: "Kembali ke Jelajah",
+      moreHubs: "Lainnya",
+      showLess: "Tampilkan Lebih Sedikit",
+      moviesTab: "Film",
+      tvTab: "Serial TV",
+      loadMore: "Muat Lebih Banyak",
+      loadingMore: "Memuat...",
+      allGenres: "Semua Genre",
+      sortPopular: "Terpopuler",
+      sortTopRated: "Rating Tertinggi",
+      sortNewest: "Terbaru",
+    },
   },
   en: {
     nav: {
@@ -615,6 +641,19 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       exportFailed: "Unable to export PNG right now",
       featuredStream: "Featured Stream",
       myRating: "MY RATING",
+    },
+    hub: {
+      backToDiscover: "Back to Discover",
+      moreHubs: "More Hubs",
+      showLess: "Show Less",
+      moviesTab: "Movies",
+      tvTab: "TV Shows",
+      loadMore: "Load More",
+      loadingMore: "Loading...",
+      allGenres: "All Genres",
+      sortPopular: "Most Popular",
+      sortTopRated: "Top Rated",
+      sortNewest: "Newest",
     },
   },
 };

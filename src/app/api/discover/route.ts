@@ -18,6 +18,8 @@ const discoverQuerySchema = z.object({
     .default("popularity.desc"),
   page: z.coerce.number().int().min(1).max(50).default(1),
   provider: z.string().max(20).optional(),
+  withNetworks: z.string().regex(/^[\d,|]+$/).max(30).optional(),
+  withCompanies: z.string().regex(/^[\d,|]+$/).max(30).optional(),
 });
 
 export async function GET(request: Request) {
@@ -39,6 +41,8 @@ export async function GET(request: Request) {
     sortBy: searchParams.get("sortBy") ?? "popularity.desc",
     page: searchParams.get("page") ?? 1,
     provider: searchParams.get("provider") ?? undefined,
+    withNetworks: searchParams.get("withNetworks") ?? undefined,
+    withCompanies: searchParams.get("withCompanies") ?? undefined,
   });
 
   if (!parsed.success) {
@@ -56,6 +60,8 @@ export async function GET(request: Request) {
     sortBy: parsed.data.sortBy,
     page: parsed.data.page,
     watchProvider: parsed.data.provider,
+    withNetworks: parsed.data.withNetworks,
+    withCompanies: parsed.data.withCompanies,
   });
 
   return NextResponse.json(

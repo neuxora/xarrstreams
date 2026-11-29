@@ -161,6 +161,141 @@ export function NetworkHubLogo({ slug, size = "md" }: NetworkHubLogoProps) {
         </div>
       );
 
+    case "prime-video":
+      return (
+        <div
+          aria-hidden="true"
+          className="inline-flex flex-col items-center gap-0.5"
+        >
+          <span
+            className={cn(
+              "font-display font-extrabold tracking-tight text-[#FAFAFA]",
+              isLg ? "text-2xl" : "text-base"
+            )}
+          >
+            prime <span className="text-[#00A8E1]">video</span>
+          </span>
+          <svg
+            viewBox="0 0 72 10"
+            className={cn(isLg ? "h-2.5 w-20" : "h-2 w-14")}
+            fill="none"
+          >
+            <path
+              d="M6 2C22 9 48 9 64 3"
+              stroke="#00A8E1"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+            />
+            <path
+              d="M59 1.5L65.5 2.5L63 8"
+              stroke="#00A8E1"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </div>
+      );
+
+    case "paramount-plus":
+      return (
+        <div
+          aria-hidden="true"
+          className={cn("inline-flex items-center", isLg ? "gap-2.5" : "gap-1.5")}
+        >
+          <svg
+            viewBox="0 0 28 24"
+            className={cn(isLg ? "h-7 w-8" : "h-5 w-6")}
+            fill="none"
+          >
+            <path
+              d="M3 20L14 4L25 20H3Z"
+              stroke="#0064FF"
+              strokeWidth="2.4"
+              strokeLinejoin="round"
+            />
+            <path d="M9 20L14 11L19 20H9Z" fill="#0064FF" fillOpacity="0.35" />
+          </svg>
+          <span
+            className={cn(
+              "font-display font-bold tracking-tight text-[#FAFAFA]",
+              isLg ? "text-2xl" : "text-sm"
+            )}
+          >
+            Paramount<span className="text-[#38BDF8]">+</span>
+          </span>
+        </div>
+      );
+
+    case "crunchyroll":
+      return (
+        <div
+          aria-hidden="true"
+          className={cn("inline-flex items-center", isLg ? "gap-2.5" : "gap-1.5")}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            className={cn(isLg ? "h-7 w-7" : "h-5 w-5")}
+            fill="none"
+          >
+            <circle cx="12" cy="12" r="10" fill="#F47521" />
+            <circle cx="14" cy="12" r="5" fill="#121215" />
+          </svg>
+          <span
+            className={cn(
+              "font-display font-bold tracking-tight text-[#FAFAFA]",
+              isLg ? "text-2xl" : "text-sm"
+            )}
+          >
+            crunchyroll
+          </span>
+        </div>
+      );
+
+    case "marvel-studios":
+      return (
+        <div
+          aria-hidden="true"
+          className={cn(
+            "inline-flex items-center justify-center rounded-md bg-[#ED1D24] font-display font-black tracking-[0.14em] text-white",
+            isLg ? "px-3.5 py-1.5 text-xl" : "px-2.5 py-1 text-xs"
+          )}
+        >
+          MARVEL
+        </div>
+      );
+
+    case "pixar":
+      return (
+        <div
+          aria-hidden="true"
+          className="inline-flex flex-col items-center gap-0.5"
+        >
+          <span
+            className={cn(
+              "font-display font-bold tracking-[0.34em] text-[#FAFAFA]",
+              isLg ? "text-2xl" : "text-sm"
+            )}
+          >
+            PIXAR
+          </span>
+          <span className="h-0.5 w-10 rounded-full bg-[#38BDF8]" />
+        </div>
+      );
+
+    case "warner-bros":
+      return (
+        <div
+          aria-hidden="true"
+          className={cn(
+            "inline-flex items-center justify-center rounded-md border border-[#60A5FA]/40 bg-[#60A5FA]/10 font-display font-black tracking-[0.12em] text-[#FAFAFA]",
+            isLg ? "px-3.5 py-1.5 text-lg" : "px-2.5 py-1 text-xs"
+          )}
+        >
+          WB <span className="ml-1.5 font-semibold text-[#60A5FA]">PICTURES</span>
+        </div>
+      );
+
     default:
       return null;
   }
