@@ -20,6 +20,20 @@ export function getCurrentAnimeSeason(): { season: AnimeSeason; year: number } {
   return { season: "FALL", year };
 }
 
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function getRetryDelayMs(res: Response, attempt: number): number {
+  const retryAfter = res.headers.get("retry-after");
+  if (retryAfter) {
+    const parsed = Number(retryAfter);
+    if (Number.isFinite(parsed) && parsed > 0) {
+      return Math.min(5000, Math.max(1000, parsed * 1000));
+    }
+  }
+  return attempt === 0 ? 1200 : 2500;
+}
+
 async function fetchAniList<T>(
   query: string,
   variables: Record<string, unknown> = {},
@@ -29,25 +43,45 @@ async function fetchAniList<T>(
   const cached = getCached<T>(cacheKey);
   if (cached !== null) return cached;
 
-  try {
-    const res = await fetch(ANILIST_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({ query, variables }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) return null;
-    const json = (await res.json()) as { data?: T };
-    if (json.data) {
-      setCached(cacheKey, json.data, ttlSeconds);
+  const body = JSON.stringify({ query, variables });
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const res = await fetch(ANILIST_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          "User-Agent": "XarrStreams/1.0",
+        },
+        body,
+        signal: AbortSignal.timeout(8000),
+      });
+
+      if (res.status === 429 || res.status >= 500) {
+        if (attempt < 2) {
+          await sleep(getRetryDelayMs(res, attempt));
+          continue;
+        }
+        return null;
+      }
+
+      if (!res.ok) return null;
+      const json = (await res.json()) as { data?: T };
+      if (json.data) {
+        setCached(cacheKey, json.data, ttlSeconds);
+      }
+      return json.data ?? null;
+    } catch {
+      if (attempt < 2) {
+        await sleep(attempt === 0 ? 1200 : 2500);
+        continue;
+      }
+      return null;
     }
-    return json.data ?? null;
-  } catch {
-    return null;
   }
+
+  return null;
 }
 
 interface RawAniListMedia {
@@ -239,15 +273,10 @@ interface RawAiringScheduleNode {
   media: RawAniListMedia | null;
 }
 
-export async function getAiringSchedule(): Promise<AiringScheduleItem[]> {
-  // Round to 30-minute windows so queries are cacheable across requests
-  const nowSec = Math.floor(Date.now() / 1000 / 1800) * 1800;
-  const endSec = nowSec + 86400 * 2;
-  const data = await fetchAniList<{
-    Page?: { airingSchedules?: RawAiringScheduleNode[] };
-  }>(AIRING_QUERY, { start: nowSec, end: endSec, page: 1 }, 1800);
-
-  return (data?.Page?.airingSchedules || [])
+function mapAiringScheduleNodes(
+  nodes: RawAiringScheduleNode[] | undefined
+): AiringScheduleItem[] {
+  return (nodes || [])
     .filter((item) => item.media && item.media.isAdult !== true)
     .map((item) => {
       const m = item.media!;
@@ -263,6 +292,17 @@ export async function getAiringSchedule(): Promise<AiringScheduleItem[]> {
         rating: m.averageScore ? Number((m.averageScore / 10).toFixed(1)) : 0,
       };
     });
+}
+
+export async function getAiringSchedule(): Promise<AiringScheduleItem[]> {
+  // Round to 30-minute windows so queries are cacheable across requests
+  const nowSec = Math.floor(Date.now() / 1000 / 1800) * 1800;
+  const endSec = nowSec + 86400 * 2;
+  const data = await fetchAniList<{
+    Page?: { airingSchedules?: RawAiringScheduleNode[] };
+  }>(AIRING_QUERY, { start: nowSec, end: endSec, page: 1 }, 1800);
+
+  return mapAiringScheduleNodes(data?.Page?.airingSchedules);
 }
 
 const STUDIO_QUERY = `
@@ -495,4 +535,165 @@ export async function getAnimeTrailerKey(id: number): Promise<string | null> {
     return trailer.id;
   }
   return null;
+}
+
+const ANIME_HUB_CORE_QUERY = `
+query GetAnimeHubCore($seasonYear: Int!, $start: Int!, $end: Int!) {
+  trending: Page(page: 1, perPage: 12) {
+    media(type: ANIME, sort: [TRENDING_DESC], isAdult: false) {
+      ...HubMediaFields
+    }
+  }
+  airing: Page(page: 1, perPage: 40) {
+    airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
+      episode
+      airingAt
+      timeUntilAiring
+      media {
+        id
+        idMal
+        title { romaji english }
+        coverImage { large extraLarge }
+        bannerImage
+        averageScore
+        isAdult
+      }
+    }
+  }
+  winter: Page(page: 1, perPage: 12) {
+    media(type: ANIME, season: WINTER, seasonYear: $seasonYear, sort: POPULARITY_DESC, isAdult: false) {
+      ...HubMediaFields
+    }
+  }
+  spring: Page(page: 1, perPage: 12) {
+    media(type: ANIME, season: SPRING, seasonYear: $seasonYear, sort: POPULARITY_DESC, isAdult: false) {
+      ...HubMediaFields
+    }
+  }
+  summer: Page(page: 1, perPage: 12) {
+    media(type: ANIME, season: SUMMER, seasonYear: $seasonYear, sort: POPULARITY_DESC, isAdult: false) {
+      ...HubMediaFields
+    }
+  }
+  fall: Page(page: 1, perPage: 12) {
+    media(type: ANIME, season: FALL, seasonYear: $seasonYear, sort: POPULARITY_DESC, isAdult: false) {
+      ...HubMediaFields
+    }
+  }
+  topAllTime: Page(page: 1, perPage: 18) {
+    media(type: ANIME, sort: [SCORE_DESC], isAdult: false) {
+      ...HubMediaFields
+    }
+  }
+  movies: Page(page: 1, perPage: 18) {
+    media(type: ANIME, sort: [POPULARITY_DESC], format: MOVIE, isAdult: false) {
+      ...HubMediaFields
+    }
+  }
+}
+
+fragment HubMediaFields on Media {
+  id
+  idMal
+  title { romaji english }
+  description(asHtml: false)
+  format
+  episodes
+  averageScore
+  seasonYear
+  coverImage { large extraLarge }
+  bannerImage
+  genres
+  nextAiringEpisode { airingAt timeUntilAiring episode }
+  studios(isMain: true) { nodes { id name } }
+}
+`;
+
+export interface AnimeHubData {
+  trendingAnime: MediaItem[];
+  airingToday: AiringScheduleItem[];
+  seasonalByTab: Record<AnimeSeason, MediaItem[]>;
+  topAllTime: MediaItem[];
+  animeMovies: MediaItem[];
+  studioMap: Record<string, MediaItem[]>;
+}
+
+export async function getAnimeHubData(
+  seasonYear: number,
+  studios: readonly string[]
+): Promise<AnimeHubData> {
+  const nowSec = Math.floor(Date.now() / 1000 / 1800) * 1800;
+  const endSec = nowSec + 86400 * 2;
+
+  const coreData = await fetchAniList<{
+    trending?: { media?: RawAniListMedia[] };
+    airing?: { airingSchedules?: RawAiringScheduleNode[] };
+    winter?: { media?: RawAniListMedia[] };
+    spring?: { media?: RawAniListMedia[] };
+    summer?: { media?: RawAniListMedia[] };
+    fall?: { media?: RawAniListMedia[] };
+    topAllTime?: { media?: RawAniListMedia[] };
+    movies?: { media?: RawAniListMedia[] };
+  }>(ANIME_HUB_CORE_QUERY, { seasonYear, start: nowSec, end: endSec }, 3600);
+
+  const studioVarDecls = studios.map((_, idx) => `$s${idx}: String!`).join(", ");
+  const studioFields = studios
+    .map(
+      (_, idx) => `
+  s${idx}: Studio(search: $s${idx}) {
+    media(sort: POPULARITY_DESC, isMain: true, perPage: 16) {
+      nodes {
+        id
+        idMal
+        title { romaji english }
+        format
+        episodes
+        averageScore
+        seasonYear
+        coverImage { large extraLarge }
+        bannerImage
+        genres
+        isAdult
+        nextAiringEpisode { airingAt timeUntilAiring episode }
+      }
+    }
+  }`
+    )
+    .join("\n");
+
+  const studiosQuery = `query GetAnimeHubStudios(${studioVarDecls}) {\n${studioFields}\n}`;
+  const studioVariables = Object.fromEntries(
+    studios.map((studio, idx) => [`s${idx}`, studio])
+  );
+
+  const studiosData =
+    studios.length > 0
+      ? await fetchAniList<
+          Record<string, { media?: { nodes?: RawAniListMedia[] } } | null>
+        >(studiosQuery, studioVariables, 3600)
+      : null;
+
+  const studioMap = Object.fromEntries(
+    studios.map((studio, idx) => {
+      const nodes = studiosData?.[`s${idx}`]?.media?.nodes || [];
+      return [
+        studio,
+        nodes.filter((m) => m.isAdult !== true).map(mapAniListMedia),
+      ];
+    })
+  );
+
+  return {
+    trendingAnime: (coreData?.trending?.media || []).map(mapAniListMedia),
+    airingToday: mapAiringScheduleNodes(coreData?.airing?.airingSchedules),
+    seasonalByTab: {
+      WINTER: (coreData?.winter?.media || []).map(mapAniListMedia),
+      SPRING: (coreData?.spring?.media || []).map(mapAniListMedia),
+      SUMMER: (coreData?.summer?.media || []).map(mapAniListMedia),
+      FALL: (coreData?.fall?.media || []).map(mapAniListMedia),
+    },
+    topAllTime: (coreData?.topAllTime?.media || []).map(mapAniListMedia),
+    animeMovies: (coreData?.movies?.media || []).map(mapAniListMedia),
+    studioMap,
+  };
 }
