@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type {
+  CustomPlaylist,
   MyListItem,
   UserSettings,
   WatchProgressItem,
@@ -10,6 +11,7 @@ const CONTINUE_WATCHING_KEY = "xarrstreams_continue_watching";
 const WATCHED_EPISODES_KEY = "xarrstreams_watched_episodes";
 const TASTE_GENRES_KEY = "xarrstreams_taste_genres";
 const SETTINGS_KEY = "xarrstreams_settings";
+const PLAYLISTS_KEY = "xarrstreams_playlists";
 
 export const STORAGE_SYNC_EVENT = "xarrstreams:storage-sync";
 
@@ -114,6 +116,99 @@ export function markEpisodeWatched(mediaKey: string, episode: number): void {
   emitSync();
 }
 
+export function toggleEpisodeWatched(mediaKey: string, episode: number): boolean {
+  if (!isBrowser()) return false;
+  const map = getWatchedEpisodes();
+  const current = new Set(map[mediaKey] || []);
+  let watched = false;
+  if (current.has(episode)) {
+    current.delete(episode);
+    watched = false;
+  } else {
+    current.add(episode);
+    watched = true;
+  }
+  map[mediaKey] = Array.from(current).sort((a, b) => a - b);
+  window.localStorage.setItem(WATCHED_EPISODES_KEY, JSON.stringify(map));
+  emitSync();
+  return watched;
+}
+
+export function getPlaylists(): CustomPlaylist[] {
+  if (!isBrowser()) return [];
+  const items = safeParse<CustomPlaylist[]>(
+    window.localStorage.getItem(PLAYLISTS_KEY),
+    []
+  );
+  return [...items].sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export function savePlaylists(playlists: CustomPlaylist[]): void {
+  if (!isBrowser()) return;
+  window.localStorage.setItem(PLAYLISTS_KEY, JSON.stringify(playlists));
+  emitSync();
+}
+
+export function createPlaylist(
+  name: string,
+  description = ""
+): CustomPlaylist | null {
+  if (!isBrowser()) return null;
+  const trimmed = name.trim();
+  if (!trimmed) return null;
+  const now = Date.now();
+  const playlist: CustomPlaylist = {
+    id:
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : `pl-${now}-${Math.random().toString(36).slice(2, 8)}`,
+    name: trimmed.slice(0, 60),
+    description: description.trim().slice(0, 200),
+    items: [],
+    createdAt: now,
+    updatedAt: now,
+  };
+  const next = [playlist, ...getPlaylists()];
+  savePlaylists(next);
+  return playlist;
+}
+
+export function deletePlaylist(playlistId: string): CustomPlaylist[] {
+  if (!isBrowser()) return [];
+  const next = getPlaylists().filter((pl) => pl.id !== playlistId);
+  savePlaylists(next);
+  return next;
+}
+
+export function toggleItemInPlaylist(
+  playlistId: string,
+  item: Omit<MyListItem, "addedAt">
+): { added: boolean; playlists: CustomPlaylist[] } {
+  if (!isBrowser()) return { added: false, playlists: [] };
+  let added = false;
+  const playlists = getPlaylists().map((pl) => {
+    if (pl.id !== playlistId) return pl;
+    const exists = pl.items.some((entry) => entry.key === item.key);
+    added = !exists;
+    const items = exists
+      ? pl.items.filter((entry) => entry.key !== item.key)
+      : [{ ...item, addedAt: Date.now() }, ...pl.items];
+    return {
+      ...pl,
+      items,
+      updatedAt: Date.now(),
+    };
+  });
+  savePlaylists(playlists);
+  return { added, playlists };
+}
+
+export function getPlaylistsContainingKey(key: string): string[] {
+  return getPlaylists()
+    .filter((pl) => pl.items.some((item) => item.key === key))
+    .map((pl) => pl.id);
+}
+
 export function getTasteGenres(): string[] {
   if (!isBrowser()) return [];
   return safeParse<string[]>(window.localStorage.getItem(TASTE_GENRES_KEY), []);
@@ -176,6 +271,15 @@ const backupProgressItemSchema = z.object({
   updatedAt: z.number().default(() => Date.now()),
 });
 
+const backupPlaylistSchema = z.object({
+  id: z.string().min(1).max(80),
+  name: z.string().min(1).max(60),
+  description: z.string().max(200).default(""),
+  items: z.array(backupMyListItemSchema).max(500).default([]),
+  createdAt: z.number().default(() => Date.now()),
+  updatedAt: z.number().default(() => Date.now()),
+});
+
 const backupSchema = z.object({
   version: z.number().int().positive().default(1),
   exportedAt: z.number().optional(),
@@ -185,16 +289,18 @@ const backupSchema = z.object({
     .record(z.string(), z.array(z.number().int().positive()))
     .default({}),
   tasteGenres: z.array(z.string()).max(3).default([]),
+  playlists: z.array(backupPlaylistSchema).max(100).default([]),
 });
 
 export function exportBackupPayload() {
   return {
-    version: 1,
+    version: 2,
     exportedAt: Date.now(),
     myList: getMyList(),
     continueWatching: getContinueWatching(),
     watchedEpisodes: getWatchedEpisodes(),
     tasteGenres: getTasteGenres(),
+    playlists: getPlaylists(),
   };
 }
 
@@ -259,6 +365,35 @@ export function importBackupPayload(rawJson: string): {
     window.localStorage.setItem(
       TASTE_GENRES_KEY,
       JSON.stringify(data.tasteGenres.slice(0, 3))
+    );
+  }
+
+  // Merge Custom Playlists by id
+  if (data.playlists.length > 0) {
+    const playlistMap = new Map<string, CustomPlaylist>();
+    for (const pl of getPlaylists()) {
+      playlistMap.set(pl.id, pl);
+    }
+    for (const incoming of data.playlists) {
+      const existing = playlistMap.get(incoming.id);
+      if (!existing) {
+        playlistMap.set(incoming.id, incoming);
+      } else {
+        const seenKeys = new Set(existing.items.map((i) => i.key));
+        const mergedItems = [
+          ...existing.items,
+          ...incoming.items.filter((i) => !seenKeys.has(i.key)),
+        ];
+        playlistMap.set(incoming.id, {
+          ...existing,
+          items: mergedItems,
+          updatedAt: Math.max(existing.updatedAt, incoming.updatedAt),
+        });
+      }
+    }
+    window.localStorage.setItem(
+      PLAYLISTS_KEY,
+      JSON.stringify(Array.from(playlistMap.values()))
     );
   }
 

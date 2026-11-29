@@ -30,6 +30,33 @@ export interface CastMember {
   profileUrl: string | null;
 }
 
+export interface CollectionSummary {
+  id: number;
+  name: string;
+  posterUrl: string | null;
+  backdropUrl: string | null;
+}
+
+export interface CollectionDetail {
+  id: number;
+  name: string;
+  overview: string;
+  posterUrl: string | null;
+  backdropUrl: string | null;
+  parts: MediaItem[];
+}
+
+export interface MediaReview {
+  id: string;
+  author: string;
+  username: string;
+  avatarUrl: string | null;
+  rating: number | null;
+  content: string;
+  createdAt: string;
+  url: string;
+}
+
 export interface MovieDetail {
   id: number;
   title: string;
@@ -44,6 +71,8 @@ export interface MovieDetail {
   cast: CastMember[];
   recommendations: MediaItem[];
   originCountry: string[];
+  collection: CollectionSummary | null;
+  reviews: MediaReview[];
 }
 
 export interface TvSeasonSummary {
@@ -80,6 +109,7 @@ export interface TvDetail {
   cast: CastMember[];
   recommendations: MediaItem[];
   originCountry: string[];
+  reviews: MediaReview[];
 }
 
 export interface AnimeRelation {
@@ -140,6 +170,15 @@ export interface MyListItem {
   year: string;
   genres?: string[];
   addedAt: number;
+}
+
+export interface CustomPlaylist {
+  id: string;
+  name: string;
+  description: string;
+  items: MyListItem[];
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface WatchProgressItem {

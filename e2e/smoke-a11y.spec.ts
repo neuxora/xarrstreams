@@ -282,4 +282,42 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await page.goto("/person/1190668");
     await expectNoSevereA11y(page);
   });
+
+  test("Network Hub (/hub/a24) and Franchise Collection (/collection/726871) render cleanly with zero severe a11y violations", async ({
+    page,
+  }) => {
+    await page.goto("/hub/a24");
+    await expect(page.getByRole("heading", { name: /^a24$/i })).toBeVisible();
+    await expectNoSevereA11y(page);
+
+    await page.goto("/collection/726871");
+    await expect(page.getByText(/franchise collection/i)).toBeVisible();
+    await expectNoSevereA11y(page);
+  });
+
+  test("My List Playlists & History tabs work, persist custom playlists, and pass a11y", async ({
+    page,
+  }) => {
+    await page.goto("/my-list");
+    await page.getByRole("tab", { name: /^playlists$/i }).click();
+    await expect(page.getByLabel(/nama playlist/i)).toBeVisible();
+    await page.getByLabel(/nama playlist/i).fill("Weekend Marathon");
+    await page.getByRole("button", { name: /buat playlist/i }).click();
+    await expect(
+      page.getByRole("heading", { name: "Weekend Marathon" })
+    ).toBeVisible();
+    await expectNoSevereA11y(page);
+
+    await page.reload();
+    await page.getByRole("tab", { name: /^playlists$/i }).click();
+    await expect(
+      page.getByRole("heading", { name: "Weekend Marathon" })
+    ).toBeVisible();
+
+    await page.getByRole("tab", { name: /^history$/i }).click();
+    await expect(
+      page.getByPlaceholder(/cari di riwayat tontonan/i)
+    ).toBeVisible();
+    await expectNoSevereA11y(page);
+  });
 });

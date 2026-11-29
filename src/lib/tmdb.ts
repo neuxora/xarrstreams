@@ -1,6 +1,8 @@
 import type {
   CastMember,
+  CollectionDetail,
   MediaItem,
+  MediaReview,
   MovieDetail,
   PersonDetail,
   TvDetail,
@@ -183,7 +185,7 @@ export async function getTrendingTv(): Promise<MediaItem[]> {
   return data.results.map((r) => mapTmdbItem(r, "tv", "New episode"));
 }
 
-export async function getDiscoverMedia(options: {
+export interface DiscoverOptions {
   mediaType: "movie" | "tv";
   genre?: string;
   year?: string;
@@ -191,7 +193,13 @@ export async function getDiscoverMedia(options: {
   sortBy?: string;
   page?: number;
   watchProvider?: string;
-}): Promise<MediaItem[]> {
+  withCompanies?: string;
+  withNetworks?: string;
+}
+
+export async function getDiscoverMedia(
+  options: DiscoverOptions
+): Promise<MediaItem[]> {
   const params: Record<string, string | number> = {
     page: options.page ?? 1,
     sort_by: options.sortBy || "popularity.desc",
@@ -215,6 +223,12 @@ export async function getDiscoverMedia(options: {
     params.with_watch_providers = options.watchProvider;
     params.watch_region = "US";
   }
+  if (options.withCompanies) {
+    params.with_companies = options.withCompanies;
+  }
+  if (options.withNetworks) {
+    params.with_networks = options.withNetworks;
+  }
 
   const data = await fetchTmdb<RawTmdbListResponse>(
     `/discover/${options.mediaType}`,
@@ -235,6 +249,48 @@ function pickLogoPath(images?: RawTmdbImages): string | null {
   return (enLogo || logos[0]).file_path || null;
 }
 
+interface RawTmdbReview {
+  id: string;
+  author?: string;
+  author_details?: {
+    username?: string;
+    avatar_path?: string | null;
+    rating?: number | null;
+  };
+  content?: string;
+  created_at?: string;
+  url?: string;
+}
+
+function mapReviews(rawResults?: RawTmdbReview[]): MediaReview[] {
+  return (rawResults || []).slice(0, 6).map((r) => {
+    const rawAvatar = r.author_details?.avatar_path || null;
+    let avatarUrl: string | null = null;
+    if (rawAvatar) {
+      if (rawAvatar.startsWith("/http")) {
+        avatarUrl = rawAvatar.slice(1);
+      } else if (rawAvatar.startsWith("http")) {
+        avatarUrl = rawAvatar;
+      } else {
+        avatarUrl = `${TMDB_IMAGE_BASE}/w185${rawAvatar}`;
+      }
+    }
+    return {
+      id: r.id,
+      author: r.author || r.author_details?.username || "Viewer",
+      username: r.author_details?.username || "",
+      avatarUrl,
+      rating:
+        typeof r.author_details?.rating === "number"
+          ? r.author_details.rating
+          : null,
+      content: r.content || "",
+      createdAt: (r.created_at || "").slice(0, 10),
+      url: r.url || "",
+    };
+  });
+}
+
 interface RawMovieDetailResponse {
   id: number;
   title?: string;
@@ -246,6 +302,12 @@ interface RawMovieDetailResponse {
   runtime?: number | null;
   genres?: { id: number; name: string }[];
   origin_country?: string[];
+  belongs_to_collection?: {
+    id: number;
+    name: string;
+    poster_path?: string | null;
+    backdrop_path?: string | null;
+  } | null;
   images?: RawTmdbImages;
   credits?: {
     cast?: {
@@ -256,12 +318,13 @@ interface RawMovieDetailResponse {
     }[];
   };
   recommendations?: RawTmdbListResponse;
+  reviews?: { results?: RawTmdbReview[] };
 }
 
 export async function getMovieDetail(id: number): Promise<MovieDetail | null> {
   if (!Number.isFinite(id) || id <= 0) return null;
   const data = await fetchTmdb<RawMovieDetailResponse>(`/movie/${id}`, {
-    append_to_response: "credits,recommendations,images",
+    append_to_response: "credits,recommendations,images,reviews",
     include_image_language: "en,null",
   });
   if (!data) return null;
@@ -291,6 +354,18 @@ export async function getMovieDetail(id: number): Promise<MovieDetail | null> {
       .slice(0, 14)
       .map((r) => mapTmdbItem(r, "movie")),
     originCountry: data.origin_country || [],
+    collection: data.belongs_to_collection
+      ? {
+          id: data.belongs_to_collection.id,
+          name: data.belongs_to_collection.name,
+          posterUrl: getTmdbPosterUrl(data.belongs_to_collection.poster_path),
+          backdropUrl: getTmdbBackdropUrl(
+            data.belongs_to_collection.backdrop_path,
+            "w1280"
+          ),
+        }
+      : null,
+    reviews: mapReviews(data.reviews?.results),
   };
 }
 
@@ -322,12 +397,13 @@ interface RawTvDetailResponse {
     }[];
   };
   recommendations?: RawTmdbListResponse;
+  reviews?: { results?: RawTmdbReview[] };
 }
 
 export async function getTvDetail(id: number): Promise<TvDetail | null> {
   if (!Number.isFinite(id) || id <= 0) return null;
   const data = await fetchTmdb<RawTvDetailResponse>(`/tv/${id}`, {
-    append_to_response: "credits,recommendations,images",
+    append_to_response: "credits,recommendations,images,reviews",
     include_image_language: "en,null",
   });
   if (!data) return null;
@@ -368,6 +444,7 @@ export async function getTvDetail(id: number): Promise<TvDetail | null> {
       .slice(0, 14)
       .map((r) => mapTmdbItem(r, "tv")),
     originCountry: data.origin_country || [],
+    reviews: mapReviews(data.reviews?.results),
   };
 }
 
@@ -547,4 +624,53 @@ export async function getPersonDetail(
     profileUrl: getTmdbPosterUrl(data.profile_path),
     credits,
   };
+}
+
+interface RawCollectionResponse {
+  id: number;
+  name?: string;
+  overview?: string;
+  poster_path?: string | null;
+  backdrop_path?: string | null;
+  parts?: RawTmdbItem[];
+}
+
+export async function getCollectionDetail(
+  collectionId: number
+): Promise<CollectionDetail | null> {
+  if (!Number.isFinite(collectionId) || collectionId <= 0) return null;
+  const data = await fetchTmdb<RawCollectionResponse>(
+    `/collection/${collectionId}`
+  );
+  if (!data) return null;
+
+  const parts = (data.parts || [])
+    .map((p) => mapTmdbItem(p, "movie"))
+    .sort((a, b) => {
+      if (!a.year && !b.year) return 0;
+      if (!a.year) return 1;
+      if (!b.year) return -1;
+      return Number(a.year) - Number(b.year);
+    });
+
+  return {
+    id: data.id,
+    name: data.name || `Collection #${collectionId}`,
+    overview: data.overview || "",
+    posterUrl: getTmdbPosterUrl(data.poster_path),
+    backdropUrl: getTmdbBackdropUrl(data.backdrop_path, "original"),
+    parts,
+  };
+}
+
+export async function getRecommendationsForTitle(
+  mediaType: "movie" | "tv",
+  id: number
+): Promise<MediaItem[]> {
+  if (!Number.isFinite(id) || id <= 0) return [];
+  const data = await fetchTmdb<RawTmdbListResponse>(
+    `/${mediaType}/${id}/recommendations`
+  );
+  if (!data?.results) return [];
+  return data.results.slice(0, 16).map((r) => mapTmdbItem(r, mediaType));
 }

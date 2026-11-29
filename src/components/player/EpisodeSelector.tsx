@@ -4,10 +4,14 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { CheckCircle2, Film, Play } from "lucide-react";
+import { Check, CheckCircle2, Film, Play } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { getWatchedEpisodes, STORAGE_SYNC_EVENT } from "@/lib/storage";
+import {
+  getWatchedEpisodes,
+  STORAGE_SYNC_EVENT,
+  toggleEpisodeWatched,
+} from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import type { TvEpisode, TvSeasonSummary } from "@/types/media";
 
@@ -39,7 +43,9 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
   );
 
   const mediaKey =
-    props.mode === "tv" ? `tv:${props.tvId}` : `anime:${props.animeId}`;
+    props.mode === "tv"
+      ? `tv:${props.tvId}:s${props.currentSeason}`
+      : `anime:${props.animeId}`;
 
   React.useEffect(() => {
     const sync = () => {
@@ -50,6 +56,10 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
     window.addEventListener(STORAGE_SYNC_EVENT, sync);
     return () => window.removeEventListener(STORAGE_SYNC_EVENT, sync);
   }, [mediaKey]);
+
+  const handleToggleWatched = (epNum: number) => {
+    toggleEpisodeWatched(mediaKey, epNum);
+  };
 
   React.useEffect(() => {
     setActiveBlock(String(Math.floor((props.currentEpisode - 1) / blockSize)));
@@ -88,11 +98,32 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
             airDate: "",
           }));
 
+    const watchedInSeason = fallbackEpisodes.filter((ep) =>
+      watchedEps.includes(ep.episodeNumber)
+    ).length;
+    const seasonPct =
+      fallbackEpisodes.length > 0
+        ? Math.round((watchedInSeason / fallbackEpisodes.length) * 100)
+        : 0;
+
     return (
       <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
-        <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
-          Episodes
-        </h2>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
+            Episodes
+          </h2>
+          <div className="flex items-center gap-3 text-xs text-[#A1A1AA] tabular-nums">
+            <span>
+              {watchedInSeason} / {fallbackEpisodes.length} watched ({seasonPct}%)
+            </span>
+            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-white/[0.08]">
+              <div
+                className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+                style={{ width: `${seasonPct}%` }}
+              />
+            </div>
+          </div>
+        </div>
 
         <Tabs
           value={String(props.currentSeason)}
@@ -126,46 +157,72 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {fallbackEpisodes.map((ep) => {
                 const isCurrent = ep.episodeNumber === props.currentEpisode;
+                const isWatched = watchedEps.includes(ep.episodeNumber);
                 return (
-                  <Link
+                  <div
                     key={ep.episodeNumber}
-                    href={`/watch/tv/${props.tvId}/${props.currentSeason}/${ep.episodeNumber}`}
                     className={cn(
-                      "group flex items-center gap-3 rounded-xl border p-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                      "group flex items-center gap-2 rounded-xl border p-2.5 transition-colors",
                       isCurrent
                         ? "border-[#F7F4EF]/60 bg-[#1E1E24]"
+                        : isWatched
+                        ? "border-emerald-500/25 bg-[#111715]"
                         : "border-white/[0.06] bg-[#09090B]/60 hover:bg-[#1E1E24]/70"
                     )}
                   >
-                    <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]">
-                      {ep.stillUrl ? (
-                        <img
-                          src={ep.stillUrl}
-                          alt={ep.name}
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center">
-                          <Film className="h-4 w-4 text-[#A1A1AA]" />
-                        </div>
-                      )}
-                      {isCurrent && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                          <Play className="h-4 w-4 fill-[#F7F4EF] text-[#F7F4EF]" />
-                        </div>
-                      )}
-                    </div>
+                    <Link
+                      href={`/watch/tv/${props.tvId}/${props.currentSeason}/${ep.episodeNumber}`}
+                      className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] rounded-lg"
+                    >
+                      <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]">
+                        {ep.stillUrl ? (
+                          <img
+                            src={ep.stillUrl}
+                            alt={ep.name}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center">
+                            <Film className="h-4 w-4 text-[#A1A1AA]" />
+                          </div>
+                        )}
+                        {isCurrent && (
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                            <Play className="h-4 w-4 fill-[#F7F4EF] text-[#F7F4EF]" />
+                          </div>
+                        )}
+                      </div>
 
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-medium text-[#A1A1AA] tabular-nums">
-                        Episode {ep.episodeNumber}
-                      </p>
-                      <p className="truncate text-sm font-medium text-[#FAFAFA]">
-                        {ep.name}
-                      </p>
-                    </div>
-                  </Link>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-medium text-[#A1A1AA] tabular-nums">
+                          Episode {ep.episodeNumber}
+                        </p>
+                        <p className="truncate text-sm font-medium text-[#FAFAFA]">
+                          {ep.name}
+                        </p>
+                      </div>
+                    </Link>
+
+                    <button
+                      type="button"
+                      onClick={() => handleToggleWatched(ep.episodeNumber)}
+                      aria-pressed={isWatched}
+                      aria-label={
+                        isWatched
+                          ? `Mark episode ${ep.episodeNumber} unwatched`
+                          : `Mark episode ${ep.episodeNumber} watched`
+                      }
+                      className={cn(
+                        "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                        isWatched
+                          ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-300"
+                          : "border-white/[0.08] bg-[#141418] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                      )}
+                    >
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
                 );
               })}
             </div>
@@ -178,6 +235,9 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
   // Anime Episode Selector with 50-episode blocks + Jump to Ep
   const total = Math.max(1, props.totalEpisodes);
   const blockCount = Math.ceil(total / blockSize);
+  const watchedAnimeCount = watchedEps.filter((n) => n >= 1 && n <= total).length;
+  const animePct = Math.round((watchedAnimeCount / total) * 100);
+  const isCurrentAnimeWatched = watchedEps.includes(props.currentEpisode);
 
   const handleJump = (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,11 +251,42 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
   return (
     <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
-          Episodes ({total})
-        </h2>
+        <div className="space-y-1">
+          <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
+            Episodes ({total})
+          </h2>
+          <div className="flex items-center gap-3 text-xs text-[#A1A1AA] tabular-nums">
+            <span>
+              {watchedAnimeCount} / {total} watched ({animePct}%)
+            </span>
+            <div className="h-1.5 w-24 overflow-hidden rounded-full bg-white/[0.08]">
+              <div
+                className="h-full rounded-full bg-emerald-400 transition-all duration-300"
+                style={{ width: `${animePct}%` }}
+              />
+            </div>
+          </div>
+        </div>
 
-        <form onSubmit={handleJump} className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => handleToggleWatched(props.currentEpisode)}
+            aria-pressed={isCurrentAnimeWatched}
+            className={cn(
+              "inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+              isCurrentAnimeWatched
+                ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-300"
+                : "border-white/[0.1] bg-[#09090B] text-[#FAFAFA] hover:bg-white/[0.08]"
+            )}
+          >
+            <Check className="h-3.5 w-3.5" aria-hidden="true" />
+            {isCurrentAnimeWatched
+              ? `Ep ${props.currentEpisode} Watched`
+              : `Mark Ep ${props.currentEpisode} Watched`}
+          </button>
+
+          <form onSubmit={handleJump} className="flex items-center gap-2">
           <input
             type="number"
             min={1}
@@ -210,6 +301,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
             Go
           </Button>
         </form>
+        </div>
       </div>
 
       <Tabs value={activeBlock} onValueChange={setActiveBlock}>

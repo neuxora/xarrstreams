@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CatalogGrid } from "@/components/media/CatalogGrid";
 import { FilterBar } from "@/components/media/FilterBar";
+import { NetworkHubsStrip } from "@/components/home/NetworkHubsStrip";
 import { getDiscoverMedia, getTmdbGenres } from "@/lib/tmdb";
 
 export const revalidate = 3600;
@@ -52,6 +53,8 @@ export default async function DiscoverPage({ searchParams }: Props) {
           Combine media format, genre, release year, and rating thresholds.
         </p>
       </div>
+
+      <NetworkHubsStrip compact />
 
       <FilterBar
         mediaType={mediaType}

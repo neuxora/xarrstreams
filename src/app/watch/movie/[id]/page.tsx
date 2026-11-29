@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { WatchPageClient } from "@/components/player/WatchPageClient";
-import { getMovieDetail } from "@/lib/tmdb";
+import { getCollectionDetail, getMovieDetail } from "@/lib/tmdb";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -42,6 +42,9 @@ export default async function WatchMoviePage({ params, searchParams }: Props) {
   const { download } = await searchParams;
   const movieId = Number(id) || 438631;
   const movie = await getMovieDetail(movieId);
+  const collectionDetail = movie?.collection
+    ? await getCollectionDetail(movie.collection.id)
+    : null;
 
   return (
     <WatchPageClient
@@ -56,6 +59,9 @@ export default async function WatchMoviePage({ params, searchParams }: Props) {
       genres={(movie?.genres || []).map((g) => g.name)}
       cast={movie?.cast || []}
       recommendations={movie?.recommendations || []}
+      collection={movie?.collection || null}
+      collectionParts={collectionDetail?.parts || []}
+      reviews={movie?.reviews || []}
       initialDownloadOpen={download === "1"}
     />
   );

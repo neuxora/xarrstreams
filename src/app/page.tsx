@@ -1,6 +1,8 @@
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { ContinueWatchingRow } from "@/components/home/ContinueWatchingRow";
+import { BecauseYouWatchedRow } from "@/components/home/BecauseYouWatchedRow";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
+import { NetworkHubsStrip } from "@/components/home/NetworkHubsStrip";
 import { TastePickerRow } from "@/components/home/TastePickerRow";
 import { getTrendingAnime } from "@/lib/anilist";
 import {
@@ -63,6 +65,8 @@ export default async function HomePage() {
 
       <ContinueWatchingRow />
 
+      <BecauseYouWatchedRow />
+
       <MediaCarousel
         title="Top 10 Today"
         items={top10Items}
@@ -70,6 +74,8 @@ export default async function HomePage() {
       />
 
       <TastePickerRow />
+
+      <NetworkHubsStrip />
 
       {trendingAll.length > 0 && (
         <MediaCarousel title="Trending now" items={trendingAll} />

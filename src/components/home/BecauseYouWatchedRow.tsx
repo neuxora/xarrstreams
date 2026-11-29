@@ -1,0 +1,95 @@
+"use client";
+
+import * as React from "react";
+import { MediaCarousel } from "@/components/home/MediaCarousel";
+import {
+  getContinueWatching,
+  getMyList,
+  STORAGE_SYNC_EVENT,
+} from "@/lib/storage";
+import type { MediaItem, MediaType } from "@/types/media";
+
+interface SeedTitle {
+  key: string;
+  id: number;
+  mediaType: MediaType;
+  title: string;
+}
+
+export function BecauseYouWatchedRow() {
+  const [seed, setSeed] = React.useState<SeedTitle | null>(null);
+  const [items, setItems] = React.useState<MediaItem[]>([]);
+
+  React.useEffect(() => {
+    const pickSeed = () => {
+      const history = getContinueWatching();
+      if (history.length > 0) {
+        const first = history[0];
+        setSeed({
+          key: first.key,
+          id: first.id,
+          mediaType: first.mediaType,
+          title: first.title,
+        });
+        return;
+      }
+      const list = getMyList();
+      if (list.length > 0) {
+        const first = list[0];
+        setSeed({
+          key: first.key,
+          id: first.id,
+          mediaType: first.mediaType,
+          title: first.title,
+        });
+        return;
+      }
+      setSeed(null);
+    };
+
+    pickSeed();
+    window.addEventListener(STORAGE_SYNC_EVENT, pickSeed);
+    return () => window.removeEventListener(STORAGE_SYNC_EVENT, pickSeed);
+  }, []);
+
+  const seedId = seed?.id;
+  const seedType = seed?.mediaType;
+
+  React.useEffect(() => {
+    if (!seedId || !seedType) {
+      setItems([]);
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+
+    fetch(
+      `/api/recommendations?type=${seedType}&id=${seedId}`,
+      { signal: controller.signal }
+    )
+      .then((res) => (res.ok ? res.json() : { items: [] }))
+      .then((data: { items?: MediaItem[] }) => {
+        if (!cancelled && Array.isArray(data.items)) {
+          setItems(data.items.slice(0, 14));
+        }
+      })
+      .catch(() => {
+        // Ignore abort or transient network failures
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [seedId, seedType]);
+
+  if (!seed || items.length === 0) return null;
+
+  return (
+    <MediaCarousel
+      title={`Because you watched ${seed.title}`}
+      items={items}
+    />
+  );
+}

@@ -66,6 +66,7 @@ export default async function WatchTvPage({ params, searchParams }: Props) {
       tvEpisodes={episodes}
       cast={tv?.cast || []}
       recommendations={tv?.recommendations || []}
+      reviews={tv?.reviews || []}
       initialDownloadOpen={download === "1"}
     />
   );

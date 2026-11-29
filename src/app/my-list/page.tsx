@@ -3,18 +3,26 @@
 import * as React from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BackupControls } from "@/components/media/BackupControls";
+import { PlaylistsManager } from "@/components/media/PlaylistsManager";
 import { SortableMyList } from "@/components/media/SortableMyList";
+import { WatchHistoryList } from "@/components/media/WatchHistoryList";
 import { WatchStatsChart } from "@/components/media/WatchStatsChart";
 import {
   getContinueWatching,
   getMyList,
+  getPlaylists,
   STORAGE_SYNC_EVENT,
 } from "@/lib/storage";
-import type { MyListItem, WatchProgressItem } from "@/types/media";
+import type {
+  CustomPlaylist,
+  MyListItem,
+  WatchProgressItem,
+} from "@/types/media";
 
 export default function MyListPage() {
   const [mounted, setMounted] = React.useState(false);
   const [myList, setMyList] = React.useState<MyListItem[]>([]);
+  const [playlists, setPlaylists] = React.useState<CustomPlaylist[]>([]);
   const [progressList, setProgressList] = React.useState<WatchProgressItem[]>(
     []
   );
@@ -23,6 +31,7 @@ export default function MyListPage() {
     setMounted(true);
     const sync = () => {
       setMyList(getMyList());
+      setPlaylists(getPlaylists());
       setProgressList(getContinueWatching());
     };
     sync();
@@ -38,7 +47,8 @@ export default function MyListPage() {
             My List
           </h1>
           <p className="text-sm text-[#A1A1AA]">
-            Drag and reorder your watch queue, or review your viewing statistics.
+            Manage your watch queue, custom playlists, full watch history, and
+            viewing stats.
           </p>
         </div>
 
@@ -46,14 +56,32 @@ export default function MyListPage() {
       </div>
 
       <Tabs defaultValue="queue">
-        <TabsList>
+        <TabsList className="flex-wrap">
           <TabsTrigger value="queue">Watch Queue</TabsTrigger>
+          <TabsTrigger value="playlists">Playlists</TabsTrigger>
+          <TabsTrigger value="history">History</TabsTrigger>
           <TabsTrigger value="stats">Watch Stats</TabsTrigger>
         </TabsList>
 
         <TabsContent value="queue">
           {mounted ? (
             <SortableMyList items={myList} onChange={setMyList} />
+          ) : (
+            <div className="h-48 rounded-2xl border border-white/[0.08] bg-[#121215]" />
+          )}
+        </TabsContent>
+
+        <TabsContent value="playlists">
+          {mounted ? (
+            <PlaylistsManager playlists={playlists} onChange={setPlaylists} />
+          ) : (
+            <div className="h-48 rounded-2xl border border-white/[0.08] bg-[#121215]" />
+          )}
+        </TabsContent>
+
+        <TabsContent value="history">
+          {mounted ? (
+            <WatchHistoryList items={progressList} onChange={setProgressList} />
           ) : (
             <div className="h-48 rounded-2xl border border-white/[0.08] bg-[#121215]" />
           )}

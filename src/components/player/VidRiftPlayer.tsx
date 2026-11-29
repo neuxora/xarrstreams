@@ -34,6 +34,7 @@ interface VidRiftPlayerProps {
   popupShield?: boolean;
   theaterMode?: boolean;
   onEpisodeChange?: (season: number | undefined, episode: number) => void;
+  onEnded?: () => void;
 }
 
 export function VidRiftPlayer({
@@ -51,6 +52,7 @@ export function VidRiftPlayer({
   popupShield = true,
   theaterMode = false,
   onEpisodeChange,
+  onEnded,
 }: VidRiftPlayerProps) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
@@ -242,8 +244,13 @@ export function VidRiftPlayer({
               updatedAt: Date.now(),
             });
           }
-          if (ev.event === "ended" && mediaType !== "movie") {
-            markEpisodeWatched(mediaKey, episode);
+          if (ev.event === "ended") {
+            if (mediaType !== "movie") {
+              const watchedKey =
+                mediaType === "tv" ? `tv:${id}:s${season}` : mediaKey;
+              markEpisodeWatched(watchedKey, episode);
+            }
+            onEnded?.();
           }
           const now = Date.now();
           if (
@@ -405,9 +412,13 @@ export function VidRiftPlayer({
 
         case "vidrift:ended": {
           const ep = data.anilist?.episode ?? data.episode ?? episode;
+          const sn = data.season ?? season;
           if (mediaType !== "movie") {
-            markEpisodeWatched(mediaKey, ep);
+            const watchedKey =
+              mediaType === "tv" ? `tv:${id}:s${sn}` : mediaKey;
+            markEpisodeWatched(watchedKey, ep);
           }
+          onEnded?.();
           const saved = getProgressForKey(mediaKey);
           if (saved) {
             lastRemoteSyncRef.current = Date.now();
@@ -454,6 +465,7 @@ export function VidRiftPlayer({
     malId,
     mediaKey,
     mediaType,
+    onEnded,
     onEpisodeChange,
     season,
     syncRemoteProgress,
