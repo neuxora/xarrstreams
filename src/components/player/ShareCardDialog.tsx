@@ -11,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { getDiaryEntry } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import type { MediaType } from "@/types/media";
@@ -55,14 +56,55 @@ function wrapTextLines(
   return lines;
 }
 
-function loadProxiedImage(url: string): Promise<HTMLImageElement> {
+function loadImageElement(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
+    img.decoding = "async";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("Poster load failed"));
-    img.src = `/api/poster-proxy?url=${encodeURIComponent(url)}`;
+    img.src = src;
   });
+}
+
+async function loadPosterImage(url: string): Promise<HTMLImageElement> {
+  try {
+    return await loadImageElement(url);
+  } catch {
+    return await loadImageElement(
+      `/api/poster-proxy?url=${encodeURIComponent(url)}`
+    );
+  }
+}
+
+function drawCoverImage(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number
+) {
+  if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+    ctx.drawImage(img, dx, dy, dw, dh);
+    return;
+  }
+  const srcRatio = img.naturalWidth / img.naturalHeight;
+  const dstRatio = dw / dh;
+  let sx = 0;
+  let sy = 0;
+  let sw = img.naturalWidth;
+  let sh = img.naturalHeight;
+
+  if (srcRatio > dstRatio) {
+    sw = img.naturalHeight * dstRatio;
+    sx = (img.naturalWidth - sw) / 2;
+  } else if (srcRatio < dstRatio) {
+    sh = img.naturalWidth / dstRatio;
+    sy = (img.naturalHeight - sh) / 2;
+  }
+
+  ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
 }
 
 export function ShareCardDialog({
@@ -76,6 +118,7 @@ export function ShareCardDialog({
   genres,
   posterUrl,
 }: ShareCardDialogProps) {
+  const { t } = useI18n();
   const canvasRef = React.useRef<HTMLCanvasElement>(null);
   const [format, setFormat] = React.useState<CardFormat>("story");
   const [rendering, setRendering] = React.useState(false);
@@ -117,7 +160,7 @@ export function ShareCardDialog({
       let posterImg: HTMLImageElement | null = null;
       if (posterUrl) {
         try {
-          posterImg = await loadProxiedImage(posterUrl);
+          posterImg = await loadPosterImage(posterUrl);
         } catch {
           posterImg = null;
         }
@@ -126,6 +169,7 @@ export function ShareCardDialog({
 
       const diary = getDiaryEntry(mediaKey);
       const personalRating = diary?.rating || 0;
+      const ratingSource = mediaType === "anime" ? "ANILIST" : "TMDB";
 
       if (format === "story") {
         const posterW = 680;
@@ -136,7 +180,7 @@ export function ShareCardDialog({
         ctx.fillStyle = "#141418";
         ctx.fillRect(posterX - 4, posterY - 4, posterW + 8, posterH + 8);
         if (posterImg) {
-          ctx.drawImage(posterImg, posterX, posterY, posterW, posterH);
+          drawCoverImage(ctx, posterImg, posterX, posterY, posterW, posterH);
         } else {
           ctx.fillStyle = "#1E1E24";
           ctx.fillRect(posterX, posterY, posterW, posterH);
@@ -160,15 +204,18 @@ export function ShareCardDialog({
         const metaY = 1390 + titleLines.length * 74 + 28;
         ctx.fillStyle = "#A1A1AA";
         ctx.font = "500 32px sans-serif";
-        const genreLine = genres.slice(0, 3).join(" · ") || "Featured Stream";
+        const genreLine =
+          genres.slice(0, 3).join(" · ") || t.shareCard.featuredStream;
         ctx.fillText(genreLine, 90, metaY);
 
         ctx.fillStyle = "#FACC15";
         ctx.font = "700 34px sans-serif";
         const scoreParts: string[] = [];
-        if (rating > 0) scoreParts.push(`TMDB ${rating}/10`);
+        if (rating > 0) scoreParts.push(`${ratingSource} ${rating}/10`);
         if (personalRating > 0) {
-          scoreParts.push(`MY RATING ${"★".repeat(personalRating)}`);
+          scoreParts.push(
+            `${t.shareCard.myRating} ${"★".repeat(personalRating)}`
+          );
         }
         if (scoreParts.length > 0) {
           ctx.fillText(scoreParts.join("   ·   "), 90, metaY + 64);
@@ -192,7 +239,7 @@ export function ShareCardDialog({
         ctx.fillStyle = "#141418";
         ctx.fillRect(posterX - 4, posterY - 4, posterW + 8, posterH + 8);
         if (posterImg) {
-          ctx.drawImage(posterImg, posterX, posterY, posterW, posterH);
+          drawCoverImage(ctx, posterImg, posterX, posterY, posterW, posterH);
         } else {
           ctx.fillStyle = "#1E1E24";
           ctx.fillRect(posterX, posterY, posterW, posterH);
@@ -220,7 +267,7 @@ export function ShareCardDialog({
         ctx.fillStyle = "#A1A1AA";
         ctx.font = "500 28px sans-serif";
         ctx.fillText(
-          genres.slice(0, 3).join(" · ") || "Featured Stream",
+          genres.slice(0, 3).join(" · ") || t.shareCard.featuredStream,
           textX,
           metaY
         );
@@ -228,9 +275,11 @@ export function ShareCardDialog({
         ctx.fillStyle = "#FACC15";
         ctx.font = "700 30px sans-serif";
         const scoreParts: string[] = [];
-        if (rating > 0) scoreParts.push(`TMDB ${rating}/10`);
+        if (rating > 0) scoreParts.push(`${ratingSource} ${rating}/10`);
         if (personalRating > 0) {
-          scoreParts.push(`MY RATING ${"★".repeat(personalRating)}`);
+          scoreParts.push(
+            `${t.shareCard.myRating} ${"★".repeat(personalRating)}`
+          );
         }
         if (scoreParts.length > 0) {
           ctx.fillText(scoreParts.join("   ·   "), textX, metaY + 56);
@@ -255,7 +304,20 @@ export function ShareCardDialog({
     return () => {
       cancelled = true;
     };
-  }, [open, format, width, height, mediaKey, mediaType, title, year, rating, genres, posterUrl]);
+  }, [
+    open,
+    format,
+    width,
+    height,
+    mediaKey,
+    mediaType,
+    title,
+    year,
+    rating,
+    genres,
+    posterUrl,
+    t.shareCard,
+  ]);
 
   const handleDownload = () => {
     const canvas = canvasRef.current;
@@ -270,9 +332,9 @@ export function ShareCardDialog({
       link.download = `xarrstreams-${safeName || "card"}-${format}.png`;
       link.href = dataUrl;
       link.click();
-      toast.success("Downloaded share card PNG");
+      toast.success(t.shareCard.downloaded);
     } catch {
-      toast.error("Unable to export PNG right now");
+      toast.error(t.shareCard.exportFailed);
     }
   };
 
@@ -280,15 +342,16 @@ export function ShareCardDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>Create Share Card</DialogTitle>
-          <DialogDescription>
-            Export a clean cinema poster card for WhatsApp, Instagram Story, or
-            X.
-          </DialogDescription>
+          <DialogTitle>{t.shareCard.title}</DialogTitle>
+          <DialogDescription>{t.shareCard.description}</DialogDescription>
         </DialogHeader>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div role="group" aria-label="Share card format" className="flex gap-2">
+          <div
+            role="group"
+            aria-label={t.shareCard.formatAria}
+            className="flex gap-2"
+          >
             <button
               type="button"
               onClick={() => setFormat("story")}
@@ -300,7 +363,7 @@ export function ShareCardDialog({
                   : "border border-white/10 bg-[#141418] text-[#A1A1AA] hover:text-[#FAFAFA]"
               )}
             >
-              Story 9:16
+              {t.shareCard.story}
             </button>
             <button
               type="button"
@@ -313,7 +376,7 @@ export function ShareCardDialog({
                   : "border border-white/10 bg-[#141418] text-[#A1A1AA] hover:text-[#FAFAFA]"
               )}
             >
-              Landscape 16:9
+              {t.shareCard.landscape}
             </button>
           </div>
 
@@ -328,7 +391,7 @@ export function ShareCardDialog({
             ) : (
               <Download className="h-4 w-4" />
             )}
-            Download PNG
+            {t.shareCard.downloadPng}
           </Button>
         </div>
 

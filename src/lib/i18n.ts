@@ -172,6 +172,18 @@ export interface Messages {
     watch: string;
     orderSaved: string;
   };
+  shareCard: {
+    title: string;
+    description: string;
+    formatAria: string;
+    story: string;
+    landscape: string;
+    downloadPng: string;
+    downloaded: string;
+    exportFailed: string;
+    featuredStream: string;
+    myRating: string;
+  };
 }
 
 export const MESSAGES: Record<AppLocale, Messages> = {
@@ -377,6 +389,19 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       watch: "Tonton",
       orderSaved: "Urutan daftar tontonan disimpan",
     },
+    shareCard: {
+      title: "Buat Kartu Bagikan",
+      description:
+        "Ekspor poster sinema yang rapi untuk WhatsApp, Instagram Story, atau X.",
+      formatAria: "Format kartu bagikan",
+      story: "Story 9:16",
+      landscape: "Lanskap 16:9",
+      downloadPng: "Unduh PNG",
+      downloaded: "Kartu bagikan PNG berhasil diunduh",
+      exportFailed: "Tidak dapat mengekspor PNG saat ini",
+      featuredStream: "Tayangan Pilihan",
+      myRating: "RATING SAYA",
+    },
   },
   en: {
     nav: {
@@ -577,6 +602,19 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       browseAnime: "Browse Anime",
       watch: "Watch",
       orderSaved: "Watchlist order saved",
+    },
+    shareCard: {
+      title: "Create Share Card",
+      description:
+        "Export a clean cinema poster card for WhatsApp, Instagram Story, or X.",
+      formatAria: "Share card format",
+      story: "Story 9:16",
+      landscape: "Landscape 16:9",
+      downloadPng: "Download PNG",
+      downloaded: "Downloaded share card PNG",
+      exportFailed: "Unable to export PNG right now",
+      featuredStream: "Featured Stream",
+      myRating: "MY RATING",
     },
   },
 };
