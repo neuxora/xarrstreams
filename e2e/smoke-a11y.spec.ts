@@ -56,7 +56,7 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await expectNoSevereA11y(page);
   });
 
-  test("Watch Movie loads VidRift default WITHOUT sandbox, switches to VidLink with Popup Shield and VidNest, and lazy-loads Streamrip modal", async ({
+  test("Watch Movie loads VidRift default WITHOUT sandbox, switches to Vidy with Popup Shield and VidNest, and lazy-loads Streamrip modal", async ({
     page,
   }) => {
     await page.goto("/watch/movie/438631");
@@ -84,22 +84,22 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await page.getByRole("button", { name: /close dialog/i }).click();
     await expect(streamripIframe).toHaveCount(0);
 
-    // Switch to VidLink and verify Popup Shield sandbox
-    await page.getByRole("button", { name: /^vidlink$/i }).click();
-    const vidlinkIframe = page.locator(
-      'iframe[src*="vidlink.pro/movie/438631"]'
+    // Switch to Vidy and verify Popup Shield sandbox
+    await page.getByRole("button", { name: /^vidy$/i }).click();
+    const vidyIframe = page.locator(
+      'iframe[src*="vidy.st/movie/438631"]'
     );
-    await expect(vidlinkIframe).toBeVisible();
-    await expect(vidlinkIframe).toHaveAttribute(
+    await expect(vidyIframe).toBeVisible();
+    await expect(vidyIframe).toHaveAttribute(
       "sandbox",
       /allow-scripts allow-same-origin/
     );
 
-    // Toggle Popup Shield OFF on VidLink
+    // Toggle Popup Shield OFF on Vidy
     const shieldBtn = page.getByRole("button", { name: /popup shield: on/i });
     await shieldBtn.click();
     await expect(
-      page.locator('iframe[src*="vidlink.pro/movie/438631"]')
+      page.locator('iframe[src*="vidy.st/movie/438631"]')
     ).not.toHaveAttribute("sandbox", /.*/);
 
     // Switch to VidNest
@@ -121,7 +121,7 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await expectNoSevereA11y(page);
   });
 
-  test("Watch Anime loads VidRift default WITHOUT sandbox, supports SUB/DUB toggle, and switches to VidLink", async ({
+  test("Watch Anime loads VidRift default WITHOUT sandbox, supports SUB/DUB toggle, and switches to Vidy", async ({
     page,
   }) => {
     await page.goto("/watch/anime/16498/1");
@@ -137,9 +137,9 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await dubToggle.click();
     await expect(page.locator('iframe[src*="dub=1"]')).toBeVisible();
 
-    await page.getByRole("button", { name: /^vidlink$/i }).click();
+    await page.getByRole("button", { name: /^vidy$/i }).click();
     await expect(
-      page.locator('iframe[src*="vidlink.pro/anime/"]')
+      page.locator('iframe[src*="vidy.st/anime/16498/1"]')
     ).toBeVisible();
   });
 

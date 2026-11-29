@@ -5,9 +5,13 @@ import {
 } from "@/lib/vidrift";
 import type { MediaType } from "@/types/media";
 
-export const VIDLINK_ORIGIN = "https://vidlink.pro";
+export const VIDY_ORIGIN = "https://www.vidy.st";
+export const VIDY_ORIGINS = new Set([
+  "https://www.vidy.st",
+  "https://vidy.st",
+]);
 
-export type PlayerServerId = "vidlink" | "vidnest" | "vidrift";
+export type PlayerServerId = "vidrift" | "vidy" | "vidnest";
 
 export interface PlayerServerConfig {
   id: PlayerServerId;
@@ -24,8 +28,8 @@ const SERVERS: PlayerServerConfig[] = [
     supportsAnime: true,
   },
   {
-    id: "vidlink",
-    label: "VidLink",
+    id: "vidy",
+    label: "Vidy",
     supportsSandbox: true,
     supportsAnime: true,
   },
@@ -60,27 +64,25 @@ export function buildServerEmbedUrl(
     return buildVidRiftUrl(target, opts);
   }
 
-  if (serverId === "vidlink") {
+  if (serverId === "vidy") {
     const query = new URLSearchParams({
-      primaryColor: (opts.brandColor || "E11D48").replace("#", ""),
-      secondaryColor: "1E1E24",
-      icons: "vid",
+      color: (opts.brandColor || "E11D48").replace("#", ""),
       autoplay: "false",
-      nextbutton: "true",
+      nextEpisode: "true",
+      episodeSelector: "true",
     });
     if (opts.startAt && opts.startAt > 5) {
-      query.set("startAt", String(Math.floor(opts.startAt)));
+      query.set("progress", String(Math.floor(opts.startAt)));
     }
     const qs = query.toString();
 
     if (target.mediaType === "movie") {
-      return `${VIDLINK_ORIGIN}/movie/${target.id}?${qs}`;
+      return `${VIDY_ORIGIN}/movie/${target.id}?${qs}`;
     }
     if (target.mediaType === "tv") {
-      return `${VIDLINK_ORIGIN}/tv/${target.id}/${target.season}/${target.episode}?${qs}`;
+      return `${VIDY_ORIGIN}/tv/${target.id}/${target.season}/${target.episode}?${qs}`;
     }
-    const animeId = opts.malId || target.id;
-    return `${VIDLINK_ORIGIN}/anime/${animeId}/${target.episode}/${opts.dub ? "dub" : "sub"}?${qs}`;
+    return `${VIDY_ORIGIN}/anime/${target.id}/${target.episode}?${qs}`;
   }
 
   // vidnest.fun (movie, tv, anime)

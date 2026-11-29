@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { VIDRIFT_ORIGIN } from "@/lib/vidrift";
 import {
   buildServerEmbedUrl,
-  VIDLINK_ORIGIN,
+  VIDY_ORIGINS,
   type PlayerServerId,
 } from "@/lib/servers";
 import {
@@ -221,7 +221,7 @@ export function VidRiftPlayer({
 
   React.useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      if (event.origin === VIDLINK_ORIGIN) {
+      if (VIDY_ORIGINS.has(event.origin)) {
         const raw =
           typeof event.data === "string"
             ? (() => {
@@ -234,12 +234,22 @@ export function VidRiftPlayer({
             : (event.data as Record<string, unknown> | null);
         if (!raw || typeof raw !== "object") return;
 
-        if (raw.type === "PLAYER_EVENT" && raw.data && typeof raw.data === "object") {
-          const ev = raw.data as {
-            event?: string;
-            currentTime?: number;
-            duration?: number;
-          };
+        const ev =
+          raw.type === "PLAYER_EVENT" && raw.data && typeof raw.data === "object"
+            ? (raw.data as {
+                event?: string;
+                currentTime?: number;
+                duration?: number;
+              })
+            : typeof raw.event === "string"
+              ? (raw as {
+                  event?: string;
+                  currentTime?: number;
+                  duration?: number;
+                })
+              : null;
+
+        if (ev) {
           const ct = Number(ev.currentTime || 0);
           const dur = Number(ev.duration || 0);
           if (ct > 0 || dur > 0) {
