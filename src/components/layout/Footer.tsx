@@ -1,0 +1,56 @@
+import Link from "next/link";
+
+export function Footer() {
+  return (
+    <footer className="border-t border-white/[0.08] bg-[#09090B] pb-28 pt-10 text-xs text-[#A1A1AA]">
+      <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-8 md:flex-row md:items-center md:justify-between">
+        <div className="space-y-1.5">
+          <div className="flex items-center gap-2">
+            <img
+              src="/icon-192-transparent.png"
+              alt="XarrStreams"
+              width={20}
+              height={20}
+              className="h-5 w-5 rounded object-contain"
+            />
+            <span className="font-display text-sm font-semibold text-[#FAFAFA]">
+              XarrStreams
+            </span>
+          </div>
+          <p className="max-w-xl leading-relaxed">
+            XarrStreams does not host, upload, or store any video files. All
+            metadata is provided by TMDB and AniList; playback and download
+            mirrors are embedded from third-party providers.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-5">
+          <Link
+            href="/movies"
+            className="hover:text-[#FAFAFA] transition-colors"
+          >
+            Movies
+          </Link>
+          <Link href="/tv" className="hover:text-[#FAFAFA] transition-colors">
+            TV Shows
+          </Link>
+          <Link
+            href="/anime"
+            className="hover:text-[#FAFAFA] transition-colors"
+          >
+            Anime Hub
+          </Link>
+          <Link
+            href="/my-list"
+            className="hover:text-[#FAFAFA] transition-colors"
+          >
+            My List
+          </Link>
+          <Link href="/dmca" className="hover:text-[#FAFAFA] transition-colors">
+            DMCA &amp; Disclaimer
+          </Link>
+        </div>
+      </div>
+    </footer>
+  );
+}

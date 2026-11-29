@@ -1,0 +1,377 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { Bookmark, Check, Download, Share2, Star } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { VidRiftPlayer } from "@/components/player/VidRiftPlayer";
+import { DownloadModal } from "@/components/player/DownloadModal";
+import { EpisodeSelector } from "@/components/player/EpisodeSelector";
+import { MediaCarousel } from "@/components/home/MediaCarousel";
+import {
+  isInMyList,
+  STORAGE_SYNC_EVENT,
+  toggleMyListItem,
+} from "@/lib/storage";
+import { cn } from "@/lib/utils";
+import type {
+  AnimeRelation,
+  CastMember,
+  MediaItem,
+  MediaType,
+  TvEpisode,
+  TvSeasonSummary,
+} from "@/types/media";
+
+interface WatchPageClientProps {
+  mediaType: MediaType;
+  id: number;
+  malId?: number | null;
+  title: string;
+  subtitle?: string;
+  overview: string;
+  posterUrl: string | null;
+  backdropUrl: string | null;
+  rating: number;
+  year: string;
+  genres: string[];
+  season?: number;
+  episode?: number;
+  isAnimeMovie?: boolean;
+  totalAnimeEpisodes?: number;
+  tvSeasons?: TvSeasonSummary[];
+  tvEpisodes?: TvEpisode[];
+  cast?: CastMember[];
+  relations?: AnimeRelation[];
+  recommendations: MediaItem[];
+  studio?: string | null;
+  initialDownloadOpen?: boolean;
+}
+
+export function WatchPageClient({
+  mediaType,
+  id,
+  malId,
+  title,
+  subtitle,
+  overview,
+  posterUrl,
+  backdropUrl,
+  rating,
+  year,
+  genres,
+  season = 1,
+  episode = 1,
+  isAnimeMovie = false,
+  totalAnimeEpisodes = 12,
+  tvSeasons = [],
+  tvEpisodes = [],
+  cast = [],
+  relations = [],
+  recommendations,
+  studio,
+  initialDownloadOpen = false,
+}: WatchPageClientProps) {
+  const [downloadOpen, setDownloadOpen] = React.useState(initialDownloadOpen);
+  const [dub, setDub] = React.useState(false);
+  const [downloadInPlayer, setDownloadInPlayer] = React.useState(false);
+  const [inList, setInList] = React.useState(false);
+  const [activeSeason, setActiveSeason] = React.useState(season);
+  const [activeEpisode, setActiveEpisode] = React.useState(episode);
+
+  const mediaKey = `${mediaType}:${id}`;
+
+  React.useEffect(() => {
+    setActiveSeason(season);
+    setActiveEpisode(episode);
+  }, [season, episode]);
+
+  React.useEffect(() => {
+    const sync = () => setInList(isInMyList(mediaKey));
+    sync();
+    window.addEventListener(STORAGE_SYNC_EVENT, sync);
+    return () => window.removeEventListener(STORAGE_SYNC_EVENT, sync);
+  }, [mediaKey]);
+
+  const handleToggleMyList = () => {
+    const res = toggleMyListItem({
+      key: mediaKey,
+      id,
+      mediaType,
+      title,
+      posterPath: posterUrl,
+      rating,
+      year,
+      genres,
+    });
+    setInList(res.added);
+    toast.success(
+      res.added ? `Added "${title}" to My List` : `Removed "${title}" from My List`
+    );
+  };
+
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success("Watch link copied to clipboard");
+    } catch {
+      toast.error("Unable to copy link");
+    }
+  };
+
+  return (
+    <div className="mx-auto max-w-7xl space-y-10 px-4 pb-24 pt-20 sm:px-8">
+      <VidRiftPlayer
+        mediaType={mediaType}
+        id={id}
+        malId={malId}
+        title={title}
+        backdropUrl={backdropUrl}
+        season={activeSeason}
+        episode={activeEpisode}
+        isAnimeMovie={isAnimeMovie}
+        dub={dub}
+        downloadInPlayer={downloadInPlayer}
+        onEpisodeChange={(sn, ep) => {
+          if (sn) setActiveSeason(sn);
+          setActiveEpisode(ep);
+        }}
+      />
+
+      {/* Action Bar */}
+      <section className="mx-auto flex max-w-6xl flex-col justify-between gap-5 rounded-2xl border border-white/[0.08] bg-[#121215] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] md:flex-row md:items-center">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2 text-xs text-[#A1A1AA] tabular-nums">
+            <Badge variant="warm" className="uppercase">
+              {mediaType}
+            </Badge>
+            {mediaType === "tv" && (
+              <span className="font-medium text-[#FAFAFA]">
+                Season {activeSeason} · Episode {activeEpisode}
+              </span>
+            )}
+            {mediaType === "anime" && !isAnimeMovie && (
+              <span className="font-medium text-[#FAFAFA]">
+                Episode {activeEpisode}
+              </span>
+            )}
+            {year && <span>{year}</span>}
+            {rating > 0 && (
+              <span className="inline-flex items-center gap-1 text-[#FACC15]">
+                <Star className="h-3.5 w-3.5 fill-[#FACC15]" />
+                {rating}
+              </span>
+            )}
+            {studio && <span>· {studio}</span>}
+          </div>
+
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA] sm:text-3xl">
+            {title}
+          </h1>
+          {subtitle && <p className="text-xs text-[#A1A1AA]">{subtitle}</p>}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          {mediaType === "anime" && (
+            <div
+              role="group"
+              aria-label="Audio language"
+              className="inline-flex items-center rounded-xl border border-white/[0.08] bg-[#09090B] p-1"
+            >
+              <button
+                type="button"
+                onClick={() => setDub(false)}
+                aria-pressed={!dub}
+                className={cn(
+                  "min-h-[38px] rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer",
+                  !dub
+                    ? "bg-[#F7F4EF] text-[#09090B]"
+                    : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                )}
+              >
+                SUB
+              </button>
+              <button
+                type="button"
+                onClick={() => setDub(true)}
+                aria-pressed={dub}
+                className={cn(
+                  "min-h-[38px] rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer",
+                  dub
+                    ? "bg-[#F7F4EF] text-[#09090B]"
+                    : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                )}
+              >
+                DUB
+              </button>
+            </div>
+          )}
+
+          <Button
+            type="button"
+            variant="default"
+            onClick={() => setDownloadOpen(true)}
+          >
+            <Download className="h-4 w-4" strokeWidth={1.75} />
+            Download
+          </Button>
+
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={handleToggleMyList}
+          >
+            {inList ? (
+              <Check className="h-4 w-4 text-[#10B981]" strokeWidth={1.75} />
+            ) : (
+              <Bookmark className="h-4 w-4" strokeWidth={1.75} />
+            )}
+            {inList ? "In My List" : "+ My List"}
+          </Button>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={handleShare}
+            aria-label="Share watch link"
+          >
+            <Share2 className="h-4 w-4" strokeWidth={1.75} />
+          </Button>
+        </div>
+      </section>
+
+      {/* Synopsis + Genres */}
+      <section className="mx-auto max-w-6xl space-y-3">
+        <p className="max-w-4xl text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
+          {overview || "Stream in HD directly through the XarrStreams player."}
+        </p>
+        {genres.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {genres.map((g) => (
+              <Badge key={g} variant="muted">
+                {g}
+              </Badge>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Episode Selector */}
+      {mediaType === "tv" && (
+        <div className="mx-auto max-w-6xl">
+          <EpisodeSelector
+            mode="tv"
+            tvId={id}
+            seasons={tvSeasons}
+            currentSeason={activeSeason}
+            currentEpisode={activeEpisode}
+            episodes={tvEpisodes}
+          />
+        </div>
+      )}
+
+      {mediaType === "anime" && !isAnimeMovie && (
+        <div className="mx-auto max-w-6xl">
+          <EpisodeSelector
+            mode="anime"
+            animeId={id}
+            totalEpisodes={totalAnimeEpisodes}
+            currentEpisode={activeEpisode}
+          />
+        </div>
+      )}
+
+      {/* Anime Watch Order / Relations */}
+      {mediaType === "anime" && relations.length > 0 && (
+        <section className="mx-auto max-w-6xl space-y-4">
+          <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
+            Season &amp; Urutan Nonton
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {relations.map((rel) => (
+              <Link
+                key={`${rel.relationType}-${rel.id}`}
+                href={`/watch/anime/${rel.id}/1`}
+                className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#121215] p-3 transition-colors hover:bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+              >
+                <div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]">
+                  {rel.coverUrl && (
+                    <img
+                      src={rel.coverUrl}
+                      alt={rel.title}
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <Badge variant="muted" className="mb-1 text-[10px]">
+                    {rel.relationType.replace("_", " ")}
+                  </Badge>
+                  <p className="truncate text-sm font-medium text-[#FAFAFA]">
+                    {rel.title}
+                  </p>
+                  <p className="text-xs text-[#A1A1AA] tabular-nums">
+                    {rel.format || "ANIME"}
+                    {rel.episodes ? ` · ${rel.episodes} Ep` : ""}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Cast */}
+      {cast.length > 0 && (
+        <section className="mx-auto max-w-6xl space-y-4">
+          <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
+            Cast
+          </h2>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6">
+            {cast.slice(0, 6).map((actor) => (
+              <div
+                key={actor.id}
+                className="rounded-xl border border-white/[0.06] bg-[#121215] p-3"
+              >
+                <p className="truncate text-sm font-medium text-[#FAFAFA]">
+                  {actor.name}
+                </p>
+                <p className="truncate text-xs text-[#A1A1AA]">
+                  {actor.character}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Recommendations */}
+      {recommendations.length > 0 && (
+        <div className="-mx-4 sm:-mx-8">
+          <MediaCarousel title="More Like This" items={recommendations} />
+        </div>
+      )}
+
+      <DownloadModal
+        open={downloadOpen}
+        onOpenChange={setDownloadOpen}
+        mediaType={mediaType}
+        id={id}
+        title={title}
+        season={activeSeason}
+        episode={activeEpisode}
+        onEnablePlayerDownload={
+          mediaType === "anime"
+            ? () => {
+                setDownloadInPlayer(true);
+                toast.success("Player download button enabled");
+              }
+            : undefined
+        }
+      />
+    </div>
+  );
+}

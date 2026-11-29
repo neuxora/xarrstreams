@@ -1,0 +1,70 @@
+import type { Metadata } from "next";
+import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
+import { Providers } from "@/components/layout/Providers";
+import { Navbar } from "@/components/layout/Navbar";
+import { CommandSearch } from "@/components/layout/CommandSearch";
+import { Footer } from "@/components/layout/Footer";
+import "./globals.css";
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  variable: "--font-sans",
+  display: "swap",
+});
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-display",
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: {
+    default: "XarrStreams — Watch & Download Movies, TV Shows & Anime",
+    template: "%s | XarrStreams",
+  },
+  description:
+    "Editorial OTT streaming and download discovery platform for movies, TV series, and anime powered by TMDB and AniList.",
+  manifest: "/manifest.json",
+  icons: {
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/favicon-32-transparent.png", type: "image/png", sizes: "32x32" },
+    ],
+    apple: "/icon-192-transparent.png",
+  },
+  openGraph: {
+    title: "XarrStreams — Watch & Download Movies, TV Shows & Anime",
+    description:
+      "Stream and discover trending films, series, and seasonal anime in a calm cinema-first interface.",
+    images: [{ url: "/logo-full.jpg", width: 1200, height: 630, alt: "XarrStreams" }],
+    type: "website",
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="en"
+      className={`${plusJakarta.variable} ${spaceGrotesk.variable}`}
+    >
+      <head>
+        <link rel="preconnect" href="https://embed.vidrift.net" />
+        <link rel="preconnect" href="https://image.tmdb.org" />
+      </head>
+      <body className="min-h-screen bg-[#09090B] text-[#FAFAFA] antialiased">
+        <div aria-hidden="true" className="film-grain" />
+        <Providers>
+          <Navbar />
+          <CommandSearch />
+          <main className="min-h-screen">{children}</main>
+          <Footer />
+        </Providers>
+      </body>
+    </html>
+  );
+}

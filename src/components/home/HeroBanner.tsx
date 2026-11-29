@@ -1,0 +1,274 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { AnimatePresence, motion } from "motion/react";
+import { Bookmark, Check, Info, Play, Star } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getWatchHref } from "@/components/layout/CommandSearch";
+import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";
+import {
+  isInMyList,
+  STORAGE_SYNC_EVENT,
+  toggleMyListItem,
+} from "@/lib/storage";
+import { cn } from "@/lib/utils";
+import type { MediaItem } from "@/types/media";
+
+interface HeroBannerProps {
+  items: MediaItem[];
+  loading?: boolean;
+  error?: boolean;
+}
+
+export function HeroBanner({
+  items,
+  loading = false,
+  error = false,
+}: HeroBannerProps) {
+  const spotlights = items.slice(0, 5);
+  const [activeIndex, setActiveIndex] = React.useState(0);
+  const [previewOpen, setPreviewOpen] = React.useState(false);
+  const [inList, setInList] = React.useState(false);
+
+  const activeItem = spotlights[activeIndex] || spotlights[0];
+
+  React.useEffect(() => {
+    if (!activeItem) return;
+    const sync = () => setInList(isInMyList(activeItem.key));
+    sync();
+    window.addEventListener(STORAGE_SYNC_EVENT, sync);
+    return () => window.removeEventListener(STORAGE_SYNC_EVENT, sync);
+  }, [activeItem]);
+
+  if (loading) {
+    return (
+      <section className="relative h-[68vh] min-h-[500px] max-h-[680px] w-full overflow-hidden bg-[#09090B]">
+        <Skeleton className="h-full w-full rounded-none" />
+      </section>
+    );
+  }
+
+  if (error || !activeItem) {
+    return (
+      <section className="relative flex h-[54vh] min-h-[420px] items-end bg-[#121215] px-4 pb-12 sm:px-8">
+        <div className="mx-auto w-full max-w-7xl space-y-4">
+          <h1 className="font-display text-3xl font-bold text-[#FAFAFA] sm:text-5xl">
+            XarrStreams Cinema
+          </h1>
+          <p className="max-w-xl text-sm text-[#A1A1AA]">
+            Stream movies, television series, and anime effortlessly. Use Search
+            (⌘K) or jump straight into the Anime Hub.
+          </p>
+          <div className="flex gap-3">
+            <Button asChild>
+              <Link href="/anime">Explore Anime Hub</Link>
+            </Button>
+            <Button asChild variant="secondary">
+              <Link href="/watch/movie/438631">Watch Featured</Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  const watchHref = getWatchHref(activeItem);
+
+  const handleToggleMyList = () => {
+    const res = toggleMyListItem({
+      key: activeItem.key,
+      id: activeItem.id,
+      mediaType: activeItem.mediaType,
+      title: activeItem.title,
+      posterPath: activeItem.posterUrl,
+      rating: activeItem.rating,
+      year: activeItem.year,
+      genres: activeItem.genres,
+    });
+    setInList(res.added);
+    toast.success(
+      res.added
+        ? `Added "${activeItem.title}" to My List`
+        : `Removed "${activeItem.title}" from My List`
+    );
+  };
+
+  return (
+    <section
+      aria-label="Featured spotlight"
+      className="relative h-[68vh] min-h-[500px] max-h-[680px] w-full overflow-hidden bg-[#09090B]"
+    >
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeItem.key}
+          initial={{ opacity: 0.25 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0.25 }}
+          transition={{ duration: 0.45 }}
+          className="absolute inset-0"
+        >
+          {activeItem.backdropUrl || activeItem.posterUrl ? (
+            <img
+              src={activeItem.backdropUrl || activeItem.posterUrl || ""}
+              alt={activeItem.title}
+              className="h-full w-full object-cover object-center"
+            />
+          ) : (
+            <div className="h-full w-full bg-[#121215]" />
+          )}
+        </motion.div>
+      </AnimatePresence>
+
+      {/* Dual scrim: bottom + left so title & overview remain high-contrast */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/55 to-black/30"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#09090B]/95 via-[#09090B]/50 to-transparent"
+      />
+
+      <div className="relative z-10 mx-auto flex h-full max-w-7xl flex-col justify-end px-4 pb-10 pt-20 sm:px-8 md:pb-12">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div className="max-w-2xl space-y-4">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-[#FAFAFA]/90 tabular-nums">
+              <Badge variant="warm" className="uppercase">
+                {activeItem.mediaType}
+              </Badge>
+              {activeItem.rating > 0 && (
+                <span className="inline-flex items-center gap-1 text-[#FACC15]">
+                  <Star className="h-3.5 w-3.5 fill-[#FACC15]" />
+                  {activeItem.rating}
+                </span>
+              )}
+              {activeItem.year && (
+                <span className="text-[#A1A1AA]">{activeItem.year}</span>
+              )}
+              {activeItem.studio && (
+                <span className="text-[#A1A1AA]">· {activeItem.studio}</span>
+              )}
+              {activeItem.genres.slice(0, 2).map((genre) => (
+                <span key={genre} className="text-[#A1A1AA]">
+                  · {genre}
+                </span>
+              ))}
+            </div>
+
+            {activeItem.logoUrl ? (
+              <div className="max-w-sm">
+                <img
+                  src={activeItem.logoUrl}
+                  alt={activeItem.title}
+                  className="max-h-24 w-auto object-contain drop-shadow-2xl"
+                />
+                <h1 className="sr-only">{activeItem.title}</h1>
+              </div>
+            ) : (
+              <h1 className="font-display text-3xl font-bold tracking-tight text-[#FAFAFA] sm:text-5xl">
+                {activeItem.title}
+              </h1>
+            )}
+
+            <p className="line-clamp-3 max-w-xl text-sm leading-relaxed text-[#FAFAFA]/80 sm:text-base">
+              {activeItem.overview ||
+                "Watch instantly with multi-language subtitles and multi-mirror downloads."}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              {/* Selective single Magic UI BorderBeam accent on primary Hero CTA */}
+              <div className="relative inline-flex rounded-xl p-[1px] overflow-hidden">
+                <span
+                  aria-hidden="true"
+                  className="border-beam-ring pointer-events-none absolute -inset-[120%] bg-[conic-gradient(from_0deg,transparent_0_280deg,#E11D48_320deg,#F7F4EF_360deg)] opacity-75"
+                />
+                <Button asChild size="lg" className="relative rounded-[11px]">
+                  <Link href={watchHref}>
+                    <Play className="h-4 w-4 fill-current" strokeWidth={1.75} />
+                    Play
+                  </Link>
+                </Button>
+              </div>
+
+              <Button
+                type="button"
+                variant="glass"
+                size="lg"
+                onClick={() => setPreviewOpen(true)}
+              >
+                <Info className="h-4 w-4" strokeWidth={1.75} />
+                More info
+              </Button>
+
+              <Button
+                type="button"
+                variant="glass"
+                size="icon"
+                onClick={handleToggleMyList}
+                aria-label={inList ? "Remove from My List" : "Add to My List"}
+                className="h-12 w-12"
+              >
+                {inList ? (
+                  <Check className="h-4 w-4 text-[#10B981]" strokeWidth={1.75} />
+                ) : (
+                  <Bookmark className="h-4 w-4" strokeWidth={1.75} />
+                )}
+              </Button>
+            </div>
+          </div>
+
+          {/* 3-5 Mini Thumbnail Spotlight Switcher */}
+          {spotlights.length > 1 && (
+            <div
+              role="tablist"
+              aria-label="Spotlight titles"
+              className="flex items-center gap-2 self-start md:self-end"
+            >
+              {spotlights.map((item, idx) => {
+                const selected = idx === activeIndex;
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    aria-label={`Spotlight ${item.title}`}
+                    onClick={() => setActiveIndex(idx)}
+                    className={cn(
+                      "relative h-12 w-20 overflow-hidden rounded-lg border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                      selected
+                        ? "border-[#F7F4EF] scale-105 opacity-100"
+                        : "border-white/15 opacity-55 hover:opacity-90"
+                    )}
+                  >
+                    {item.backdropUrl || item.posterUrl ? (
+                      <img
+                        src={item.backdropUrl || item.posterUrl || ""}
+                        alt={item.title}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center bg-[#1E1E24] text-[10px]">
+                        {idx + 1}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </div>
+
+      <QuickPreviewSheet
+        item={activeItem}
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+      />
+    </section>
+  );
+}

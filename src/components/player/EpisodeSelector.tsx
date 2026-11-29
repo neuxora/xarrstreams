@@ -1,0 +1,286 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { motion } from "motion/react";
+import { CheckCircle2, Film, Play } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { getWatchedEpisodes, STORAGE_SYNC_EVENT } from "@/lib/storage";
+import { cn } from "@/lib/utils";
+import type { TvEpisode, TvSeasonSummary } from "@/types/media";
+
+interface TvEpisodeSelectorProps {
+  mode: "tv";
+  tvId: number;
+  seasons: TvSeasonSummary[];
+  currentSeason: number;
+  currentEpisode: number;
+  episodes: TvEpisode[];
+}
+
+interface AnimeEpisodeSelectorProps {
+  mode: "anime";
+  animeId: number;
+  totalEpisodes: number;
+  currentEpisode: number;
+}
+
+type EpisodeSelectorProps = TvEpisodeSelectorProps | AnimeEpisodeSelectorProps;
+
+export function EpisodeSelector(props: EpisodeSelectorProps) {
+  const router = useRouter();
+  const [watchedEps, setWatchedEps] = React.useState<number[]>([]);
+  const [jumpValue, setJumpValue] = React.useState("");
+  const blockSize = 50;
+  const [activeBlock, setActiveBlock] = React.useState(
+    String(Math.floor((props.currentEpisode - 1) / blockSize))
+  );
+
+  const mediaKey =
+    props.mode === "tv" ? `tv:${props.tvId}` : `anime:${props.animeId}`;
+
+  React.useEffect(() => {
+    const sync = () => {
+      const map = getWatchedEpisodes();
+      setWatchedEps(map[mediaKey] || []);
+    };
+    sync();
+    window.addEventListener(STORAGE_SYNC_EVENT, sync);
+    return () => window.removeEventListener(STORAGE_SYNC_EVENT, sync);
+  }, [mediaKey]);
+
+  React.useEffect(() => {
+    setActiveBlock(String(Math.floor((props.currentEpisode - 1) / blockSize)));
+  }, [props.currentEpisode]);
+
+  if (props.mode === "tv") {
+    const seasons =
+      props.seasons.length > 0
+        ? props.seasons
+        : [
+            {
+              id: 1,
+              name: `Season ${props.currentSeason}`,
+              seasonNumber: props.currentSeason,
+              episodeCount: Math.max(props.episodes.length, props.currentEpisode, 10),
+              posterUrl: null,
+              airDate: "",
+            },
+          ];
+
+    const fallbackEpisodes: TvEpisode[] =
+      props.episodes.length > 0
+        ? props.episodes
+        : Array.from({
+            length:
+              seasons.find((s) => s.seasonNumber === props.currentSeason)
+                ?.episodeCount || 10,
+          }).map((_, i) => ({
+            id: i + 1,
+            episodeNumber: i + 1,
+            seasonNumber: props.currentSeason,
+            name: `Episode ${i + 1}`,
+            overview: "",
+            stillUrl: null,
+            runtime: null,
+            airDate: "",
+          }));
+
+    return (
+      <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
+        <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
+          Episodes
+        </h2>
+
+        <Tabs
+          value={String(props.currentSeason)}
+          onValueChange={(val) => {
+            router.push(`/watch/tv/${props.tvId}/${val}/1`);
+          }}
+        >
+          <TabsList className="flex-wrap">
+            {seasons.map((season) => {
+              const active = season.seasonNumber === props.currentSeason;
+              return (
+                <TabsTrigger
+                  key={season.seasonNumber}
+                  value={String(season.seasonNumber)}
+                  className="relative"
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="season-tab-indicator"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 -z-10 rounded-lg bg-[#F7F4EF]"
+                    />
+                  )}
+                  {season.name}
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+
+          <TabsContent value={String(props.currentSeason)}>
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {fallbackEpisodes.map((ep) => {
+                const isCurrent = ep.episodeNumber === props.currentEpisode;
+                return (
+                  <Link
+                    key={ep.episodeNumber}
+                    href={`/watch/tv/${props.tvId}/${props.currentSeason}/${ep.episodeNumber}`}
+                    className={cn(
+                      "group flex items-center gap-3 rounded-xl border p-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                      isCurrent
+                        ? "border-[#F7F4EF]/60 bg-[#1E1E24]"
+                        : "border-white/[0.06] bg-[#09090B]/60 hover:bg-[#1E1E24]/70"
+                    )}
+                  >
+                    <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]">
+                      {ep.stillUrl ? (
+                        <img
+                          src={ep.stillUrl}
+                          alt={ep.name}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center">
+                          <Film className="h-4 w-4 text-[#A1A1AA]" />
+                        </div>
+                      )}
+                      {isCurrent && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                          <Play className="h-4 w-4 fill-[#F7F4EF] text-[#F7F4EF]" />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium text-[#A1A1AA] tabular-nums">
+                        Episode {ep.episodeNumber}
+                      </p>
+                      <p className="truncate text-sm font-medium text-[#FAFAFA]">
+                        {ep.name}
+                      </p>
+                    </div>
+                  </Link>
+                );
+              })}
+            </div>
+          </TabsContent>
+        </Tabs>
+      </section>
+    );
+  }
+
+  // Anime Episode Selector with 50-episode blocks + Jump to Ep
+  const total = Math.max(1, props.totalEpisodes);
+  const blockCount = Math.ceil(total / blockSize);
+
+  const handleJump = (e: React.FormEvent) => {
+    e.preventDefault();
+    const num = Number(jumpValue);
+    if (!Number.isFinite(num) || num < 1) return;
+    const clamped = Math.min(total, Math.floor(num));
+    router.push(`/watch/anime/${props.animeId}/${clamped}`);
+    setJumpValue("");
+  };
+
+  return (
+    <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
+          Episodes ({total})
+        </h2>
+
+        <form onSubmit={handleJump} className="flex items-center gap-2">
+          <input
+            type="number"
+            min={1}
+            max={total}
+            value={jumpValue}
+            onChange={(e) => setJumpValue(e.target.value)}
+            placeholder="Lompat ke Ep..."
+            aria-label="Jump to episode number"
+            className="h-10 w-36 rounded-lg border border-white/[0.1] bg-[#09090B] px-3 text-xs text-[#FAFAFA] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
+          />
+          <Button type="submit" size="sm" variant="secondary">
+            Go
+          </Button>
+        </form>
+      </div>
+
+      <Tabs value={activeBlock} onValueChange={setActiveBlock}>
+        {blockCount > 1 && (
+          <TabsList className="flex-wrap">
+            {Array.from({ length: blockCount }).map((_, idx) => {
+              const start = idx * blockSize + 1;
+              const end = Math.min(total, (idx + 1) * blockSize);
+              const isSelected = String(idx) === activeBlock;
+              return (
+                <TabsTrigger
+                  key={idx}
+                  value={String(idx)}
+                  className="relative tabular-nums"
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="anime-range-indicator"
+                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      className="absolute inset-0 -z-10 rounded-lg bg-[#F7F4EF]"
+                    />
+                  )}
+                  {start}–{end}
+                </TabsTrigger>
+              );
+            })}
+          </TabsList>
+        )}
+
+        {Array.from({ length: blockCount }).map((_, idx) => {
+          const start = idx * blockSize + 1;
+          const end = Math.min(total, (idx + 1) * blockSize);
+          const eps = Array.from(
+            { length: end - start + 1 },
+            (__, offset) => start + offset
+          );
+
+          return (
+            <TabsContent key={idx} value={String(idx)}>
+              <div className="grid grid-cols-5 gap-2 sm:grid-cols-8 md:grid-cols-10">
+                {eps.map((epNum) => {
+                  const isCurrent = epNum === props.currentEpisode;
+                  const isWatched = watchedEps.includes(epNum);
+                  return (
+                    <Link
+                      key={epNum}
+                      href={`/watch/anime/${props.animeId}/${epNum}`}
+                      className={cn(
+                        "relative flex min-h-[44px] items-center justify-center gap-1 rounded-lg border text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                        isCurrent
+                          ? "border-[#F7F4EF] bg-[#F7F4EF] text-[#09090B]"
+                          : isWatched
+                          ? "border-white/[0.08] bg-[#1E1E24]/80 text-[#A1A1AA] hover:text-[#FAFAFA]"
+                          : "border-white/[0.08] bg-[#09090B]/70 text-[#FAFAFA] hover:bg-[#1E1E24]"
+                      )}
+                    >
+                      <span>{epNum}</span>
+                      {isWatched && !isCurrent && (
+                        <CheckCircle2
+                          className="h-3 w-3 text-[#10B981]"
+                          aria-label="Watched"
+                        />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </TabsContent>
+          );
+        })}
+      </Tabs>
+    </section>
+  );
+}

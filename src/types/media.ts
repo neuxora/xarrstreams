@@ -1,0 +1,224 @@
+export type MediaType = "movie" | "tv" | "anime";
+
+export interface MediaItem {
+  key: string; // e.g. "movie:438631", "tv:1399", "anime:16498"
+  id: number;
+  mediaType: MediaType;
+  title: string;
+  overview: string;
+  posterUrl: string | null;
+  backdropUrl: string | null;
+  logoUrl?: string | null;
+  rating: number;
+  year: string;
+  genres: string[];
+  badge?: "New episode" | "New release" | "New series" | "4K HDR" | "SUB & DUB";
+  episodeCount?: number | null;
+  nextAiringEpisode?: {
+    airingAt: number;
+    timeUntilAiring: number;
+    episode: number;
+  } | null;
+  studio?: string | null;
+  format?: string | null;
+}
+
+export interface CastMember {
+  id: number;
+  name: string;
+  character: string;
+  profileUrl: string | null;
+}
+
+export interface MovieDetail {
+  id: number;
+  title: string;
+  overview: string;
+  posterUrl: string | null;
+  backdropUrl: string | null;
+  logoUrl: string | null;
+  rating: number;
+  year: string;
+  runtime: number | null;
+  genres: { id: number; name: string }[];
+  cast: CastMember[];
+  recommendations: MediaItem[];
+  originCountry: string[];
+}
+
+export interface TvSeasonSummary {
+  id: number;
+  name: string;
+  seasonNumber: number;
+  episodeCount: number;
+  posterUrl: string | null;
+  airDate: string;
+}
+
+export interface TvEpisode {
+  id: number;
+  episodeNumber: number;
+  seasonNumber: number;
+  name: string;
+  overview: string;
+  stillUrl: string | null;
+  runtime: number | null;
+  airDate: string;
+}
+
+export interface TvDetail {
+  id: number;
+  title: string;
+  overview: string;
+  posterUrl: string | null;
+  backdropUrl: string | null;
+  logoUrl: string | null;
+  rating: number;
+  year: string;
+  genres: { id: number; name: string }[];
+  seasons: TvSeasonSummary[];
+  cast: CastMember[];
+  recommendations: MediaItem[];
+  originCountry: string[];
+}
+
+export interface AnimeRelation {
+  id: number;
+  relationType: "PREQUEL" | "SEQUEL" | "SIDE_STORY" | "PARENT" | "ALTERNATIVE";
+  title: string;
+  format: string | null;
+  episodes: number | null;
+  seasonYear: number | null;
+  coverUrl: string | null;
+}
+
+export interface AnimeDetail {
+  id: number;
+  idMal: number | null;
+  title: string;
+  nativeTitle: string | null;
+  overview: string;
+  format: string | null;
+  status: string | null;
+  episodes: number | null;
+  availableEpisodes: number;
+  duration: number | null;
+  season: string | null;
+  seasonYear: number | null;
+  rating: number;
+  genres: string[];
+  posterUrl: string | null;
+  backdropUrl: string | null;
+  studio: string | null;
+  nextAiringEpisode: {
+    airingAt: number;
+    timeUntilAiring: number;
+    episode: number;
+  } | null;
+  relations: AnimeRelation[];
+  recommendations: MediaItem[];
+}
+
+export interface AiringScheduleItem {
+  id: number;
+  idMal: number | null;
+  episode: number;
+  airingAt: number;
+  timeUntilAiring: number;
+  title: string;
+  posterUrl: string | null;
+  rating: number;
+}
+
+export interface MyListItem {
+  key: string;
+  id: number;
+  mediaType: MediaType;
+  title: string;
+  posterPath: string | null;
+  rating: number;
+  year: string;
+  genres?: string[];
+  addedAt: number;
+}
+
+export interface WatchProgressItem {
+  key: string;
+  id: number;
+  malId?: number;
+  mediaType: MediaType;
+  title: string;
+  backdropPath: string | null;
+  season?: number;
+  episode?: number;
+  currentTime: number;
+  duration: number;
+  updatedAt: number;
+}
+
+export interface UserSettings {
+  ambientGlow: boolean;
+  defaultSub: string;
+}
+
+export interface VidRiftProgressEvent {
+  type: "vidrift:progress";
+  currentTime: number;
+  duration: number;
+  tmdbId?: number;
+  season?: number;
+  episode?: number;
+  anilist?: {
+    id: number;
+    mal?: number;
+    episode: number;
+  };
+}
+
+export interface VidRiftEpisodeEvent {
+  type: "vidrift:episode";
+  tmdbId?: number;
+  season?: number;
+  episode?: number;
+  anilist?: {
+    id: number;
+    mal?: number;
+    episode: number;
+  };
+}
+
+export interface VidRiftEndedEvent {
+  type: "vidrift:ended";
+  tmdbId?: number;
+  season?: number;
+  episode?: number;
+  anilist?: {
+    id: number;
+    mal?: number;
+    episode: number;
+  };
+}
+
+export interface VidRiftPausedEvent {
+  type: "vidrift:paused";
+  currentTime?: number;
+  duration?: number;
+}
+
+export interface VidRiftWontPlayEvent {
+  type: "vidrift:wont-play";
+  reason?: string;
+}
+
+export interface VidRiftFullscreenEvent {
+  type: "vidrift:fullscreen";
+  on: boolean;
+}
+
+export type VidRiftMessage =
+  | VidRiftProgressEvent
+  | VidRiftEpisodeEvent
+  | VidRiftEndedEvent
+  | VidRiftPausedEvent
+  | VidRiftWontPlayEvent
+  | VidRiftFullscreenEvent;

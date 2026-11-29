@@ -1,0 +1,37 @@
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  images: {
+    // TMDB (w342/w500/w1280) & AniList sudah menyediakan gambar terkompresi siap pakai.
+    // unoptimized: true mencegah kuota Image Optimization Vercel Hobby cepat habis.
+    unoptimized: true,
+    remotePatterns: [
+      { protocol: "https", hostname: "image.tmdb.org" },
+      { protocol: "https", hostname: "s4.anilist.co" },
+    ],
+  },
+  async headers() {
+    return [
+      {
+        source: "/(.*)",
+        headers: [
+          {
+            key: "Referrer-Policy",
+            value: "strict-origin-when-cross-origin",
+          },
+          {
+            key: "X-Content-Type-Options",
+            value: "nosniff",
+          },
+          {
+            key: "Content-Security-Policy",
+            value:
+              "frame-ancestors 'self'; frame-src 'self' https://embed.vidrift.net https://embed.vidrift.in https://streamrip.fun;",
+          },
+        ],
+      },
+    ];
+  },
+};
+
+export default nextConfig;

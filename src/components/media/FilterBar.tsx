@@ -1,0 +1,151 @@
+"use client";
+
+import * as React from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+
+interface FilterBarProps {
+  mediaType: "movie" | "tv";
+  showTypeToggle?: boolean;
+  genres: { id: number; name: string }[];
+  selectedGenre: string;
+  selectedYear: string;
+  selectedSort: string;
+  selectedMinRating: string;
+}
+
+export function FilterBar({
+  mediaType,
+  showTypeToggle = false,
+  genres,
+  selectedGenre,
+  selectedYear,
+  selectedSort,
+  selectedMinRating,
+}: FilterBarProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+
+  const updateFilter = (patch: Record<string, string>) => {
+    const params = new URLSearchParams();
+    const next = {
+      type: mediaType,
+      genre: selectedGenre,
+      year: selectedYear,
+      sort: selectedSort,
+      rating: selectedMinRating,
+      ...patch,
+    };
+    if (showTypeToggle) params.set("type", next.type);
+    if (next.genre && next.genre !== "all") params.set("genre", next.genre);
+    if (next.year && next.year !== "all") params.set("year", next.year);
+    if (next.sort && next.sort !== "popularity.desc") {
+      params.set("sort", next.sort);
+    }
+    if (next.rating && next.rating !== "0") params.set("rating", next.rating);
+
+    const qs = params.toString();
+    router.push(qs ? `${pathname}?${qs}` : pathname);
+  };
+
+  const currentYear = 2026;
+  const years = Array.from({ length: 15 }, (_, i) => String(currentYear - i));
+
+  return (
+    <div className="flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+      {showTypeToggle && (
+        <Tabs
+          value={mediaType}
+          onValueChange={(val) =>
+            updateFilter({ type: val, genre: "all" })
+          }
+        >
+          <TabsList>
+            <TabsTrigger value="movie">Movies</TabsTrigger>
+            <TabsTrigger value="tv">TV Shows</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
+
+      <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4">
+        <Select
+          value={selectedGenre}
+          onValueChange={(val) => updateFilter({ genre: val })}
+        >
+          <SelectTrigger aria-label="Filter by genre">
+            <SelectValue placeholder="All Genres" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Genres</SelectItem>
+            {genres.map((g) => (
+              <SelectItem key={g.id} value={String(g.id)}>
+                {g.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={selectedYear}
+          onValueChange={(val) => updateFilter({ year: val })}
+        >
+          <SelectTrigger aria-label="Filter by release year">
+            <SelectValue placeholder="All Years" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All Years</SelectItem>
+            {years.map((y) => (
+              <SelectItem key={y} value={y}>
+                {y}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={selectedMinRating}
+          onValueChange={(val) => updateFilter({ rating: val })}
+        >
+          <SelectTrigger aria-label="Filter by minimum rating">
+            <SelectValue placeholder="Any Rating" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="0">Any Rating</SelectItem>
+            <SelectItem value="6">6.0+ Rating</SelectItem>
+            <SelectItem value="7">7.0+ Rating</SelectItem>
+            <SelectItem value="8">8.0+ Rating</SelectItem>
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={selectedSort}
+          onValueChange={(val) => updateFilter({ sort: val })}
+        >
+          <SelectTrigger aria-label="Sort results">
+            <SelectValue placeholder="Most Popular" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="popularity.desc">Most Popular</SelectItem>
+            <SelectItem value="vote_average.desc">Highest Rated</SelectItem>
+            <SelectItem
+              value={
+                mediaType === "movie"
+                  ? "primary_release_date.desc"
+                  : "first_air_date.desc"
+              }
+            >
+              Newest Releases
+            </SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+    </div>
+  );
+}
