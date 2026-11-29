@@ -346,6 +346,60 @@ export async function getAnimeByStudio(
     .map(mapAniListMedia);
 }
 
+const STUDIO_PAGE_QUERY = `
+query GetAnimeByStudioPage($search: String!, $page: Int = 1, $perPage: Int = 12) {
+  Studio(search: $search) {
+    id
+    name
+    media(sort: POPULARITY_DESC, isMain: true, page: $page, perPage: $perPage) {
+      pageInfo {
+        hasNextPage
+      }
+      nodes {
+        id
+        idMal
+        title { romaji english }
+        description(asHtml: false)
+        format
+        episodes
+        averageScore
+        seasonYear
+        coverImage { large extraLarge }
+        bannerImage
+        genres
+        isAdult
+        nextAiringEpisode { airingAt timeUntilAiring episode }
+      }
+    }
+  }
+}
+`;
+
+export async function getAnimeByStudioPage(
+  studioName: string,
+  page = 1,
+  perPage = 12
+): Promise<{ items: MediaItem[]; hasNextPage: boolean }> {
+  const data = await fetchAniList<{
+    Studio?: {
+      media?: {
+        pageInfo?: { hasNextPage?: boolean | null } | null;
+        nodes?: RawAniListMedia[];
+      } | null;
+    } | null;
+  }>(STUDIO_PAGE_QUERY, { search: studioName, page, perPage }, 3600);
+
+  const media = data?.Studio?.media;
+  const items = (media?.nodes || [])
+    .filter((m) => m.isAdult !== true)
+    .map(mapAniListMedia);
+
+  return {
+    items,
+    hasNextPage: Boolean(media?.pageInfo?.hasNextPage),
+  };
+}
+
 const SEARCH_ANIME_QUERY = `
 query SearchAnime($search: String!, $page: Int = 1, $perPage: Int = 12) {
   Page(page: $page, perPage: $perPage) {

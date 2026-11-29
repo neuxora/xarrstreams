@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { ChevronDown, ChevronUp, Loader2 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
@@ -9,17 +10,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import { AiringTodayCarousel } from "@/components/anime/AiringTodayCarousel";
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { MediaCard } from "@/components/media/MediaCard";
 import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";
 import { Skeleton } from "@/components/ui/skeleton";
-import { getAnimeHubData, type AnimeSeason } from "@/lib/anilist";
+import {
+  getAnimeByStudioPage,
+  getAnimeHubData,
+  type AnimeSeason,
+} from "@/lib/anilist";
 import { cn } from "@/lib/utils";
 import type { AiringScheduleItem, MediaItem } from "@/types/media";
 
-const STUDIOS = [
+const TOP_STUDIOS = [
   "MAPPA",
   "ufotable",
   "Wit Studio",
@@ -29,6 +35,49 @@ const STUDIOS = [
   "A-1 Pictures",
   "CloverWorks",
 ] as const;
+
+const MORE_STUDIOS = [
+  "Studio Ghibli",
+  "Trigger",
+  "Production I.G",
+  "Pierrot",
+  "Toei Animation",
+  "Sunrise",
+  "Shaft",
+  "David Production",
+  "Science SARU",
+  "CoMix Wave Films",
+  "White Fox",
+  "OLM",
+  "TMS Entertainment",
+  "J.C.Staff",
+  "P.A. Works",
+  "Gainax",
+] as const;
+
+const ALL_STUDIOS = [...TOP_STUDIOS, ...MORE_STUDIOS] as const;
+
+interface StudioCacheEntry {
+  items: MediaItem[];
+  page: number;
+  hasNextPage: boolean;
+}
+
+function buildInitialStudioCache(
+  studioMap: Record<string, MediaItem[]>
+): Record<string, StudioCacheEntry> {
+  const cache: Record<string, StudioCacheEntry> = {};
+  for (const [studio, items] of Object.entries(studioMap)) {
+    if (items.length > 0) {
+      cache[studio] = {
+        items,
+        page: 1,
+        hasNextPage: items.length >= 12,
+      };
+    }
+  }
+  return cache;
+}
 
 const SEASONS: { value: AnimeSeason; label: string }[] = [
   { value: "WINTER", label: "Winter" },
@@ -73,14 +122,21 @@ export function AnimeHubClient({
     String(initialYear)
   );
   const [selectedStudio, setSelectedStudio] = React.useState<string>("MAPPA");
+  const [showAllStudios, setShowAllStudios] = React.useState(false);
+  const [studioCache, setStudioCache] = React.useState<
+    Record<string, StudioCacheEntry>
+  >(() => buildInitialStudioCache(studioMap));
+  const [studioLoading, setStudioLoading] = React.useState(false);
+  const [studioLoadingMore, setStudioLoadingMore] = React.useState(false);
   const [previewItem, setPreviewItem] = React.useState<MediaItem | null>(null);
+  const studioReqRef = React.useRef(0);
 
   React.useEffect(() => {
     if (initialTrending.length > 0 || topAllTime.length > 0) return;
     let cancelled = false;
     setLoadingFallback(true);
 
-    getAnimeHubData(initialYear, STUDIOS)
+    getAnimeHubData(initialYear, ["MAPPA"])
       .then((data) => {
         if (cancelled) return;
         if (
@@ -89,6 +145,17 @@ export function AnimeHubClient({
           data.animeMovies.length > 0
         ) {
           setHubData(data);
+          const mappaItems = data.studioMap["MAPPA"] || [];
+          if (mappaItems.length > 0) {
+            setStudioCache((prev) => ({
+              ...prev,
+              MAPPA: prev.MAPPA || {
+                items: mappaItems,
+                page: 1,
+                hasNextPage: mappaItems.length >= 12,
+              },
+            }));
+          }
         }
       })
       .catch(() => {})
@@ -101,7 +168,80 @@ export function AnimeHubClient({
     };
   }, [initialTrending.length, initialYear, topAllTime.length]);
 
-  const studioItems = hubData.studioMap[selectedStudio] || [];
+  const handleSelectStudio = async (studio: string) => {
+    setSelectedStudio(studio);
+    const existing = studioCache[studio];
+    if (existing && existing.items.length > 0) {
+      studioReqRef.current += 1;
+      setStudioLoading(false);
+      setStudioLoadingMore(false);
+      return;
+    }
+
+    const reqId = ++studioReqRef.current;
+    setStudioLoading(true);
+    setStudioLoadingMore(false);
+
+    try {
+      const res = await getAnimeByStudioPage(studio, 1, 12);
+      if (studioReqRef.current !== reqId) return;
+      setStudioCache((prev) => ({
+        ...prev,
+        [studio]: {
+          items: res.items,
+          page: 1,
+          hasNextPage: res.hasNextPage,
+        },
+      }));
+    } catch {
+      // Leave empty state on transient error
+    } finally {
+      if (studioReqRef.current === reqId) {
+        setStudioLoading(false);
+      }
+    }
+  };
+
+  const handleLoadMoreStudio = async () => {
+    const current = studioCache[selectedStudio];
+    if (!current || !current.hasNextPage || studioLoadingMore) return;
+
+    const targetStudio = selectedStudio;
+    const nextPage = current.page + 1;
+    const reqId = ++studioReqRef.current;
+    setStudioLoadingMore(true);
+
+    try {
+      const res = await getAnimeByStudioPage(targetStudio, nextPage, 12);
+      if (studioReqRef.current !== reqId) return;
+      setStudioCache((prev) => {
+        const entry = prev[targetStudio];
+        const existingKeys = new Set((entry?.items || []).map((i) => i.key));
+        const merged = [
+          ...(entry?.items || []),
+          ...res.items.filter((i) => !existingKeys.has(i.key)),
+        ];
+        return {
+          ...prev,
+          [targetStudio]: {
+            items: merged,
+            page: nextPage,
+            hasNextPage: res.hasNextPage,
+          },
+        };
+      });
+    } catch {
+      // Keep already loaded items
+    } finally {
+      if (studioReqRef.current === reqId) {
+        setStudioLoadingMore(false);
+      }
+    }
+  };
+
+  const currentStudioEntry = studioCache[selectedStudio];
+  const studioItems = currentStudioEntry?.items || [];
+  const visibleStudios = showAllStudios ? ALL_STUDIOS : TOP_STUDIOS;
   const years = [initialYear, initialYear - 1, initialYear - 2, initialYear - 3];
 
   const filterByYear = (list: MediaItem[]) => {
@@ -213,17 +353,23 @@ export function AnimeHubClient({
       {/* Explore by Studio */}
       <section className="space-y-5 px-4 sm:px-8">
         <div className="space-y-3">
-          <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl">
-            Explore by Studio
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl">
+              Explore by Studio
+            </h2>
+            <span className="text-xs text-[#A1A1AA] tabular-nums">
+              {ALL_STUDIOS.length} Studios
+            </span>
+          </div>
+
           <div className="flex flex-wrap gap-2">
-            {STUDIOS.map((studio) => {
+            {visibleStudios.map((studio) => {
               const active = studio === selectedStudio;
               return (
                 <button
                   key={studio}
                   type="button"
-                  onClick={() => setSelectedStudio(studio)}
+                  onClick={() => void handleSelectStudio(studio)}
                   aria-pressed={active}
                   className={cn(
                     "min-h-[44px] rounded-full px-4 py-2 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
@@ -236,18 +382,74 @@ export function AnimeHubClient({
                 </button>
               );
             })}
+
+            <button
+              type="button"
+              onClick={() => setShowAllStudios((prev) => !prev)}
+              aria-expanded={showAllStudios}
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-white/15 bg-[#1E1E24] px-4 py-2 text-xs font-medium text-[#FAFAFA] transition-colors hover:bg-white/10 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+            >
+              <span>
+                {showAllStudios
+                  ? "Show Less"
+                  : `More Studios (+${MORE_STUDIOS.length})`}
+              </span>
+              {showAllStudios ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-          {studioItems.slice(0, 12).map((item) => (
-            <MediaCard
-              key={item.key}
-              item={item}
-              onQuickPreview={setPreviewItem}
-            />
-          ))}
-        </div>
+        {studioLoading ||
+        (loadingFallback && studioItems.length === 0 && selectedStudio === "MAPPA") ? (
+          <div
+            aria-busy="true"
+            aria-label={`Loading ${selectedStudio} catalog`}
+            className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+          >
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <MediaCard key={idx} loading />
+            ))}
+          </div>
+        ) : studioItems.length > 0 ? (
+          <div className="space-y-6">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+              {studioItems.map((item) => (
+                <MediaCard
+                  key={item.key}
+                  item={item}
+                  onQuickPreview={setPreviewItem}
+                />
+              ))}
+            </div>
+
+            {currentStudioEntry?.hasNextPage && (
+              <div className="flex justify-center">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  disabled={studioLoadingMore}
+                  onClick={() => void handleLoadMoreStudio()}
+                  className="min-w-[180px]"
+                >
+                  {studioLoadingMore && (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  )}
+                  {studioLoadingMore
+                    ? "Loading..."
+                    : `Load More ${selectedStudio}`}
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-white/[0.08] bg-[#121215] p-6 text-sm text-[#A1A1AA]">
+            No titles found for {selectedStudio} right now.
+          </div>
+        )}
       </section>
 
       <QuickPreviewSheet

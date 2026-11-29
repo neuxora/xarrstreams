@@ -10,16 +10,7 @@ export const metadata: Metadata = {
     "Explore trending seasonal anime, live airing countdowns, top-rated series, anime films, and studio catalogs on XarrStreams.",
 };
 
-const STUDIOS = [
-  "MAPPA",
-  "ufotable",
-  "Wit Studio",
-  "Madhouse",
-  "Bones",
-  "Kyoto Animation",
-  "A-1 Pictures",
-  "CloverWorks",
-];
+const INITIAL_STUDIOS = ["MAPPA"] as const;
 
 export default async function AnimeHubPage() {
   const { season, year } = getCurrentAnimeSeason();
@@ -31,7 +22,7 @@ export default async function AnimeHubPage() {
     topAllTime,
     animeMovies,
     studioMap,
-  } = await getAnimeHubData(year, STUDIOS);
+  } = await getAnimeHubData(year, INITIAL_STUDIOS);
 
   return (
     <AnimeHubClient
