@@ -3,13 +3,14 @@
 import * as React from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
-import { Bookmark, Check, Info, Play, Star } from "lucide-react";
+import { Bookmark, Check, Clapperboard, Info, Play, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getWatchHref } from "@/components/layout/CommandSearch";
 import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";
+import { TrailerModal } from "@/components/media/TrailerModal";
 import {
   isInMyList,
   STORAGE_SYNC_EVENT,
@@ -32,6 +33,7 @@ export function HeroBanner({
   const spotlights = items.slice(0, 5);
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [previewOpen, setPreviewOpen] = React.useState(false);
+  const [trailerOpen, setTrailerOpen] = React.useState(false);
   const [inList, setInList] = React.useState(false);
 
   const activeItem = spotlights[activeIndex] || spotlights[0];
@@ -198,6 +200,16 @@ export function HeroBanner({
                 type="button"
                 variant="glass"
                 size="lg"
+                onClick={() => setTrailerOpen(true)}
+              >
+                <Clapperboard className="h-4 w-4" strokeWidth={1.75} />
+                Trailer
+              </Button>
+
+              <Button
+                type="button"
+                variant="glass"
+                size="lg"
                 onClick={() => setPreviewOpen(true)}
               >
                 <Info className="h-4 w-4" strokeWidth={1.75} />
@@ -268,6 +280,14 @@ export function HeroBanner({
         item={activeItem}
         open={previewOpen}
         onOpenChange={setPreviewOpen}
+      />
+
+      <TrailerModal
+        open={trailerOpen}
+        onOpenChange={setTrailerOpen}
+        mediaType={activeItem.mediaType}
+        id={activeItem.id}
+        title={activeItem.title}
       />
     </section>
   );

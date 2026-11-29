@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import useEmblaCarousel from "embla-carousel-react";
 import { ChevronLeft, ChevronRight, User } from "lucide-react";
 import type { CastMember } from "@/types/media";
@@ -45,9 +46,11 @@ export function CastCarousel({ cast }: { cast: CastMember[] }) {
       <div ref={emblaRef} className="overflow-hidden">
         <div className="flex gap-3.5">
           {members.map((actor) => (
-            <div
+            <Link
               key={actor.id}
-              className="min-w-[132px] max-w-[132px] shrink-0 space-y-2 sm:min-w-[152px] sm:max-w-[152px]"
+              href={`/person/${actor.id}`}
+              aria-label={`View filmography of ${actor.name}`}
+              className="group min-w-[132px] max-w-[132px] shrink-0 space-y-2 rounded-xl sm:min-w-[152px] sm:max-w-[152px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
             >
               <div className="aspect-[3/4] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#1E1E24]">
                 {actor.profileUrl ? (
@@ -55,7 +58,7 @@ export function CastCarousel({ cast }: { cast: CastMember[] }) {
                     src={actor.profileUrl}
                     alt={actor.name}
                     loading="lazy"
-                    className="h-full w-full object-cover object-top"
+                    className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
                   />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-[#A1A1AA]">
@@ -65,7 +68,7 @@ export function CastCarousel({ cast }: { cast: CastMember[] }) {
               </div>
 
               <div className="space-y-0.5 px-0.5">
-                <p className="truncate text-sm font-medium text-[#FAFAFA]">
+                <p className="truncate text-sm font-medium text-[#FAFAFA] group-hover:underline">
                   {actor.name}
                 </p>
                 {actor.character && (
@@ -74,7 +77,7 @@ export function CastCarousel({ cast }: { cast: CastMember[] }) {
                   </p>
                 )}
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       </div>

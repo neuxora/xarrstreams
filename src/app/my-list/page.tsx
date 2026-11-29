@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BackupControls } from "@/components/media/BackupControls";
 import { SortableMyList } from "@/components/media/SortableMyList";
 import { WatchStatsChart } from "@/components/media/WatchStatsChart";
 import {
@@ -31,13 +32,17 @@ export default function MyListPage() {
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 pb-24 pt-24 sm:px-8">
-      <div className="space-y-1">
-        <h1 className="font-display text-3xl font-bold tracking-tight text-[#FAFAFA]">
-          My List
-        </h1>
-        <p className="text-sm text-[#A1A1AA]">
-          Drag and reorder your watch queue, or review your viewing statistics.
-        </p>
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="space-y-1">
+          <h1 className="font-display text-3xl font-bold tracking-tight text-[#FAFAFA]">
+            My List
+          </h1>
+          <p className="text-sm text-[#A1A1AA]">
+            Drag and reorder your watch queue, or review your viewing statistics.
+          </p>
+        </div>
+
+        <BackupControls />
       </div>
 
       <Tabs defaultValue="queue">

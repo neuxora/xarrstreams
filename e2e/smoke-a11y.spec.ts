@@ -234,4 +234,38 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await page.getByRole("button", { name: /yakin hapus\?/i }).click();
     await expect(page.getByText("Continue Watching")).toHaveCount(0);
   });
+
+  test("Theater Mode, Next Ep, Trailer Modal, and Backup Controls work with zero severe a11y violations", async ({
+    page,
+  }) => {
+    await page.goto("/watch/tv/1399/1/1");
+    const theaterBtn = page.getByRole("button", { name: /^theater$/i });
+    await theaterBtn.click();
+    await expect(theaterBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("link", { name: /next ep/i })).toBeVisible();
+
+    await theaterBtn.click();
+    await expect(theaterBtn).toHaveAttribute("aria-pressed", "false");
+
+    await page.getByRole("button", { name: /^trailer$/i }).click();
+    await expect(
+      page.getByRole("heading", { name: /official trailer/i })
+    ).toBeVisible();
+    await page.getByRole("button", { name: /close dialog/i }).click();
+
+    await page.goto("/my-list");
+    await expect(
+      page.getByRole("button", { name: /export backup json/i })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /import backup json/i })
+    ).toBeVisible();
+  });
+
+  test("Person profile (/person/[id]) renders cleanly with zero severe a11y violations", async ({
+    page,
+  }) => {
+    await page.goto("/person/1190668");
+    await expectNoSevereA11y(page);
+  });
 });

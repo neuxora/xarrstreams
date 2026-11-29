@@ -8,9 +8,11 @@ import {
   Compass,
   Film,
   Loader2,
+  Shuffle,
   Star,
   Tv,
 } from "lucide-react";
+import { toast } from "sonner";
 import {
   CommandDialog,
   CommandEmpty,
@@ -111,6 +113,22 @@ export function CommandSearch({
     router.push(href);
   };
 
+  const handleSurpriseMe = async () => {
+    try {
+      const res = await fetch("/api/random");
+      const data = (await res.json()) as {
+        item?: MediaItem | null;
+        watchHref?: string;
+      };
+      if (data.item) {
+        toast.success(`Picked "${data.item.title}" for you`);
+      }
+      navigateTo(data.watchHref || "/watch/movie/438631");
+    } catch {
+      toast.error("Unable to pick a random title right now");
+    }
+  };
+
   const hasQuery = query.trim().length > 0;
   const totalCount =
     results.movies.length + results.tv.length + results.anime.length;
@@ -136,6 +154,10 @@ export function CommandSearch({
 
         {!hasQuery && (
           <CommandGroup heading="Quick Actions">
+            <CommandItem onSelect={() => void handleSurpriseMe()}>
+              <Shuffle className="h-4 w-4 text-[#FACC15]" strokeWidth={1.75} />
+              <span>Surprise Me — Pick Something Great</span>
+            </CommandItem>
             <CommandItem onSelect={() => navigateTo("/movies")}>
               <Clapperboard className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
               <span>Browse Movies</span>

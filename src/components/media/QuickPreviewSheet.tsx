@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Bookmark, Check, Download, Film, Play, Star } from "lucide-react";
+import { Bookmark, Check, Clapperboard, Download, Film, Play, Star } from "lucide-react";
 import { toast } from "sonner";
 import {
   Sheet,
@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { TrailerModal } from "@/components/media/TrailerModal";
 import { getWatchHref } from "@/components/layout/CommandSearch";
 import {
   isInMyList,
@@ -33,6 +34,7 @@ export function QuickPreviewSheet({
   onOpenChange,
 }: QuickPreviewSheetProps) {
   const [inList, setInList] = React.useState(false);
+  const [trailerOpen, setTrailerOpen] = React.useState(false);
 
   React.useEffect(() => {
     if (!item) return;
@@ -149,6 +151,15 @@ export function QuickPreviewSheet({
             <Button
               type="button"
               variant="outline"
+              onClick={() => setTrailerOpen(true)}
+            >
+              <Clapperboard className="h-4 w-4" strokeWidth={1.75} />
+              Trailer
+            </Button>
+
+            <Button
+              type="button"
+              variant="outline"
               size="icon"
               onClick={handleToggleList}
               aria-label={inList ? "Remove from My List" : "Add to My List"}
@@ -162,6 +173,13 @@ export function QuickPreviewSheet({
           </div>
         </div>
       </SheetContent>
+      <TrailerModal
+        open={trailerOpen}
+        onOpenChange={setTrailerOpen}
+        mediaType={item.mediaType}
+        id={item.id}
+        title={item.title}
+      />
     </Sheet>
   );
 }

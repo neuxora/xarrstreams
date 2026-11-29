@@ -2,6 +2,7 @@ import type {
   CastMember,
   MediaItem,
   MovieDetail,
+  PersonDetail,
   TvDetail,
   TvEpisode,
 } from "@/types/media";
@@ -468,4 +469,82 @@ export async function getHeroLogoForItem(
     }
   );
   return getTmdbLogoUrl(pickLogoPath(data?.images));
+}
+
+interface RawVideoItem {
+  key?: string;
+  site?: string;
+  type?: string;
+  official?: boolean;
+}
+
+export async function getTmdbTrailerKey(
+  mediaType: "movie" | "tv",
+  id: number
+): Promise<string | null> {
+  if (!Number.isFinite(id) || id <= 0) return null;
+  const data = await fetchTmdb<{ results?: RawVideoItem[] }>(
+    `/${mediaType}/${id}/videos`
+  );
+  const yt = (data?.results || []).filter(
+    (v) => v.site === "YouTube" && Boolean(v.key)
+  );
+  if (yt.length === 0) return null;
+
+  const officialTrailer = yt.find((v) => v.type === "Trailer" && v.official);
+  const anyTrailer = yt.find((v) => v.type === "Trailer");
+  const teaser = yt.find((v) => v.type === "Teaser");
+  return (officialTrailer || anyTrailer || teaser || yt[0]).key || null;
+}
+
+interface RawPersonResponse {
+  id: number;
+  name?: string;
+  biography?: string;
+  birthday?: string | null;
+  place_of_birth?: string | null;
+  known_for_department?: string | null;
+  profile_path?: string | null;
+  combined_credits?: {
+    cast?: (RawTmdbItem & { popularity?: number })[];
+  };
+}
+
+export async function getPersonDetail(
+  id: number
+): Promise<PersonDetail | null> {
+  if (!Number.isFinite(id) || id <= 0) return null;
+  const data = await fetchTmdb<RawPersonResponse>(`/person/${id}`, {
+    append_to_response: "combined_credits",
+  });
+  if (!data) return null;
+
+  const seen = new Set<string>();
+  const sortedCast = [...(data.combined_credits?.cast || [])]
+    .filter((item) => item.media_type === "movie" || item.media_type === "tv")
+    .sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+
+  const credits: MediaItem[] = [];
+  for (const raw of sortedCast) {
+    const mapped = mapTmdbItem(
+      raw,
+      raw.media_type === "tv" ? "tv" : "movie"
+    );
+    if (!seen.has(mapped.key)) {
+      seen.add(mapped.key);
+      credits.push(mapped);
+    }
+    if (credits.length >= 24) break;
+  }
+
+  return {
+    id: data.id,
+    name: data.name || `Person #${id}`,
+    biography: data.biography || "",
+    birthday: data.birthday ?? null,
+    placeOfBirth: data.place_of_birth ?? null,
+    knownForDepartment: data.known_for_department ?? null,
+    profileUrl: getTmdbPosterUrl(data.profile_path),
+    credits,
+  };
 }

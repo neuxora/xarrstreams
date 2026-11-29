@@ -1,3 +1,4 @@
+import { z } from "zod";
 import type {
   MyListItem,
   UserSettings,
@@ -147,4 +148,123 @@ export function saveUserSettings(settings: UserSettings): void {
   if (!isBrowser()) return;
   window.localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   emitSync();
+}
+
+const backupMyListItemSchema = z.object({
+  key: z.string().min(3).max(80),
+  id: z.number().int().positive(),
+  mediaType: z.enum(["movie", "tv", "anime"]),
+  title: z.string().min(1).max(300),
+  posterPath: z.string().nullable(),
+  rating: z.number().min(0).max(10).default(0),
+  year: z.string().max(10).default(""),
+  genres: z.array(z.string()).optional(),
+  addedAt: z.number().default(() => Date.now()),
+});
+
+const backupProgressItemSchema = z.object({
+  key: z.string().min(3).max(80),
+  id: z.number().int().positive(),
+  malId: z.number().int().positive().optional(),
+  mediaType: z.enum(["movie", "tv", "anime"]),
+  title: z.string().min(1).max(300),
+  backdropPath: z.string().nullable(),
+  season: z.number().int().positive().optional(),
+  episode: z.number().int().positive().optional(),
+  currentTime: z.number().min(0),
+  duration: z.number().min(0),
+  updatedAt: z.number().default(() => Date.now()),
+});
+
+const backupSchema = z.object({
+  version: z.number().int().positive().default(1),
+  exportedAt: z.number().optional(),
+  myList: z.array(backupMyListItemSchema).max(1000).default([]),
+  continueWatching: z.array(backupProgressItemSchema).max(500).default([]),
+  watchedEpisodes: z
+    .record(z.string(), z.array(z.number().int().positive()))
+    .default({}),
+  tasteGenres: z.array(z.string()).max(3).default([]),
+});
+
+export function exportBackupPayload() {
+  return {
+    version: 1,
+    exportedAt: Date.now(),
+    myList: getMyList(),
+    continueWatching: getContinueWatching(),
+    watchedEpisodes: getWatchedEpisodes(),
+    tasteGenres: getTasteGenres(),
+  };
+}
+
+export function importBackupPayload(rawJson: string): {
+  addedMyList: number;
+  addedHistory: number;
+} {
+  if (!isBrowser()) {
+    throw new Error("Backup import is only supported in the browser.");
+  }
+  const parsedJson = JSON.parse(rawJson) as unknown;
+  const parsed = backupSchema.safeParse(parsedJson);
+  if (!parsed.success) {
+    throw new Error("Invalid XarrStreams backup file format.");
+  }
+
+  const data = parsed.data;
+
+  // Merge My List without deleting existing entries
+  const existingList = getMyList();
+  const existingKeys = new Set(existingList.map((i) => i.key));
+  const newMyListItems = data.myList.filter((i) => !existingKeys.has(i.key));
+  const mergedList = [...existingList, ...newMyListItems];
+  window.localStorage.setItem(MY_LIST_KEY, JSON.stringify(mergedList));
+
+  // Merge Continue Watching keeping the most recent timestamp per key
+  const progressMap = new Map<string, WatchProgressItem>();
+  for (const item of getContinueWatching()) {
+    progressMap.set(item.key, item);
+  }
+  let addedHistory = 0;
+  for (const incoming of data.continueWatching) {
+    const prev = progressMap.get(incoming.key);
+    if (!prev) {
+      progressMap.set(incoming.key, incoming);
+      addedHistory += 1;
+    } else if (incoming.updatedAt > prev.updatedAt) {
+      progressMap.set(incoming.key, incoming);
+    }
+  }
+  const mergedProgress = Array.from(progressMap.values())
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, 30);
+  window.localStorage.setItem(
+    CONTINUE_WATCHING_KEY,
+    JSON.stringify(mergedProgress)
+  );
+
+  // Merge Watched Episodes
+  const existingWatched = getWatchedEpisodes();
+  for (const [k, eps] of Object.entries(data.watchedEpisodes)) {
+    const mergedSet = new Set([...(existingWatched[k] || []), ...eps]);
+    existingWatched[k] = Array.from(mergedSet).sort((a, b) => a - b);
+  }
+  window.localStorage.setItem(
+    WATCHED_EPISODES_KEY,
+    JSON.stringify(existingWatched)
+  );
+
+  // Fill Taste Genres only if empty
+  if (getTasteGenres().length === 0 && data.tasteGenres.length > 0) {
+    window.localStorage.setItem(
+      TASTE_GENRES_KEY,
+      JSON.stringify(data.tasteGenres.slice(0, 3))
+    );
+  }
+
+  emitSync();
+  return {
+    addedMyList: newMyListItems.length,
+    addedHistory,
+  };
 }

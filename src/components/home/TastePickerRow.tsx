@@ -1,7 +1,10 @@
 "use client";
 
 import * as React from "react";
-import { Sparkles } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Loader2, Shuffle, Sparkles } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import {
   getTasteGenres,
@@ -23,10 +26,12 @@ const TASTE_OPTIONS = [
 ];
 
 export function TastePickerRow() {
+  const router = useRouter();
   const [mounted, setMounted] = React.useState(false);
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const [items, setItems] = React.useState<MediaItem[]>([]);
   const [loading, setLoading] = React.useState(false);
+  const [pickingRandom, setPickingRandom] = React.useState(false);
 
   React.useEffect(() => {
     setMounted(true);
@@ -81,6 +86,29 @@ export function TastePickerRow() {
     selectedIds.includes(o.id)
   ).map((o) => o.label);
 
+  const handleSurpriseMe = async () => {
+    setPickingRandom(true);
+    try {
+      const qs =
+        selectedIds.length > 0
+          ? `?genres=${encodeURIComponent(selectedIds.join(","))}`
+          : "";
+      const res = await fetch(`/api/random${qs}`);
+      const data = (await res.json()) as {
+        item?: MediaItem | null;
+        watchHref?: string;
+      };
+      if (data.item) {
+        toast.success(`Picked "${data.item.title}" for you`);
+      }
+      router.push(data.watchHref || "/watch/movie/438631");
+    } catch {
+      toast.error("Unable to pick a random title right now");
+    } finally {
+      setPickingRandom(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <section className="mx-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:mx-8 sm:p-6">
@@ -91,11 +119,11 @@ export function TastePickerRow() {
               <span>Pilih hingga 3 genre favoritmu</span>
             </div>
             <p className="text-xs text-[#A1A1AA]">
-              Personalize a transparent shelf tailored to your taste.
+              Personalize a transparent shelf tailored to your taste, or let Surprise Me pick.
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {TASTE_OPTIONS.map((opt) => {
               const active = selectedIds.includes(opt.id);
               return (
@@ -115,6 +143,22 @@ export function TastePickerRow() {
                 </button>
               );
             })}
+
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              disabled={pickingRandom}
+              onClick={handleSurpriseMe}
+              className="rounded-full"
+            >
+              {pickingRandom ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Shuffle className="h-3.5 w-3.5" strokeWidth={1.75} />
+              )}
+              Surprise Me
+            </Button>
           </div>
         </div>
       </section>

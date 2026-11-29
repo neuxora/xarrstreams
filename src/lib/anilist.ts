@@ -465,3 +465,26 @@ export async function getAnimeDetail(id: number): Promise<AnimeDetail | null> {
     recommendations,
   };
 }
+
+const ANIME_TRAILER_QUERY = `
+query GetAnimeTrailer($id: Int!) {
+  Media(id: $id, type: ANIME) {
+    trailer {
+      id
+      site
+    }
+  }
+}
+`;
+
+export async function getAnimeTrailerKey(id: number): Promise<string | null> {
+  if (!Number.isFinite(id) || id <= 0) return null;
+  const data = await fetchAniList<{
+    Media?: { trailer?: { id?: string | null; site?: string | null } | null };
+  }>(ANIME_TRAILER_QUERY, { id }, 3600);
+  const trailer = data?.Media?.trailer;
+  if (trailer?.site === "youtube" && trailer.id) {
+    return trailer.id;
+  }
+  return null;
+}

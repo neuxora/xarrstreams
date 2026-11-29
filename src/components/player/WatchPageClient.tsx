@@ -5,7 +5,12 @@ import Link from "next/link";
 import {
   Bookmark,
   Check,
+  ChevronLeft,
+  ChevronRight,
+  Clapperboard,
   Download,
+  Maximize2,
+  Minimize2,
   Server,
   Share2,
   ShieldCheck,
@@ -19,6 +24,7 @@ import { VidRiftPlayer } from "@/components/player/VidRiftPlayer";
 import { DownloadModal } from "@/components/player/DownloadModal";
 import { EpisodeSelector } from "@/components/player/EpisodeSelector";
 import { CastCarousel } from "@/components/player/CastCarousel";
+import { TrailerModal } from "@/components/media/TrailerModal";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { getAvailableServers, type PlayerServerId } from "@/lib/servers";
 import {
@@ -86,6 +92,8 @@ export function WatchPageClient({
   initialDownloadOpen = false,
 }: WatchPageClientProps) {
   const [downloadOpen, setDownloadOpen] = React.useState(initialDownloadOpen);
+  const [trailerOpen, setTrailerOpen] = React.useState(false);
+  const [theaterMode, setTheaterMode] = React.useState(false);
   const [dub, setDub] = React.useState(false);
   const [downloadInPlayer, setDownloadInPlayer] = React.useState(false);
   const [inList, setInList] = React.useState(false);
@@ -116,6 +124,41 @@ export function WatchPageClient({
     return () => window.removeEventListener(STORAGE_SYNC_EVENT, sync);
   }, [mediaKey]);
 
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (tag === "input" || tag === "textarea" || tag === "select") return;
+      if (e.key === "Escape" && theaterMode) {
+        setTheaterMode(false);
+      } else if (e.key.toLowerCase() === "t" && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        setTheaterMode((prev) => !prev);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [theaterMode]);
+
+  const prevEpHref =
+    mediaType === "tv" && activeEpisode > 1
+      ? `/watch/tv/${id}/${activeSeason}/${activeEpisode - 1}`
+      : mediaType === "anime" && !isAnimeMovie && activeEpisode > 1
+      ? `/watch/anime/${id}/${activeEpisode - 1}`
+      : null;
+
+  const hasNextEp =
+    mediaType === "tv"
+      ? tvEpisodes.length === 0 || activeEpisode < tvEpisodes.length
+      : mediaType === "anime" && !isAnimeMovie
+      ? activeEpisode < totalAnimeEpisodes
+      : false;
+
+  const nextEpHref = hasNextEp
+    ? mediaType === "tv"
+      ? `/watch/tv/${id}/${activeSeason}/${activeEpisode + 1}`
+      : `/watch/anime/${id}/${activeEpisode + 1}`
+    : null;
+
   const handleToggleMyList = () => {
     const res = toggleMyListItem({
       key: mediaKey,
@@ -144,103 +187,154 @@ export function WatchPageClient({
 
   return (
     <div className="mx-auto max-w-7xl space-y-10 px-4 pb-24 pt-20 sm:px-8">
-      <VidRiftPlayer
-        mediaType={mediaType}
-        id={id}
-        malId={malId}
-        title={title}
-        backdropUrl={backdropUrl}
-        season={activeSeason}
-        episode={activeEpisode}
-        isAnimeMovie={isAnimeMovie}
-        dub={dub}
-        downloadInPlayer={downloadInPlayer}
-        serverId={activeServer}
-        popupShield={popupShield}
-        onEpisodeChange={(sn, ep) => {
-          if (sn) setActiveSeason(sn);
-          setActiveEpisode(ep);
-        }}
-      />
+      {theaterMode && (
+        <div
+          aria-hidden="true"
+          onClick={() => setTheaterMode(false)}
+          className="fixed inset-0 z-30 bg-black/92 backdrop-blur-sm transition-opacity"
+        />
+      )}
 
-      {/* Server Switcher & Popup Shield Bar */}
-      <section
-        aria-label="Player server and popup shield controls"
-        className="mx-auto max-w-6xl space-y-2.5 rounded-2xl border border-white/[0.08] bg-[#121215] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]"
-      >
-        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 pr-1 text-xs font-medium text-[#A1A1AA]">
-              <Server className="h-3.5 w-3.5" strokeWidth={1.75} />
-              Server:
-            </span>
-            {availableServers.map((server) => {
-              const active = server.id === activeServer;
-              return (
-                <button
-                  key={server.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => {
-                    setActiveServer(server.id);
-                    toast.success(`Switched player to ${server.label}`);
-                  }}
-                  className={cn(
-                    "min-h-[40px] rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
-                    active
-                      ? "bg-[#F7F4EF] text-[#09090B]"
-                      : "border border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
-                  )}
-                >
-                  {server.label}
-                </button>
-              );
-            })}
-          </div>
+      <div className={cn("space-y-4", theaterMode && "relative z-40")}>
+        <VidRiftPlayer
+          mediaType={mediaType}
+          id={id}
+          malId={malId}
+          title={title}
+          backdropUrl={backdropUrl}
+          season={activeSeason}
+          episode={activeEpisode}
+          isAnimeMovie={isAnimeMovie}
+          dub={dub}
+          downloadInPlayer={downloadInPlayer}
+          serverId={activeServer}
+          popupShield={popupShield}
+          theaterMode={theaterMode}
+          onEpisodeChange={(sn, ep) => {
+            if (sn) setActiveSeason(sn);
+            setActiveEpisode(ep);
+          }}
+        />
 
-          <div className="flex items-center gap-2">
-            {currentServerConfig.supportsSandbox ? (
+        {/* Server Switcher, Popup Shield, Theater & Quick Episode Bar */}
+        <section
+          aria-label="Player server and popup shield controls"
+          className={cn(
+            "mx-auto space-y-2.5 rounded-2xl border border-white/[0.08] bg-[#121215] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-300",
+            theaterMode ? "max-w-7xl" : "max-w-6xl"
+          )}
+        >
+          <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 pr-1 text-xs font-medium text-[#A1A1AA]">
+                <Server className="h-3.5 w-3.5" strokeWidth={1.75} />
+                Server:
+              </span>
+              {availableServers.map((server) => {
+                const active = server.id === activeServer;
+                return (
+                  <button
+                    key={server.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => {
+                      setActiveServer(server.id);
+                      toast.success(`Switched player to ${server.label}`);
+                    }}
+                    className={cn(
+                      "min-h-[40px] rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                      active
+                        ? "bg-[#F7F4EF] text-[#09090B]"
+                        : "border border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                    )}
+                  >
+                    {server.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {prevEpHref && (
+                <Button asChild size="sm" variant="secondary" className="h-10">
+                  <Link href={prevEpHref}>
+                    <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
+                    Prev Ep
+                  </Link>
+                </Button>
+              )}
+
+              {nextEpHref && (
+                <Button asChild size="sm" variant="secondary" className="h-10">
+                  <Link href={nextEpHref}>
+                    Next Ep
+                    <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
+                  </Link>
+                </Button>
+              )}
+
               <button
                 type="button"
-                aria-pressed={popupShield}
-                onClick={() => {
-                  const next = !popupShield;
-                  setPopupShield(next);
-                  toast.success(
-                    next
-                      ? "Popup Shield enabled — blocking popup tabs & redirects"
-                      : "Popup Shield disabled for compatibility"
-                  );
-                }}
+                aria-pressed={theaterMode}
+                onClick={() => setTheaterMode((prev) => !prev)}
                 className={cn(
-                  "inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
-                  popupShield
-                    ? "border-[#10B981]/35 bg-[#10B981]/15 text-[#34D399]"
+                  "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                  theaterMode
+                    ? "border-[#F7F4EF] bg-[#F7F4EF] text-[#09090B]"
                     : "border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
                 )}
               >
-                {popupShield ? (
-                  <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                {theaterMode ? (
+                  <Minimize2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                 ) : (
-                  <ShieldOff className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                  <Maximize2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                 )}
-                <span>Popup Shield: {popupShield ? "ON" : "OFF"}</span>
+                <span>Theater</span>
               </button>
-            ) : (
-              <div className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/[0.06] bg-[#09090B]/60 px-3.5 py-1.5 text-xs text-[#A1A1AA]">
-                <ShieldOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                <span>Popup Shield: pilih server alternatif untuk blokir iklan popup</span>
-              </div>
-            )}
-          </div>
-        </div>
 
-        {currentServerConfig.supportsSandbox && popupShield && (
-          <p className="text-xs text-[#A1A1AA]">
-            Jika video tidak muncul atau menolak diputar, coba matikan Popup Shield atau pindah server.
-          </p>
-        )}
-      </section>
+              {currentServerConfig.supportsSandbox ? (
+                <button
+                  type="button"
+                  aria-pressed={popupShield}
+                  onClick={() => {
+                    const next = !popupShield;
+                    setPopupShield(next);
+                    toast.success(
+                      next
+                        ? "Popup Shield enabled — blocking popup tabs & redirects"
+                        : "Popup Shield disabled for compatibility"
+                    );
+                  }}
+                  className={cn(
+                    "inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                    popupShield
+                      ? "border-[#10B981]/35 bg-[#10B981]/15 text-[#34D399]"
+                      : "border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                  )}
+                >
+                  {popupShield ? (
+                    <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                  ) : (
+                    <ShieldOff className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                  )}
+                  <span>Popup Shield: {popupShield ? "ON" : "OFF"}</span>
+                </button>
+              ) : (
+                <div className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/[0.06] bg-[#09090B]/60 px-3.5 py-1.5 text-xs text-[#A1A1AA]">
+                  <ShieldOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                  <span>Popup Shield: pilih server alternatif</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {currentServerConfig.supportsSandbox && popupShield && (
+            <p className="text-xs text-[#A1A1AA]">
+              Jika video tidak muncul atau menolak diputar, coba matikan Popup Shield atau pindah server.
+            </p>
+          )}
+        </section>
+      </div>
 
       {/* Action Bar */}
       <section className="mx-auto flex max-w-6xl flex-col justify-between gap-5 rounded-2xl border border-white/[0.08] bg-[#121215] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] md:flex-row md:items-center">
@@ -318,6 +412,15 @@ export function WatchPageClient({
           >
             <Download className="h-4 w-4" strokeWidth={1.75} />
             Download
+          </Button>
+
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setTrailerOpen(true)}
+          >
+            <Clapperboard className="h-4 w-4" strokeWidth={1.75} />
+            Trailer
           </Button>
 
           <Button
@@ -453,6 +556,13 @@ export function WatchPageClient({
               }
             : undefined
         }
+      />
+      <TrailerModal
+        open={trailerOpen}
+        onOpenChange={setTrailerOpen}
+        mediaType={mediaType}
+        id={id}
+        title={title}
       />
     </div>
   );

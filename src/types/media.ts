@@ -222,3 +222,14 @@ export type VidRiftMessage =
   | VidRiftPausedEvent
   | VidRiftWontPlayEvent
   | VidRiftFullscreenEvent;
+
+export interface PersonDetail {
+  id: number;
+  name: string;
+  biography: string;
+  birthday: string | null;
+  placeOfBirth: string | null;
+  knownForDepartment: string | null;
+  profileUrl: string | null;
+  credits: MediaItem[];
+}

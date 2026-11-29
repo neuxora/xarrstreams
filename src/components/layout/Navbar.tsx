@@ -34,6 +34,7 @@ import {
   getUserSettings,
   saveUserSettings,
 } from "@/lib/storage";
+import { BackupControls } from "@/components/media/BackupControls";
 import type { UserSettings } from "@/types/media";
 
 export const OPEN_COMMAND_EVENT = "xarrstreams:open-command";
@@ -223,6 +224,16 @@ export function Navbar() {
                   <SelectItem value="ja">Japanese (ja)</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="space-y-2.5 rounded-xl border border-white/[0.08] bg-[#1E1E24]/50 p-4">
+              <p className="text-sm font-medium text-[#FAFAFA]">
+                Backup &amp; Restore Data
+              </p>
+              <p className="text-xs text-[#A1A1AA]">
+                Export or merge your My List and Continue Watching history across devices.
+              </p>
+              <BackupControls />
             </div>
 
             <div className="rounded-xl border border-white/[0.08] bg-[#09090B]/80 p-4 text-xs leading-relaxed text-[#A1A1AA]">

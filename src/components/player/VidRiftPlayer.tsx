@@ -32,6 +32,7 @@ interface VidRiftPlayerProps {
   downloadInPlayer?: boolean;
   serverId?: PlayerServerId;
   popupShield?: boolean;
+  theaterMode?: boolean;
   onEpisodeChange?: (season: number | undefined, episode: number) => void;
 }
 
@@ -48,6 +49,7 @@ export function VidRiftPlayer({
   downloadInPlayer = false,
   serverId = "vidrift",
   popupShield = true,
+  theaterMode = false,
   onEpisodeChange,
 }: VidRiftPlayerProps) {
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -480,7 +482,11 @@ export function VidRiftPlayer({
   };
 
   return (
-    <div className="relative mx-auto w-full max-w-6xl">
+    <div
+      className={`relative mx-auto w-full transition-all duration-300 ${
+        theaterMode ? "max-w-7xl" : "max-w-6xl"
+      }`}
+    >
       {/* Dynamic Ambient Cinema Glow (toggled via Settings) */}
       {ambientGlow && backdropUrl && (
         <div
