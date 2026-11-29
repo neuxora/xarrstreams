@@ -39,6 +39,20 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
   }) => {
     await page.goto("/anime");
     await expect(page).toHaveTitle(/XarrStreams/i);
+
+    const airingHeading = page.getByRole("heading", { name: /airing today/i });
+    if (await airingHeading.isVisible()) {
+      await expect(
+        page.getByRole("button", { name: /hari ini/i })
+      ).toBeVisible();
+      const tomorrowBtn = page.getByRole("button", { name: /besok/i });
+      await expect(tomorrowBtn).toBeVisible();
+      await expect(
+        page.getByRole("button", { name: /scroll airing today right/i })
+      ).toBeVisible();
+      await tomorrowBtn.click();
+    }
+
     await expectNoSevereA11y(page);
   });
 

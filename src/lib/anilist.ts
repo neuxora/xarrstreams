@@ -206,7 +206,7 @@ export async function getAnimeMovies(perPage = 18): Promise<MediaItem[]> {
 
 const AIRING_QUERY = `
 query GetAiringSchedule($start: Int!, $end: Int!, $page: Int = 1) {
-  Page(page: $page, perPage: 25) {
+  Page(page: $page, perPage: 40) {
     airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
       episode
       airingAt
@@ -251,7 +251,7 @@ export async function getAiringSchedule(): Promise<AiringScheduleItem[]> {
         timeUntilAiring: item.timeUntilAiring,
         title: m.title?.english || m.title?.romaji || "Untitled",
         posterUrl:
-          m.bannerImage || m.coverImage?.extraLarge || m.coverImage?.large || null,
+          m.coverImage?.extraLarge || m.coverImage?.large || m.bannerImage || null,
         rating: m.averageScore ? Number((m.averageScore / 10).toFixed(1)) : 0,
       };
     });
