@@ -182,7 +182,7 @@ export function ShareCardDialog({
         ctx.fillText("XARRSTREAMS", 90, 1810);
         ctx.fillStyle = "#A1A1AA";
         ctx.font = "500 26px sans-serif";
-        ctx.fillText("xarrstreams.vercel.app", width - 380, 1810);
+        ctx.fillText("xarrstreams.neuxie.my.id", width - 420, 1810);
       } else {
         const posterW = 360;
         const posterH = 540;
@@ -244,7 +244,7 @@ export function ShareCardDialog({
         ctx.fillText("XARRSTREAMS", textX, 610);
         ctx.fillStyle = "#A1A1AA";
         ctx.font = "500 22px sans-serif";
-        ctx.fillText("xarrstreams.vercel.app", width - 330, 610);
+        ctx.fillText("xarrstreams.neuxie.my.id", width - 360, 610);
       }
 
       setRendering(false);

@@ -3,7 +3,7 @@ import { NETWORK_HUBS } from "@/lib/hubs";
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://xarrstreams.vercel.app";
+    process.env.NEXT_PUBLIC_SITE_URL || "https://xarrstreams.neuxie.my.id";
 
   const staticRoutes = [
     "/",

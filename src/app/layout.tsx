@@ -20,7 +20,7 @@ const spaceGrotesk = Space_Grotesk({
 
 export const metadata: Metadata = {
   metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://xarrstreams.vercel.app"
+    process.env.NEXT_PUBLIC_SITE_URL || "https://xarrstreams.neuxie.my.id"
   ),
   title: {
     default: "XarrStreams — Watch & Download Movies, TV Shows & Anime",

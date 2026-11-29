@@ -43,6 +43,8 @@ export async function GET(request: Request) {
     {
       headers: {
         "Cache-Control": "public, s-maxage=86400, stale-while-revalidate=604800",
+        "Cloudflare-CDN-Cache-Control":
+          "public, max-age=86400, stale-while-revalidate=604800",
       },
     }
   );
