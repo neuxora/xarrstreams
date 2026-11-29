@@ -11,7 +11,7 @@ import {
   getTrendingAnime,
 } from "@/lib/anilist";
 
-export const revalidate = 1800;
+export const revalidate = 21600;
 
 export const metadata: Metadata = {
   title: "Anime Hub — Seasonal, Airing & Top Anime",

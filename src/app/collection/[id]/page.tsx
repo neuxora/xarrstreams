@@ -4,7 +4,7 @@ import { Layers } from "lucide-react";
 import { CollectionProgressGrid } from "@/components/media/CollectionProgressGrid";
 import { getCollectionDetail } from "@/lib/tmdb";
 
-export const revalidate = 3600;
+export const revalidate = 43200;
 
 interface Props {
   params: Promise<{ id: string }>;

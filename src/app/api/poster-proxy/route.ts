@@ -46,7 +46,6 @@ export async function GET(request: Request) {
   try {
     const upstream = await fetch(targetUrl.toString(), {
       signal: AbortSignal.timeout(8000),
-      next: { revalidate: 86400 },
     });
     if (!upstream.ok) {
       return NextResponse.json(

@@ -40,6 +40,7 @@ export function ComingSoonStrip({ items }: ComingSoonStripProps) {
           <Link
             key={item.key}
             href={buildWatchHref({ mediaType: item.mediaType, id: item.id })}
+            prefetch={false}
             className="group overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121215] transition-colors hover:border-white/[0.2] hover:bg-[#17171B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
           >
             <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#1E1E24]">

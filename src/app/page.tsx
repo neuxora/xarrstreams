@@ -14,7 +14,7 @@ import {
   getUpcomingMovies,
 } from "@/lib/tmdb";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 
 export default async function HomePage() {
   const [

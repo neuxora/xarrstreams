@@ -1,3 +1,4 @@
+import { getCached, setCached } from "@/lib/memory-cache";
 import type {
   AiringScheduleItem,
   AnimeDetail,
@@ -22,8 +23,12 @@ export function getCurrentAnimeSeason(): { season: AnimeSeason; year: number } {
 async function fetchAniList<T>(
   query: string,
   variables: Record<string, unknown> = {},
-  revalidate = 3600
+  ttlSeconds = 1800
 ): Promise<T | null> {
+  const cacheKey = `anilist:${query.slice(0, 64)}:${JSON.stringify(variables)}`;
+  const cached = getCached<T>(cacheKey);
+  if (cached !== null) return cached;
+
   try {
     const res = await fetch(ANILIST_ENDPOINT, {
       method: "POST",
@@ -33,10 +38,12 @@ async function fetchAniList<T>(
       },
       body: JSON.stringify({ query, variables }),
       signal: AbortSignal.timeout(8000),
-      next: { revalidate },
     });
     if (!res.ok) return null;
     const json = (await res.json()) as { data?: T };
+    if (json.data) {
+      setCached(cacheKey, json.data, ttlSeconds);
+    }
     return json.data ?? null;
   } catch {
     return null;
@@ -233,7 +240,8 @@ interface RawAiringScheduleNode {
 }
 
 export async function getAiringSchedule(): Promise<AiringScheduleItem[]> {
-  const nowSec = Math.floor(Date.now() / 1000);
+  // Round to 30-minute windows so queries are cacheable across requests
+  const nowSec = Math.floor(Date.now() / 1000 / 1800) * 1800;
   const endSec = nowSec + 86400 * 2;
   const data = await fetchAniList<{
     Page?: { airingSchedules?: RawAiringScheduleNode[] };

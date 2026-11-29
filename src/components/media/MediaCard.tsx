@@ -120,6 +120,7 @@ export function MediaCard({
         <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#121215]">
           <Link
             href={href}
+            prefetch={false}
             aria-label={`Watch ${item.title}`}
             className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
           >
@@ -190,6 +191,7 @@ export function MediaCard({
         <div className="mt-2.5 min-h-[44px] space-y-1">
           <Link
             href={href}
+            prefetch={false}
             className="line-clamp-1 block text-sm font-medium text-[#FAFAFA] hover:text-white"
           >
             {item.title}

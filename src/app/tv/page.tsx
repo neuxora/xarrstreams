@@ -5,8 +5,6 @@ import { CatalogGrid } from "@/components/media/CatalogGrid";
 import { FilterBar } from "@/components/media/FilterBar";
 import { getDiscoverMedia, getTmdbGenres } from "@/lib/tmdb";
 
-export const revalidate = 3600;
-
 export const metadata: Metadata = {
   title: "TV Shows Catalog",
   description: "Explore trending series, dramas, sci-fi, and new seasons on XarrStreams.",

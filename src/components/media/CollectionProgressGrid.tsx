@@ -68,6 +68,7 @@ export function CollectionProgressGrid({ parts }: CollectionProgressGridProps) {
             <Link
               key={part.key}
               href={`/watch/movie/${part.id}`}
+              prefetch={false}
               className={cn(
                 "group flex gap-4 rounded-2xl border p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
                 isWatched

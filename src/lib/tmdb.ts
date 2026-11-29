@@ -1,3 +1,4 @@
+import { getCached, setCached } from "@/lib/memory-cache";
 import type {
   CastMember,
   CollectionDetail,
@@ -86,10 +87,18 @@ function getApiKey(): string | null {
 async function fetchTmdb<T>(
   endpoint: string,
   params: Record<string, string | number> = {},
-  revalidate = 3600
+  ttlSeconds = 1800
 ): Promise<T | null> {
   const apiKey = getApiKey();
   if (!apiKey) return null;
+
+  const sortedParams = Object.entries(params)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `${k}=${v}`)
+    .join("&");
+  const cacheKey = `tmdb:${endpoint}?${sortedParams}`;
+  const cached = getCached<T>(cacheKey);
+  if (cached !== null) return cached;
 
   const url = new URL(`${TMDB_BASE}${endpoint}`);
   url.searchParams.set("api_key", apiKey);
@@ -101,10 +110,11 @@ async function fetchTmdb<T>(
   try {
     const res = await fetch(url.toString(), {
       signal: AbortSignal.timeout(8000),
-      next: { revalidate },
     });
     if (!res.ok) return null;
-    return (await res.json()) as T;
+    const json = (await res.json()) as T;
+    setCached(cacheKey, json, ttlSeconds);
+    return json;
   } catch {
     return null;
   }

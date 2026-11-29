@@ -201,6 +201,7 @@ export function AiringTodayCarousel({ items }: AiringTodayCarouselProps) {
                   <Link
                     key={`${item.id}-${item.episode}`}
                     href={`/watch/anime/${item.id}/${Math.max(1, item.episode - 1)}`}
+                    prefetch={false}
                     draggable={false}
                     className="group min-w-[300px] max-w-[300px] shrink-0 select-none rounded-2xl border border-white/[0.08] bg-[#121215] p-3.5 transition-colors hover:border-white/[0.18] hover:bg-[#17171B] sm:min-w-[340px] sm:max-w-[340px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
                   >

@@ -6,8 +6,6 @@ import { FilterBar } from "@/components/media/FilterBar";
 import { NetworkHubsStrip } from "@/components/home/NetworkHubsStrip";
 import { getDiscoverMedia, getTmdbGenres } from "@/lib/tmdb";
 
-export const revalidate = 3600;
-
 export const metadata: Metadata = {
   title: "Discover",
   description: "Multi-parameter discovery across movies and TV shows on XarrStreams.",
