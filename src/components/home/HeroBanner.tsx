@@ -32,11 +32,21 @@ export function HeroBanner({
 }: HeroBannerProps) {
   const spotlights = items.slice(0, 5);
   const [activeIndex, setActiveIndex] = React.useState(0);
+  const [isPaused, setIsPaused] = React.useState(false);
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [trailerOpen, setTrailerOpen] = React.useState(false);
   const [inList, setInList] = React.useState(false);
 
   const activeItem = spotlights[activeIndex] || spotlights[0];
+  const pauseRotation = isPaused || previewOpen || trailerOpen;
+
+  React.useEffect(() => {
+    if (spotlights.length <= 1 || pauseRotation) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % spotlights.length);
+    }, 7000);
+    return () => window.clearInterval(timer);
+  }, [spotlights.length, pauseRotation]);
 
   React.useEffect(() => {
     if (!activeItem) return;
@@ -102,15 +112,20 @@ export function HeroBanner({
   return (
     <section
       aria-label="Featured spotlight"
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
       className="relative h-[68vh] min-h-[500px] max-h-[680px] w-full overflow-hidden bg-[#09090B]"
     >
-      <AnimatePresence mode="wait">
+      <AnimatePresence initial={false}>
         <motion.div
           key={activeItem.key}
-          initial={{ opacity: 0.25 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0.25 }}
-          transition={{ duration: 0.45 }}
+          initial={{ opacity: 0, scale: 1.05 }}
+          animate={{ opacity: 1, scale: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{
+            opacity: { duration: 0.8, ease: "easeOut" },
+            scale: { duration: 7, ease: "linear" },
+          }}
           className="absolute inset-0"
         >
           {activeItem.backdropUrl || activeItem.posterUrl ? (
@@ -233,12 +248,12 @@ export function HeroBanner({
             </div>
           </div>
 
-          {/* 3-5 Mini Thumbnail Spotlight Switcher */}
+          {/* Netflix-style minimal thin progress line indicators (no thumbnails) */}
           {spotlights.length > 1 && (
             <div
               role="tablist"
-              aria-label="Spotlight titles"
-              className="flex items-center gap-2 self-start md:self-end"
+              aria-label="Spotlight slides"
+              className="flex items-center gap-1.5 self-start md:self-end"
             >
               {spotlights.map((item, idx) => {
                 const selected = idx === activeIndex;
@@ -250,24 +265,29 @@ export function HeroBanner({
                     aria-selected={selected}
                     aria-label={`Spotlight ${item.title}`}
                     onClick={() => setActiveIndex(idx)}
-                    className={cn(
-                      "relative h-12 w-20 overflow-hidden rounded-lg border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
-                      selected
-                        ? "border-[#F7F4EF] scale-105 opacity-100"
-                        : "border-white/15 opacity-55 hover:opacity-90"
-                    )}
+                    className="group flex min-h-[44px] items-center px-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] rounded-md"
                   >
-                    {item.backdropUrl || item.posterUrl ? (
-                      <img
-                        src={item.backdropUrl || item.posterUrl || ""}
-                        alt={item.title}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="flex h-full w-full items-center justify-center bg-[#1E1E24] text-[10px]">
-                        {idx + 1}
-                      </span>
-                    )}
+                    <span
+                      className={cn(
+                        "relative block h-1 overflow-hidden rounded-full transition-all duration-300",
+                        selected
+                          ? "w-10 bg-white/25"
+                          : "w-4 bg-white/25 group-hover:bg-white/50"
+                      )}
+                    >
+                      {selected && (
+                        <motion.span
+                          key={`${activeItem.key}-${pauseRotation ? "paused" : "run"}`}
+                          initial={{ width: pauseRotation ? "100%" : "0%" }}
+                          animate={{ width: "100%" }}
+                          transition={{
+                            duration: pauseRotation ? 0 : 7,
+                            ease: "linear",
+                          }}
+                          className="absolute inset-y-0 left-0 rounded-full bg-[#F7F4EF]"
+                        />
+                      )}
+                    </span>
                   </button>
                 );
               })}
