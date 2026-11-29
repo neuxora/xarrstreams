@@ -224,6 +224,18 @@ export function Navbar() {
                 </SelectContent>
               </Select>
             </div>
+
+            <div className="rounded-xl border border-white/[0.08] bg-[#09090B]/80 p-4 text-xs leading-relaxed text-[#A1A1AA]">
+              <p className="font-medium text-[#FAFAFA]">
+                Tips Bebas Iklan di Semua Server
+              </p>
+              <p className="mt-1">
+                Untuk menghilangkan iklan pihak ketiga termasuk di server VidRift,
+                gunakan server alternatif dengan Popup Shield ON, aktifkan Private DNS{" "}
+                <span className="font-mono text-[#FAFAFA]">dns.adguard-dns.com</span>,
+                atau tonton melalui browser dengan ad-blocker bawaan seperti Brave.
+              </p>
+            </div>
           </div>
         </DialogContent>
       </Dialog>

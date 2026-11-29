@@ -65,6 +65,25 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     );
     await expect(streamripIframe).toBeVisible();
     await expectNoSevereA11y(page);
+
+    await page.getByRole("button", { name: /close dialog/i }).click();
+    await expect(streamripIframe).toHaveCount(0);
+
+    // Server Switcher + Popup Shield verification
+    const vidlinkBtn = page.getByRole("button", { name: /^vidlink$/i });
+    await vidlinkBtn.click();
+    const vidlinkIframe = page.locator('iframe[src*="vidlink.pro/movie/438631"]');
+    await expect(vidlinkIframe).toBeVisible();
+    await expect(vidlinkIframe).toHaveAttribute(
+      "sandbox",
+      /allow-scripts allow-same-origin/
+    );
+
+    const shieldBtn = page.getByRole("button", { name: /popup shield: on/i });
+    await shieldBtn.click();
+    await expect(
+      page.locator('iframe[src*="vidlink.pro/movie/438631"]')
+    ).not.toHaveAttribute("sandbox", /.*/);
   });
 
   test("Watch TV (/watch/tv/1399/1/1) loads VidRift iframe WITHOUT sandbox", async ({

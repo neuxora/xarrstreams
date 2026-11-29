@@ -58,5 +58,5 @@ Kerjakan 2–3 task per sesi prompt agar kode tetap bersih, terukur, dan tervali
     4. Tambah & reorder item di `/my-list`.
     5. Zero violation *critical*/*serious* dari `axe-core`.
 
-- [ ] **Task 4.3: Production Build & Deploy**
+- [x] **Task 4.3: Production Build & Deploy**
   - Jalankan `npm run lint`, `npx tsc --noEmit`, `npm run build`, dan `npx playwright test`. Siap deploy ke Vercel / Cloudflare Pages.

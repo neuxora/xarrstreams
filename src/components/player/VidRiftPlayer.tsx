@@ -4,7 +4,8 @@ import * as React from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { buildVidRiftUrl, VIDRIFT_ORIGIN } from "@/lib/vidrift";
+import { VIDRIFT_ORIGIN } from "@/lib/vidrift";
+import { buildServerEmbedUrl, type PlayerServerId } from "@/lib/servers";
 import {
   getProgressForKey,
   getUserSettings,
@@ -25,6 +26,8 @@ interface VidRiftPlayerProps {
   isAnimeMovie?: boolean;
   dub?: boolean;
   downloadInPlayer?: boolean;
+  serverId?: PlayerServerId;
+  popupShield?: boolean;
   onEpisodeChange?: (season: number | undefined, episode: number) => void;
 }
 
@@ -39,6 +42,8 @@ export function VidRiftPlayer({
   isAnimeMovie = false,
   dub = false,
   downloadInPlayer = false,
+  serverId = "vidrift",
+  popupShield = true,
   onEpisodeChange,
 }: VidRiftPlayerProps) {
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -63,8 +68,12 @@ export function VidRiftPlayer({
   });
 
   // Update activeTarget only when props navigate explicitly from outside (e.g. clicking episode list)
-  const targetSignature = `${mediaType}:${id}:${season}:${episode}:${dub}:${downloadInPlayer}:${reloadNonce}`;
+  const targetSignature = `${mediaType}:${id}:${season}:${episode}:${dub}:${downloadInPlayer}:${serverId}:${reloadNonce}`;
   const mediaKey = `${mediaType}:${id}`;
+  const sandboxValue =
+    serverId !== "vidrift" && popupShield
+      ? "allow-scripts allow-same-origin allow-forms allow-presentation"
+      : undefined;
 
   React.useEffect(() => {
     const syncSettings = () => {
@@ -87,7 +96,8 @@ export function VidRiftPlayer({
     const brandLogo = process.env.NEXT_PUBLIC_BRAND_LOGO_URL || undefined;
 
     if (mediaType === "movie") {
-      return buildVidRiftUrl(
+      return buildServerEmbedUrl(
+        serverId,
         { mediaType: "movie", id },
         {
           title,
@@ -102,7 +112,8 @@ export function VidRiftPlayer({
     }
 
     if (mediaType === "tv") {
-      return buildVidRiftUrl(
+      return buildServerEmbedUrl(
+        serverId,
         { mediaType: "tv", id, season, episode },
         {
           title,
@@ -116,7 +127,8 @@ export function VidRiftPlayer({
       );
     }
 
-    return buildVidRiftUrl(
+    return buildServerEmbedUrl(
+      serverId,
       { mediaType: "anime", id, episode, isMovie: isAnimeMovie },
       {
         title,
@@ -130,6 +142,7 @@ export function VidRiftPlayer({
       }
     );
   }, [
+    serverId,
     mediaType,
     id,
     season,
@@ -311,6 +324,7 @@ export function VidRiftPlayer({
   ]);
 
   const handleIframeLoad = () => {
+    if (serverId !== "vidrift") return;
     const resumeKey = `${activeTarget.mediaType}:${activeTarget.id}:${season}:${episode}`;
     if (resumeSentForKeyRef.current === resumeKey) return;
     resumeSentForKeyRef.current = resumeKey;
@@ -349,13 +363,14 @@ export function VidRiftPlayer({
         ref={containerRef}
         className="relative aspect-video w-full overflow-hidden rounded-xl bg-black ring-1 ring-white/10 shadow-2xl"
       >
-        {/* MUST NEVER have sandbox attribute per AGENTS.md */}
+        {/* VidRift NEVER receives sandbox per AGENTS.md; alternative servers use Popup Shield sandbox when enabled */}
         <iframe
-          key={reloadNonce}
+          key={`${reloadNonce}:${serverId}:${Boolean(sandboxValue)}`}
           ref={iframeRef}
           src={embedUrl}
           title={`${title} video player`}
           onLoad={handleIframeLoad}
+          sandbox={sandboxValue}
           className="absolute inset-0 h-full w-full border-0"
           allowFullScreen
           allow="autoplay; fullscreen"

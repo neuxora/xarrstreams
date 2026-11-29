@@ -2,7 +2,16 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Bookmark, Check, Download, Share2, Star } from "lucide-react";
+import {
+  Bookmark,
+  Check,
+  Download,
+  Server,
+  Share2,
+  ShieldCheck,
+  ShieldOff,
+  Star,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +19,7 @@ import { VidRiftPlayer } from "@/components/player/VidRiftPlayer";
 import { DownloadModal } from "@/components/player/DownloadModal";
 import { EpisodeSelector } from "@/components/player/EpisodeSelector";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
+import { getAvailableServers, type PlayerServerId } from "@/lib/servers";
 import {
   isInMyList,
   STORAGE_SYNC_EVENT,
@@ -80,6 +90,16 @@ export function WatchPageClient({
   const [inList, setInList] = React.useState(false);
   const [activeSeason, setActiveSeason] = React.useState(season);
   const [activeEpisode, setActiveEpisode] = React.useState(episode);
+  const [activeServer, setActiveServer] =
+    React.useState<PlayerServerId>("vidrift");
+  const [popupShield, setPopupShield] = React.useState(true);
+
+  const availableServers = React.useMemo(
+    () => getAvailableServers(mediaType),
+    [mediaType]
+  );
+  const currentServerConfig =
+    availableServers.find((s) => s.id === activeServer) || availableServers[0];
 
   const mediaKey = `${mediaType}:${id}`;
 
@@ -134,11 +154,84 @@ export function WatchPageClient({
         isAnimeMovie={isAnimeMovie}
         dub={dub}
         downloadInPlayer={downloadInPlayer}
+        serverId={activeServer}
+        popupShield={popupShield}
         onEpisodeChange={(sn, ep) => {
           if (sn) setActiveSeason(sn);
           setActiveEpisode(ep);
         }}
       />
+
+      {/* Server Switcher & Popup Shield Bar */}
+      <section
+        aria-label="Player server and popup shield controls"
+        className="mx-auto flex max-w-6xl flex-col justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#121215] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:flex-row sm:items-center"
+      >
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 pr-1 text-xs font-medium text-[#A1A1AA]">
+            <Server className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Server:
+          </span>
+          {availableServers.map((server) => {
+            const active = server.id === activeServer;
+            return (
+              <button
+                key={server.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => {
+                  setActiveServer(server.id);
+                  toast.success(`Switched player to ${server.label}`);
+                }}
+                className={cn(
+                  "min-h-[40px] rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                  active
+                    ? "bg-[#F7F4EF] text-[#09090B]"
+                    : "border border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                )}
+              >
+                {server.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {currentServerConfig.supportsSandbox ? (
+            <button
+              type="button"
+              aria-pressed={popupShield}
+              onClick={() => {
+                const next = !popupShield;
+                setPopupShield(next);
+                toast.success(
+                  next
+                    ? "Popup Shield enabled — blocking popup tabs & redirects"
+                    : "Popup Shield disabled for compatibility"
+                );
+              }}
+              className={cn(
+                "inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                popupShield
+                  ? "border-[#10B981]/35 bg-[#10B981]/15 text-[#34D399]"
+                  : "border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
+              )}
+            >
+              {popupShield ? (
+                <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              ) : (
+                <ShieldOff className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+              )}
+              <span>Popup Shield: {popupShield ? "ON" : "OFF"}</span>
+            </button>
+          ) : (
+            <div className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/[0.06] bg-[#09090B]/60 px-3.5 py-1.5 text-xs text-[#A1A1AA]">
+              <ShieldOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+              <span>Popup Shield: pilih server alternatif untuk blokir iklan popup</span>
+            </div>
+          )}
+        </div>
+      </section>
 
       {/* Action Bar */}
       <section className="mx-auto flex max-w-6xl flex-col justify-between gap-5 rounded-2xl border border-white/[0.08] bg-[#121215] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] md:flex-row md:items-center">
