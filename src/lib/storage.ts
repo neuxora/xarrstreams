@@ -81,6 +81,20 @@ export function getProgressForKey(key: string): WatchProgressItem | null {
   return getContinueWatching().find((item) => item.key === key) || null;
 }
 
+export function removeContinueWatchingItem(key: string): WatchProgressItem[] {
+  if (!isBrowser()) return [];
+  const next = getContinueWatching().filter((entry) => entry.key !== key);
+  window.localStorage.setItem(CONTINUE_WATCHING_KEY, JSON.stringify(next));
+  emitSync();
+  return next;
+}
+
+export function clearContinueWatching(): void {
+  if (!isBrowser()) return;
+  window.localStorage.removeItem(CONTINUE_WATCHING_KEY);
+  emitSync();
+}
+
 export function getWatchedEpisodes(): Record<string, number[]> {
   if (!isBrowser()) return {};
   return safeParse<Record<string, number[]>>(

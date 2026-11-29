@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { continueWatching, users } from "@/db/schema";
@@ -89,6 +89,49 @@ export async function POST(request: Request) {
         updatedAt: new Date(),
       },
     });
+
+  return NextResponse.json({ synced: true, ok: true });
+}
+
+const deleteProgressSchema = z.object({
+  userId: z.string().min(1).max(120).default("guest"),
+  mediaKey: z.string().min(3).max(80).optional(),
+  clearAll: z.boolean().optional(),
+});
+
+export async function DELETE(request: Request) {
+  const body = await request.json().catch(() => null);
+  const parsed = deleteProgressSchema.safeParse(body);
+  if (
+    !parsed.success ||
+    (!parsed.data.clearAll && !parsed.data.mediaKey)
+  ) {
+    return NextResponse.json(
+      { error: "Invalid delete progress payload" },
+      { status: 400 }
+    );
+  }
+
+  const db = getDb();
+  if (!db) {
+    return NextResponse.json({ synced: false, ok: true });
+  }
+
+  const { userId, mediaKey, clearAll } = parsed.data;
+  if (clearAll) {
+    await db
+      .delete(continueWatching)
+      .where(eq(continueWatching.userId, userId));
+  } else if (mediaKey) {
+    await db
+      .delete(continueWatching)
+      .where(
+        and(
+          eq(continueWatching.userId, userId),
+          eq(continueWatching.mediaKey, mediaKey)
+        )
+      );
+  }
 
   return NextResponse.json({ synced: true, ok: true });
 }

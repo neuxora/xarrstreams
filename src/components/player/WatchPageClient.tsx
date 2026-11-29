@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { VidRiftPlayer } from "@/components/player/VidRiftPlayer";
 import { DownloadModal } from "@/components/player/DownloadModal";
 import { EpisodeSelector } from "@/components/player/EpisodeSelector";
+import { CastCarousel } from "@/components/player/CastCarousel";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { getAvailableServers, type PlayerServerId } from "@/lib/servers";
 import {
@@ -426,28 +427,7 @@ export function WatchPageClient({
       )}
 
       {/* Cast */}
-      {cast.length > 0 && (
-        <section className="mx-auto max-w-6xl space-y-4">
-          <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
-            Cast
-          </h2>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:grid-cols-6">
-            {cast.slice(0, 6).map((actor) => (
-              <div
-                key={actor.id}
-                className="rounded-xl border border-white/[0.06] bg-[#121215] p-3"
-              >
-                <p className="truncate text-sm font-medium text-[#FAFAFA]">
-                  {actor.name}
-                </p>
-                <p className="truncate text-xs text-[#A1A1AA]">
-                  {actor.character}
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
+      <CastCarousel cast={cast} />
 
       {/* Recommendations */}
       {recommendations.length > 0 && (

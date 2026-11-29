@@ -178,4 +178,60 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     );
     expect(hydrationErrors).toEqual([]);
   });
+
+  test("Continue Watching supports removing single item and clearing all with zero severe a11y violations", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        "xarrstreams_continue_watching",
+        JSON.stringify([
+          {
+            key: "movie:438631",
+            id: 438631,
+            mediaType: "movie",
+            title: "Dune",
+            backdropPath: null,
+            currentTime: 300,
+            duration: 9000,
+            updatedAt: 1700000001000,
+          },
+          {
+            key: "tv:1399",
+            id: 1399,
+            mediaType: "tv",
+            title: "Game of Thrones",
+            backdropPath: null,
+            season: 1,
+            episode: 1,
+            currentTime: 600,
+            duration: 3600,
+            updatedAt: 1700000000000,
+          },
+        ])
+      );
+    });
+
+    await page.goto("/");
+    await expect(page.getByText("Continue Watching")).toBeVisible();
+    await expectNoSevereA11y(page);
+
+    // Delete single item (Dune)
+    await page
+      .getByRole("button", { name: /hapus dune dari continue watching/i })
+      .click();
+    await expect(
+      page.getByRole("button", { name: /hapus dune dari continue watching/i })
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", {
+        name: /hapus game of thrones dari continue watching/i,
+      })
+    ).toBeVisible();
+
+    // Clear all with 2-step confirmation
+    await page.getByRole("button", { name: /hapus semua/i }).click();
+    await page.getByRole("button", { name: /yakin hapus\?/i }).click();
+    await expect(page.getByText("Continue Watching")).toHaveCount(0);
+  });
 });
