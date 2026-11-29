@@ -91,7 +91,7 @@ export function WatchPageClient({
   const [activeSeason, setActiveSeason] = React.useState(season);
   const [activeEpisode, setActiveEpisode] = React.useState(episode);
   const [activeServer, setActiveServer] =
-    React.useState<PlayerServerId>("vidrift");
+    React.useState<PlayerServerId>("vidlink");
   const [popupShield, setPopupShield] = React.useState(true);
 
   const availableServers = React.useMemo(
@@ -467,8 +467,9 @@ export function WatchPageClient({
         onEnablePlayerDownload={
           mediaType === "anime"
             ? () => {
+                setActiveServer("vidrift");
                 setDownloadInPlayer(true);
-                toast.success("Player download button enabled");
+                toast.success("Switched to VidRift with player download enabled");
               }
             : undefined
         }

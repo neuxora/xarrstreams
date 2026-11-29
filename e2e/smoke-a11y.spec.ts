@@ -42,16 +42,20 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await expectNoSevereA11y(page);
   });
 
-  test("Watch Movie loads VidRift iframe WITHOUT sandbox and lazy-loads Streamrip modal", async ({
+  test("Watch Movie loads VidLink default with Popup Shield, switches to VidNest and unsandboxed VidRift, and lazy-loads Streamrip modal", async ({
     page,
   }) => {
     await page.goto("/watch/movie/438631");
 
-    const vidriftIframe = page.locator(
-      'iframe[src*="embed.vidrift.net/embed/movie/438631"]'
+    // Default server: VidLink with Popup Shield sandbox enabled
+    const vidlinkIframe = page.locator(
+      'iframe[src*="vidlink.pro/movie/438631"]'
     );
-    await expect(vidriftIframe).toBeVisible();
-    await expect(vidriftIframe).not.toHaveAttribute("sandbox", /.*/);
+    await expect(vidlinkIframe).toBeVisible();
+    await expect(vidlinkIframe).toHaveAttribute(
+      "sandbox",
+      /allow-scripts allow-same-origin/
+    );
 
     // Streamrip iframe must NOT exist before clicking Download
     await expect(page.locator('iframe[src*="streamrip.fun"]')).toHaveCount(0);
@@ -69,33 +73,39 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await page.getByRole("button", { name: /close dialog/i }).click();
     await expect(streamripIframe).toHaveCount(0);
 
-    // Server Switcher + Popup Shield verification
-    const vidlinkBtn = page.getByRole("button", { name: /^vidlink$/i });
-    await vidlinkBtn.click();
-    const vidlinkIframe = page.locator('iframe[src*="vidlink.pro/movie/438631"]');
-    await expect(vidlinkIframe).toBeVisible();
-    await expect(vidlinkIframe).toHaveAttribute(
-      "sandbox",
-      /allow-scripts allow-same-origin/
-    );
-
+    // Toggle Popup Shield OFF on VidLink
     const shieldBtn = page.getByRole("button", { name: /popup shield: on/i });
     await shieldBtn.click();
     await expect(
       page.locator('iframe[src*="vidlink.pro/movie/438631"]')
     ).not.toHaveAttribute("sandbox", /.*/);
 
-    const vidsrcBtn = page.getByRole("button", { name: /^vidsrc$/i });
-    await vidsrcBtn.click();
+    // Switch to VidNest
+    const vidnestBtn = page.getByRole("button", { name: /^vidnest$/i });
+    await vidnestBtn.click();
     await expect(
-      page.locator('iframe[src*="vidsrc.to/embed/movie/438631"]')
+      page.locator('iframe[src*="vidnest.fun/movie/438631"]')
     ).toBeVisible();
+
+    // Switch to VidRift and verify it renders WITHOUT sandbox
+    const vidriftBtn = page.getByRole("button", { name: /^vidrift$/i });
+    await vidriftBtn.click();
+    const vidriftIframe = page.locator(
+      'iframe[src*="embed.vidrift.net/embed/movie/438631"]'
+    );
+    await expect(vidriftIframe).toBeVisible();
+    await expect(vidriftIframe).not.toHaveAttribute("sandbox", /.*/);
   });
 
-  test("Watch TV (/watch/tv/1399/1/1) loads VidRift iframe WITHOUT sandbox", async ({
+  test("Watch TV (/watch/tv/1399/1/1) loads VidLink default and switches to VidRift WITHOUT sandbox", async ({
     page,
   }) => {
     await page.goto("/watch/tv/1399/1/1");
+    await expect(
+      page.locator('iframe[src*="vidlink.pro/tv/1399/1/1"]')
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: /^vidrift$/i }).click();
     const vidriftIframe = page.locator(
       'iframe[src*="embed.vidrift.net/embed/tv/1399/1/1"]'
     );
@@ -104,20 +114,26 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await expectNoSevereA11y(page);
   });
 
-  test("Watch Anime loads AniList VidRift embed and supports SUB/DUB toggle", async ({
+  test("Watch Anime loads VidLink default, supports SUB/DUB toggle, and switches to VidRift WITHOUT sandbox", async ({
     page,
   }) => {
     await page.goto("/watch/anime/16498/1");
 
+    await expect(
+      page.locator('iframe[src*="vidlink.pro/anime/"]')
+    ).toBeVisible();
+
+    const dubToggle = page.getByRole("button", { name: /^dub$/i });
+    await expect(dubToggle).toBeVisible();
+    await dubToggle.click();
+    await expect(page.locator('iframe[src*="/1/dub"]')).toBeVisible();
+
+    await page.getByRole("button", { name: /^vidrift$/i }).click();
     const vidriftIframe = page.locator(
       'iframe[src*="embed.vidrift.net/embed/anilist/16498/1"]'
     );
     await expect(vidriftIframe).toBeVisible();
     await expect(vidriftIframe).not.toHaveAttribute("sandbox", /.*/);
-
-    const dubToggle = page.getByRole("button", { name: /^dub$/i });
-    await expect(dubToggle).toBeVisible();
-    await dubToggle.click();
     await expect(page.locator('iframe[src*="dub=1"]')).toBeVisible();
   });
 

@@ -5,7 +5,11 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { VIDRIFT_ORIGIN } from "@/lib/vidrift";
-import { buildServerEmbedUrl, type PlayerServerId } from "@/lib/servers";
+import {
+  buildServerEmbedUrl,
+  VIDLINK_ORIGIN,
+  type PlayerServerId,
+} from "@/lib/servers";
 import {
   getProgressForKey,
   getUserSettings,
@@ -42,7 +46,7 @@ export function VidRiftPlayer({
   isAnimeMovie = false,
   dub = false,
   downloadInPlayer = false,
-  serverId = "vidrift",
+  serverId = "vidlink",
   popupShield = true,
   onEpisodeChange,
 }: VidRiftPlayerProps) {
@@ -55,6 +59,7 @@ export function VidRiftPlayer({
   const [defaultSub, setDefaultSub] = React.useState(
     process.env.NEXT_PUBLIC_DEFAULT_SUB || "id"
   );
+  const [savedStartAt, setSavedStartAt] = React.useState(0);
   const [playerError, setPlayerError] = React.useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = React.useState(0);
 
@@ -88,7 +93,19 @@ export function VidRiftPlayer({
 
   React.useEffect(() => {
     setPlayerError(null);
-  }, [targetSignature]);
+    const saved = getProgressForKey(mediaKey);
+    if (
+      saved &&
+      saved.currentTime > 5 &&
+      (mediaType === "movie" ||
+        (saved.episode === episode &&
+          (mediaType !== "tv" || saved.season === season)))
+    ) {
+      setSavedStartAt(saved.currentTime);
+    } else {
+      setSavedStartAt(0);
+    }
+  }, [targetSignature, mediaKey, mediaType, season, episode]);
 
   const embedUrl = React.useMemo(() => {
     const brand = process.env.NEXT_PUBLIC_SITE_NAME || "XarrStreams";
@@ -107,6 +124,7 @@ export function VidRiftPlayer({
           sub: defaultSub,
           fsParent: true,
           download: downloadInPlayer,
+          startAt: savedStartAt,
         }
       );
     }
@@ -123,6 +141,7 @@ export function VidRiftPlayer({
           sub: defaultSub,
           fsParent: true,
           download: downloadInPlayer,
+          startAt: savedStartAt,
         }
       );
     }
@@ -139,6 +158,8 @@ export function VidRiftPlayer({
         fsParent: true,
         dub,
         download: downloadInPlayer,
+        startAt: savedStartAt,
+        malId,
       }
     );
   }, [
@@ -152,6 +173,8 @@ export function VidRiftPlayer({
     defaultSub,
     dub,
     downloadInPlayer,
+    savedStartAt,
+    malId,
   ]);
 
   const syncRemoteProgress = React.useCallback(
@@ -181,6 +204,118 @@ export function VidRiftPlayer({
 
   React.useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
+      if (event.origin === VIDLINK_ORIGIN) {
+        const raw =
+          typeof event.data === "string"
+            ? (() => {
+                try {
+                  return JSON.parse(event.data) as Record<string, unknown>;
+                } catch {
+                  return null;
+                }
+              })()
+            : (event.data as Record<string, unknown> | null);
+        if (!raw || typeof raw !== "object") return;
+
+        if (raw.type === "PLAYER_EVENT" && raw.data && typeof raw.data === "object") {
+          const ev = raw.data as {
+            event?: string;
+            currentTime?: number;
+            duration?: number;
+          };
+          const ct = Number(ev.currentTime || 0);
+          const dur = Number(ev.duration || 0);
+          if (ct > 0 || dur > 0) {
+            saveContinueWatchingItem({
+              key: mediaKey,
+              id,
+              malId: malId ?? undefined,
+              mediaType,
+              title,
+              backdropPath: backdropUrl,
+              season: mediaType === "tv" ? season : undefined,
+              episode: mediaType !== "movie" ? episode : undefined,
+              currentTime: ct,
+              duration: dur,
+              updatedAt: Date.now(),
+            });
+          }
+          if (ev.event === "ended" && mediaType !== "movie") {
+            markEpisodeWatched(mediaKey, episode);
+          }
+          const now = Date.now();
+          if (
+            (ev.event === "pause" ||
+              ev.event === "ended" ||
+              now - lastRemoteSyncRef.current >= 30_000) &&
+            (ct > 0 || dur > 0)
+          ) {
+            lastRemoteSyncRef.current = now;
+            void syncRemoteProgress({
+              mediaKey,
+              mediaId: id,
+              mediaType,
+              title,
+              backdropPath: backdropUrl,
+              season: mediaType === "tv" ? season : undefined,
+              episode: mediaType !== "movie" ? episode : undefined,
+              currentTime: ct,
+              duration: dur,
+            });
+          }
+          return;
+        }
+
+        if (raw.type === "MEDIA_DATA" && raw.data && typeof raw.data === "object") {
+          const entries = Object.values(
+            raw.data as Record<
+              string,
+              {
+                progress?: { watched?: number; duration?: number };
+                last_season_watched?: string | number;
+                last_episode_watched?: string | number;
+              }
+            >
+          );
+          const latest = entries[0];
+          const watched = Number(latest?.progress?.watched || 0);
+          const dur = Number(latest?.progress?.duration || 0);
+          if (watched > 0 || dur > 0) {
+            const sn = Number(latest?.last_season_watched || season);
+            const ep = Number(latest?.last_episode_watched || episode);
+            saveContinueWatchingItem({
+              key: mediaKey,
+              id,
+              malId: malId ?? undefined,
+              mediaType,
+              title,
+              backdropPath: backdropUrl,
+              season: mediaType === "tv" ? sn : undefined,
+              episode: mediaType !== "movie" ? ep : undefined,
+              currentTime: watched,
+              duration: dur,
+              updatedAt: Date.now(),
+            });
+            const now = Date.now();
+            if (now - lastRemoteSyncRef.current >= 30_000) {
+              lastRemoteSyncRef.current = now;
+              void syncRemoteProgress({
+                mediaKey,
+                mediaId: id,
+                mediaType,
+                title,
+                backdropPath: backdropUrl,
+                season: mediaType === "tv" ? sn : undefined,
+                episode: mediaType !== "movie" ? ep : undefined,
+                currentTime: watched,
+                duration: dur,
+              });
+            }
+          }
+        }
+        return;
+      }
+
       if (event.origin !== VIDRIFT_ORIGIN) return;
       const data = event.data as VidRiftMessage | null;
       if (!data || typeof data !== "object" || !("type" in data)) return;

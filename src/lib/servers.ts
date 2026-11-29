@@ -5,7 +5,9 @@ import {
 } from "@/lib/vidrift";
 import type { MediaType } from "@/types/media";
 
-export type PlayerServerId = "vidrift" | "vidlink" | "vidsrc";
+export const VIDLINK_ORIGIN = "https://vidlink.pro";
+
+export type PlayerServerId = "vidlink" | "vidnest" | "vidrift";
 
 export interface PlayerServerConfig {
   id: PlayerServerId;
@@ -16,22 +18,22 @@ export interface PlayerServerConfig {
 
 const SERVERS: PlayerServerConfig[] = [
   {
+    id: "vidlink",
+    label: "VidLink (Default)",
+    supportsSandbox: true,
+    supportsAnime: true,
+  },
+  {
+    id: "vidnest",
+    label: "VidNest",
+    supportsSandbox: true,
+    supportsAnime: true,
+  },
+  {
     id: "vidrift",
-    label: "VidRift (Default)",
+    label: "VidRift",
     supportsSandbox: false,
     supportsAnime: true,
-  },
-  {
-    id: "vidlink",
-    label: "VidLink",
-    supportsSandbox: true,
-    supportsAnime: true,
-  },
-  {
-    id: "vidsrc",
-    label: "VidSrc",
-    supportsSandbox: true,
-    supportsAnime: false,
   },
 ];
 
@@ -44,32 +46,49 @@ export function getAvailableServers(
   return SERVERS;
 }
 
+export interface ServerEmbedOptions extends VidRiftOptions {
+  startAt?: number;
+  malId?: number | null;
+}
+
 export function buildServerEmbedUrl(
   serverId: PlayerServerId,
   target: VidRiftTarget,
-  opts: VidRiftOptions = {}
+  opts: ServerEmbedOptions = {}
 ): string {
   if (serverId === "vidrift") {
     return buildVidRiftUrl(target, opts);
   }
 
   if (serverId === "vidlink") {
+    const query = new URLSearchParams({
+      primaryColor: (opts.brandColor || "E11D48").replace("#", ""),
+      secondaryColor: "1E1E24",
+      icons: "vid",
+      autoplay: "false",
+      nextbutton: "true",
+    });
+    if (opts.startAt && opts.startAt > 5) {
+      query.set("startAt", String(Math.floor(opts.startAt)));
+    }
+    const qs = query.toString();
+
     if (target.mediaType === "movie") {
-      return `https://vidlink.pro/movie/${target.id}?primaryColor=E11D48&autoplay=false`;
+      return `${VIDLINK_ORIGIN}/movie/${target.id}?${qs}`;
     }
     if (target.mediaType === "tv") {
-      return `https://vidlink.pro/tv/${target.id}/${target.season}/${target.episode}?primaryColor=E11D48&autoplay=false`;
+      return `${VIDLINK_ORIGIN}/tv/${target.id}/${target.season}/${target.episode}?${qs}`;
     }
-    return `https://vidlink.pro/anime/${target.id}/${target.episode}/${opts.dub ? "dub" : "sub"}`;
+    const animeId = opts.malId || target.id;
+    return `${VIDLINK_ORIGIN}/anime/${animeId}/${target.episode}/${opts.dub ? "dub" : "sub"}?${qs}`;
   }
 
-  // vidsrc.to (movie & tv)
+  // vidnest.fun (movie, tv, anime)
   if (target.mediaType === "movie") {
-    return `https://vidsrc.to/embed/movie/${target.id}`;
+    return `https://vidnest.fun/movie/${target.id}`;
   }
   if (target.mediaType === "tv") {
-    return `https://vidsrc.to/embed/tv/${target.id}/${target.season}/${target.episode}`;
+    return `https://vidnest.fun/tv/${target.id}/${target.season}/${target.episode}`;
   }
-
-  return buildVidRiftUrl(target, opts);
+  return `https://vidnest.fun/anime/${target.id}/${target.episode}/${opts.dub ? "dub" : "sub"}`;
 }

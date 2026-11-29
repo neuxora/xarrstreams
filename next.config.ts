@@ -26,7 +26,7 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              "frame-ancestors 'self'; frame-src 'self' https://embed.vidrift.net https://embed.vidrift.in https://streamrip.fun https://vidlink.pro https://vidsrc.to;",
+              "frame-ancestors 'self'; frame-src 'self' https://embed.vidrift.net https://embed.vidrift.in https://streamrip.fun https://vidlink.pro https://vidnest.fun;",
           },
         ],
       },
