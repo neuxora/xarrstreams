@@ -272,3 +272,29 @@ export interface PersonDetail {
   profileUrl: string | null;
   credits: MediaItem[];
 }
+
+export interface WatchDiaryEntry {
+  key: string;
+  id: number;
+  mediaType: MediaType;
+  title: string;
+  posterPath: string | null;
+  year: string;
+  rating: number;
+  note: string;
+  watchedAt: number;
+  updatedAt: number;
+}
+
+export interface UpcomingMediaItem {
+  key: string;
+  id: number;
+  mediaType: "movie" | "tv";
+  title: string;
+  overview: string;
+  posterUrl: string | null;
+  backdropUrl: string | null;
+  releaseDate: string;
+  rating: number;
+  genres: string[];
+}

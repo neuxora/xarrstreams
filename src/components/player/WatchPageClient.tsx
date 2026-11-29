@@ -10,6 +10,7 @@ import {
   ChevronRight,
   Clapperboard,
   Download,
+  ImageDown,
   ListPlus,
   Maximize2,
   Minimize2,
@@ -27,8 +28,10 @@ import { DownloadModal } from "@/components/player/DownloadModal";
 import { EpisodeSelector } from "@/components/player/EpisodeSelector";
 import { CastCarousel } from "@/components/player/CastCarousel";
 import { CollectionSagaCard } from "@/components/player/CollectionSagaCard";
+import { PersonalRatingCard } from "@/components/player/PersonalRatingCard";
 import { PlaylistPickerDialog } from "@/components/player/PlaylistPickerDialog";
 import { ReviewsSection } from "@/components/player/ReviewsSection";
+import { ShareCardDialog } from "@/components/player/ShareCardDialog";
 import { UpNextOverlay } from "@/components/player/UpNextOverlay";
 import { TrailerModal } from "@/components/media/TrailerModal";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
@@ -113,6 +116,7 @@ export function WatchPageClient({
   const [downloadOpen, setDownloadOpen] = React.useState(initialDownloadOpen);
   const [trailerOpen, setTrailerOpen] = React.useState(false);
   const [playlistOpen, setPlaylistOpen] = React.useState(false);
+  const [shareCardOpen, setShareCardOpen] = React.useState(false);
   const [playlists, setPlaylists] = React.useState<CustomPlaylist[]>([]);
   const [autoNextSec, setAutoNextSec] = React.useState<number | null>(null);
   const [theaterMode, setTheaterMode] = React.useState(false);
@@ -545,6 +549,15 @@ export function WatchPageClient({
 
           <Button
             type="button"
+            variant="secondary"
+            onClick={() => setShareCardOpen(true)}
+          >
+            <ImageDown className="h-4 w-4" strokeWidth={1.75} />
+            Share Card
+          </Button>
+
+          <Button
+            type="button"
             variant="outline"
             size="icon"
             onClick={handleShare}
@@ -645,6 +658,16 @@ export function WatchPageClient({
         />
       )}
 
+      {/* Personal Rating & Diary */}
+      <PersonalRatingCard
+        mediaKey={mediaKey}
+        id={id}
+        mediaType={mediaType}
+        title={title}
+        posterUrl={posterUrl}
+        year={year}
+      />
+
       {/* Cast */}
       <CastCarousel cast={cast} />
 
@@ -692,6 +715,18 @@ export function WatchPageClient({
         playlists={playlists}
         onTogglePlaylistItem={handleTogglePlaylistItem}
         onCreatePlaylistAndAdd={handleCreatePlaylistAndAdd}
+      />
+
+      <ShareCardDialog
+        open={shareCardOpen}
+        onOpenChange={setShareCardOpen}
+        mediaKey={mediaKey}
+        mediaType={mediaType}
+        title={title}
+        year={year}
+        rating={rating}
+        genres={genres}
+        posterUrl={posterUrl}
       />
     </div>
   );

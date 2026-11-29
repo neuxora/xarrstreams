@@ -7,6 +7,7 @@ import type {
   PersonDetail,
   TvDetail,
   TvEpisode,
+  UpcomingMediaItem,
 } from "@/types/media";
 
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -673,4 +674,49 @@ export async function getRecommendationsForTitle(
   );
   if (!data?.results) return [];
   return data.results.slice(0, 16).map((r) => mapTmdbItem(r, mediaType));
+}
+
+function mapUpcomingItem(
+  raw: RawTmdbItem,
+  mediaType: "movie" | "tv"
+): UpcomingMediaItem {
+  const genreMap = mediaType === "movie" ? MOVIE_GENRES : TV_GENRES;
+  const genres = (raw.genre_ids || [])
+    .map((id) => genreMap[id])
+    .filter((g): g is string => Boolean(g));
+  const releaseDate = raw.release_date || raw.first_air_date || "";
+
+  return {
+    key: `${mediaType}:${raw.id}`,
+    id: raw.id,
+    mediaType,
+    title: raw.title || raw.name || "Untitled",
+    overview: raw.overview || "",
+    posterUrl: getTmdbPosterUrl(raw.poster_path),
+    backdropUrl: getTmdbBackdropUrl(raw.backdrop_path),
+    releaseDate,
+    rating: Number((raw.vote_average || 0).toFixed(1)),
+    genres,
+  };
+}
+
+export async function getUpcomingMovies(page = 1): Promise<UpcomingMediaItem[]> {
+  const data = await fetchTmdb<RawTmdbListResponse>("/movie/upcoming", {
+    page,
+    region: "US",
+  });
+  if (!data?.results) return [];
+  return data.results
+    .map((r) => mapUpcomingItem(r, "movie"))
+    .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
+}
+
+export async function getUpcomingTv(page = 1): Promise<UpcomingMediaItem[]> {
+  const data = await fetchTmdb<RawTmdbListResponse>("/tv/on_the_air", {
+    page,
+  });
+  if (!data?.results) return [];
+  return data.results
+    .map((r) => mapUpcomingItem(r, "tv"))
+    .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
 }

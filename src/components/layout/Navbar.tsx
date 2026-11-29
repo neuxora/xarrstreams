@@ -7,6 +7,7 @@ import {
   Bookmark,
   Clapperboard,
   Compass,
+  Download,
   Home,
   Search,
   Settings,
@@ -15,6 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -39,6 +41,11 @@ import type { UserSettings } from "@/types/media";
 
 export const OPEN_COMMAND_EVENT = "xarrstreams:open-command";
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 const NAV_ITEMS = [
   { href: "/", label: "Home", icon: Home },
   { href: "/movies", label: "Movies", icon: Clapperboard },
@@ -52,10 +59,40 @@ export function Navbar() {
   const pathname = usePathname();
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [settings, setSettings] = React.useState<UserSettings>(DEFAULT_SETTINGS);
+  const [installPrompt, setInstallPrompt] =
+    React.useState<BeforeInstallPromptEvent | null>(null);
 
   React.useEffect(() => {
     setSettings(getUserSettings());
+    if ("serviceWorker" in navigator) {
+      void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    }
+
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    const onAppInstalled = () => {
+      setInstallPrompt(null);
+    };
+
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onAppInstalled);
+    };
   }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const res = await installPrompt.userChoice;
+    if (res.outcome === "accepted") {
+      setInstallPrompt(null);
+      toast.success("XarrStreams added to your device");
+    }
+  };
 
   const openSearch = () => {
     window.dispatchEvent(new CustomEvent(OPEN_COMMAND_EVENT));
@@ -89,18 +126,32 @@ export function Navbar() {
           </span>
         </Link>
 
-        <button
-          type="button"
-          onClick={openSearch}
-          aria-label="Open command search"
-          className="pointer-events-auto inline-flex min-h-[44px] items-center gap-2.5 rounded-full bg-[#09090B]/70 px-4 py-2 text-xs font-medium text-[#FAFAFA] backdrop-blur-xl border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer"
-        >
-          <Search className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
-          <span className="hidden sm:inline text-[#A1A1AA]">Search</span>
-          <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-[#FAFAFA]">
-            ⌘K
-          </kbd>
-        </button>
+        <div className="pointer-events-auto flex items-center gap-2">
+          {installPrompt && (
+            <button
+              type="button"
+              onClick={() => void handleInstallApp()}
+              aria-label="Install XarrStreams app"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-full bg-[#F7F4EF] px-3.5 py-2 text-xs font-semibold text-[#09090B] shadow-lg transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer"
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
+              <span className="hidden sm:inline">Install App</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={openSearch}
+            aria-label="Open command search"
+            className="inline-flex min-h-[44px] items-center gap-2.5 rounded-full bg-[#09090B]/70 px-4 py-2 text-xs font-medium text-[#FAFAFA] backdrop-blur-xl border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer"
+          >
+            <Search className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
+            <span className="hidden sm:inline text-[#A1A1AA]">Search</span>
+            <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-[#FAFAFA]">
+              ⌘K
+            </kbd>
+          </button>
+        </div>
       </header>
 
       {/* Floating Bottom Pill Dock (NO 3-line hamburger menu) */}
@@ -236,15 +287,36 @@ export function Navbar() {
               <BackupControls />
             </div>
 
+            {installPrompt && (
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#1E1E24]/70 p-4">
+                <div>
+                  <p className="text-sm font-medium text-[#FAFAFA]">
+                    Install XarrStreams App
+                  </p>
+                  <p className="text-xs text-[#A1A1AA]">
+                    Launch directly from your home screen in standalone mode.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => void handleInstallApp()}
+                >
+                  <Download className="h-4 w-4" />
+                  Install
+                </Button>
+              </div>
+            )}
+
             <div className="rounded-xl border border-white/[0.08] bg-[#09090B]/80 p-4 text-xs leading-relaxed text-[#A1A1AA]">
               <p className="font-medium text-[#FAFAFA]">
-                Tips Bebas Iklan di Semua Server
+                Ad-Free Viewing Tips
               </p>
               <p className="mt-1">
-                Untuk menghilangkan iklan pihak ketiga termasuk di server VidRift,
-                gunakan server alternatif dengan Popup Shield ON, aktifkan Private DNS{" "}
+                To eliminate third-party player ads, try alternate servers with
+                Popup Shield ON, enable Private DNS{" "}
                 <span className="font-mono text-[#FAFAFA]">dns.adguard-dns.com</span>,
-                atau tonton melalui browser dengan ad-blocker bawaan seperti Brave.
+                or watch inside a browser with built-in ad blocking such as Brave.
               </p>
             </div>
           </div>

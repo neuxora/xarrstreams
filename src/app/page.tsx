@@ -1,6 +1,7 @@
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { ContinueWatchingRow } from "@/components/home/ContinueWatchingRow";
 import { BecauseYouWatchedRow } from "@/components/home/BecauseYouWatchedRow";
+import { ComingSoonStrip } from "@/components/home/ComingSoonStrip";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { NetworkHubsStrip } from "@/components/home/NetworkHubsStrip";
 import { TastePickerRow } from "@/components/home/TastePickerRow";
@@ -10,6 +11,7 @@ import {
   getHeroLogoForItem,
   getTrendingAll,
   getTrendingTv,
+  getUpcomingMovies,
 } from "@/lib/tmdb";
 
 export const revalidate = 3600;
@@ -28,6 +30,7 @@ export default async function HomePage() {
     animationTv,
     netflixCatalog,
     primeCatalog,
+    upcomingMovies,
   ] = await Promise.all([
     getTrendingAll(),
     getTrendingTv(),
@@ -41,6 +44,7 @@ export default async function HomePage() {
     getDiscoverMedia({ mediaType: "tv", genre: "16" }),
     getDiscoverMedia({ mediaType: "movie", watchProvider: "8" }),
     getDiscoverMedia({ mediaType: "movie", watchProvider: "9|119" }),
+    getUpcomingMovies(1),
   ]);
 
   const rawSpotlights =
@@ -76,6 +80,8 @@ export default async function HomePage() {
       <TastePickerRow />
 
       <NetworkHubsStrip />
+
+      <ComingSoonStrip items={upcomingMovies} />
 
       {trendingAll.length > 0 && (
         <MediaCarousel title="Trending now" items={trendingAll} />

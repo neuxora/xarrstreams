@@ -335,5 +335,55 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     expect(robotsRes.status()).toBe(200);
     const sitemapRes = await request.get("/sitemap.xml");
     expect(sitemapRes.status()).toBe(200);
+    const swRes = await request.get("/sw.js");
+    expect(swRes.status()).toBe(200);
+  });
+
+  test("Release Calendar (/upcoming) renders cleanly with tabs and zero severe a11y violations", async ({
+    page,
+  }) => {
+    await page.goto("/upcoming");
+    await expect(
+      page.getByRole("heading", { name: /release calendar/i })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("tab", { name: /upcoming movies/i })
+    ).toBeVisible();
+    const tvTab = page.getByRole("tab", { name: /on the air/i });
+    await expect(tvTab).toBeVisible();
+    await expectNoSevereA11y(page);
+
+    await tvTab.click();
+    await expectNoSevereA11y(page);
+  });
+
+  test("Personal Rating, Watch Diary persistence, and Share Card PNG dialog work with zero severe a11y violations", async ({
+    page,
+  }) => {
+    await page.goto("/watch/movie/438631");
+
+    await page.getByRole("button", { name: /rate 5 stars/i }).click();
+    await page
+      .getByLabel(/private watch diary note/i)
+      .fill("Incredible cinema sound and visuals");
+    await page.getByRole("button", { name: /save entry/i }).click();
+
+    await page.getByRole("button", { name: /^share card$/i }).click();
+    await expect(
+      page.getByRole("heading", { name: /create share card/i })
+    ).toBeVisible();
+    await expectNoSevereA11y(page);
+    await page.getByRole("button", { name: /landscape 16:9/i }).click();
+    await expect(
+      page.getByRole("button", { name: /download png/i })
+    ).toBeVisible();
+    await page.getByRole("button", { name: /close dialog/i }).click();
+
+    await page.goto("/my-list");
+    await page.getByRole("tab", { name: /^diary$/i }).click();
+    await expect(
+      page.getByText(/incredible cinema sound and visuals/i)
+    ).toBeVisible();
+    await expectNoSevereA11y(page);
   });
 });

@@ -3,6 +3,7 @@ import type {
   CustomPlaylist,
   MyListItem,
   UserSettings,
+  WatchDiaryEntry,
   WatchProgressItem,
 } from "@/types/media";
 
@@ -12,6 +13,7 @@ const WATCHED_EPISODES_KEY = "xarrstreams_watched_episodes";
 const TASTE_GENRES_KEY = "xarrstreams_taste_genres";
 const SETTINGS_KEY = "xarrstreams_settings";
 const PLAYLISTS_KEY = "xarrstreams_playlists";
+const WATCH_DIARY_KEY = "xarrstreams_watch_diary";
 
 export const STORAGE_SYNC_EVENT = "xarrstreams:storage-sync";
 
@@ -209,6 +211,54 @@ export function getPlaylistsContainingKey(key: string): string[] {
     .map((pl) => pl.id);
 }
 
+export function getWatchDiary(): WatchDiaryEntry[] {
+  if (!isBrowser()) return [];
+  const entries = safeParse<WatchDiaryEntry[]>(
+    window.localStorage.getItem(WATCH_DIARY_KEY),
+    []
+  );
+  return [...entries].sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export function getDiaryEntry(key: string): WatchDiaryEntry | null {
+  return getWatchDiary().find((entry) => entry.key === key) || null;
+}
+
+export function saveDiaryEntry(
+  input: Omit<WatchDiaryEntry, "watchedAt" | "updatedAt"> & {
+    watchedAt?: number;
+  }
+): WatchDiaryEntry[] {
+  if (!isBrowser()) return [];
+  const now = Date.now();
+  const list = getWatchDiary();
+  const existing = list.find((e) => e.key === input.key);
+  const entry: WatchDiaryEntry = {
+    key: input.key,
+    id: input.id,
+    mediaType: input.mediaType,
+    title: input.title,
+    posterPath: input.posterPath,
+    year: input.year,
+    rating: Math.max(1, Math.min(5, Math.round(input.rating))),
+    note: input.note.trim().slice(0, 280),
+    watchedAt: input.watchedAt ?? existing?.watchedAt ?? now,
+    updatedAt: now,
+  };
+  const next = [entry, ...list.filter((e) => e.key !== input.key)];
+  window.localStorage.setItem(WATCH_DIARY_KEY, JSON.stringify(next));
+  emitSync();
+  return next;
+}
+
+export function deleteDiaryEntry(key: string): WatchDiaryEntry[] {
+  if (!isBrowser()) return [];
+  const next = getWatchDiary().filter((e) => e.key !== key);
+  window.localStorage.setItem(WATCH_DIARY_KEY, JSON.stringify(next));
+  emitSync();
+  return next;
+}
+
 export function getTasteGenres(): string[] {
   if (!isBrowser()) return [];
   return safeParse<string[]>(window.localStorage.getItem(TASTE_GENRES_KEY), []);
@@ -280,6 +330,19 @@ const backupPlaylistSchema = z.object({
   updatedAt: z.number().default(() => Date.now()),
 });
 
+const backupDiarySchema = z.object({
+  key: z.string().min(3).max(80),
+  id: z.number().int().positive(),
+  mediaType: z.enum(["movie", "tv", "anime"]),
+  title: z.string().min(1).max(300),
+  posterPath: z.string().nullable(),
+  year: z.string().max(10).default(""),
+  rating: z.number().int().min(1).max(5),
+  note: z.string().max(280).default(""),
+  watchedAt: z.number().default(() => Date.now()),
+  updatedAt: z.number().default(() => Date.now()),
+});
+
 const backupSchema = z.object({
   version: z.number().int().positive().default(1),
   exportedAt: z.number().optional(),
@@ -290,17 +353,19 @@ const backupSchema = z.object({
     .default({}),
   tasteGenres: z.array(z.string()).max(3).default([]),
   playlists: z.array(backupPlaylistSchema).max(100).default([]),
+  watchDiary: z.array(backupDiarySchema).max(1000).default([]),
 });
 
 export function exportBackupPayload() {
   return {
-    version: 2,
+    version: 3,
     exportedAt: Date.now(),
     myList: getMyList(),
     continueWatching: getContinueWatching(),
     watchedEpisodes: getWatchedEpisodes(),
     tasteGenres: getTasteGenres(),
     playlists: getPlaylists(),
+    watchDiary: getWatchDiary(),
   };
 }
 
@@ -394,6 +459,24 @@ export function importBackupPayload(rawJson: string): {
     window.localStorage.setItem(
       PLAYLISTS_KEY,
       JSON.stringify(Array.from(playlistMap.values()))
+    );
+  }
+
+  // Merge Watch Diary keeping the most recently updated entry per key
+  if (data.watchDiary.length > 0) {
+    const diaryMap = new Map<string, WatchDiaryEntry>();
+    for (const entry of getWatchDiary()) {
+      diaryMap.set(entry.key, entry);
+    }
+    for (const incoming of data.watchDiary) {
+      const prev = diaryMap.get(incoming.key);
+      if (!prev || incoming.updatedAt > prev.updatedAt) {
+        diaryMap.set(incoming.key, incoming);
+      }
+    }
+    window.localStorage.setItem(
+      WATCH_DIARY_KEY,
+      JSON.stringify(Array.from(diaryMap.values()))
     );
   }
 
