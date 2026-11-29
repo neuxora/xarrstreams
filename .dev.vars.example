@@ -1,0 +1,6 @@
+# Local Cloudflare Wrangler secrets (copy to .dev.vars for `npm run cf:preview`)
+# NEVER commit .dev.vars or real secrets to git.
+TMDB_API_KEY=your_tmdb_v3_api_key_here
+DATABASE_URL=postgresql://user:password@ep-xxxx-pooler.region.aws.neon.tech/neondb?sslmode=require
+AUTH_SECRET=generate_random_32_char_secret_here
+NEXT_PUBLIC_SITE_URL=https://xarrstreams.workers.dev

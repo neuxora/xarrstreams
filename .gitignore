@@ -12,6 +12,8 @@
 # next.js
 /.next/
 /out/
+/.open-next/
+/.wrangler/
 
 # storybook
 /storybook-static/
@@ -27,7 +29,9 @@ yarn-debug.log*
 # env files
 .env
 .env*.local
+.dev.vars
 !.env.example
+!.dev.vars.example
 
 # typescript
 *.tsbuildinfo
