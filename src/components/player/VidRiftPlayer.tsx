@@ -46,7 +46,7 @@ export function VidRiftPlayer({
   isAnimeMovie = false,
   dub = false,
   downloadInPlayer = false,
-  serverId = "vidlink",
+  serverId = "vidrift",
   popupShield = true,
   onEpisodeChange,
 }: VidRiftPlayerProps) {

@@ -91,7 +91,7 @@ export function WatchPageClient({
   const [activeSeason, setActiveSeason] = React.useState(season);
   const [activeEpisode, setActiveEpisode] = React.useState(episode);
   const [activeServer, setActiveServer] =
-    React.useState<PlayerServerId>("vidlink");
+    React.useState<PlayerServerId>("vidrift");
   const [popupShield, setPopupShield] = React.useState(true);
 
   const availableServers = React.useMemo(

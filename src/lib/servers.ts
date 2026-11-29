@@ -18,8 +18,14 @@ export interface PlayerServerConfig {
 
 const SERVERS: PlayerServerConfig[] = [
   {
+    id: "vidrift",
+    label: "VidRift (Default)",
+    supportsSandbox: false,
+    supportsAnime: true,
+  },
+  {
     id: "vidlink",
-    label: "VidLink (Default)",
+    label: "VidLink",
     supportsSandbox: true,
     supportsAnime: true,
   },
@@ -27,12 +33,6 @@ const SERVERS: PlayerServerConfig[] = [
     id: "vidnest",
     label: "VidNest",
     supportsSandbox: true,
-    supportsAnime: true,
-  },
-  {
-    id: "vidrift",
-    label: "VidRift",
-    supportsSandbox: false,
     supportsAnime: true,
   },
 ];
