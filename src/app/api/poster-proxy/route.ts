@@ -45,6 +45,10 @@ export async function GET(request: Request) {
 
   try {
     const upstream = await fetch(targetUrl.toString(), {
+      headers: {
+        Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+        "User-Agent": "Mozilla/5.0 (compatible; XarrStreams/1.0)",
+      },
       signal: AbortSignal.timeout(8000),
     });
     if (!upstream.ok) {

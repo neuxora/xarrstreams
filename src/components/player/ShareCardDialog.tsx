@@ -56,10 +56,15 @@ function wrapTextLines(
   return lines;
 }
 
-function loadImageElement(src: string): Promise<HTMLImageElement> {
+function loadImageFromSrc(
+  src: string,
+  useCors = false
+): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.crossOrigin = "anonymous";
+    if (useCors) {
+      img.crossOrigin = "anonymous";
+    }
     img.decoding = "async";
     img.onload = () => resolve(img);
     img.onerror = () => reject(new Error("Poster load failed"));
@@ -67,13 +72,41 @@ function loadImageElement(src: string): Promise<HTMLImageElement> {
   });
 }
 
-async function loadPosterImage(url: string): Promise<HTMLImageElement> {
+async function loadImageViaFetch(
+  src: string
+): Promise<{ img: HTMLImageElement; objectUrl: string }> {
+  const res = await fetch(src, {
+    mode: "cors",
+    cache: "no-store",
+    credentials: "omit",
+  });
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
+  const blob = await res.blob();
+  const objectUrl = URL.createObjectURL(blob);
   try {
-    return await loadImageElement(url);
+    const img = await loadImageFromSrc(objectUrl, false);
+    return { img, objectUrl };
+  } catch (err) {
+    URL.revokeObjectURL(objectUrl);
+    throw err;
+  }
+}
+
+async function loadPosterImage(
+  url: string
+): Promise<{ img: HTMLImageElement; objectUrl: string | null }> {
+  try {
+    return await loadImageViaFetch(url);
   } catch {
-    return await loadImageElement(
-      `/api/poster-proxy?url=${encodeURIComponent(url)}`
-    );
+    const proxyUrl = `/api/poster-proxy?url=${encodeURIComponent(url)}`;
+    try {
+      return await loadImageViaFetch(proxyUrl);
+    } catch {
+      const img = await loadImageFromSrc(proxyUrl, true);
+      return { img, objectUrl: null };
+    }
   }
 }
 
@@ -119,7 +152,9 @@ export function ShareCardDialog({
   posterUrl,
 }: ShareCardDialogProps) {
   const { t } = useI18n();
-  const canvasRef = React.useRef<HTMLCanvasElement>(null);
+  const [canvasEl, setCanvasEl] = React.useState<HTMLCanvasElement | null>(
+    null
+  );
   const [format, setFormat] = React.useState<CardFormat>("story");
   const [rendering, setRendering] = React.useState(false);
 
@@ -127,45 +162,47 @@ export function ShareCardDialog({
   const height = format === "story" ? 1920 : 720;
 
   React.useEffect(() => {
-    if (!open) return;
+    if (!open || !canvasEl) return;
     let cancelled = false;
 
     const renderCard = async () => {
-      const canvas = canvasRef.current;
-      if (!canvas) return;
-      const ctx = canvas.getContext("2d");
+      const ctx = canvasEl.getContext("2d");
       if (!ctx) return;
 
       setRendering(true);
-      canvas.width = width;
-      canvas.height = height;
+      let loadedObjectUrl: string | null = null;
+      try {
+        canvasEl.width = width;
+        canvasEl.height = height;
 
-      // Dark cinema canvas background
-      ctx.fillStyle = "#09090B";
-      ctx.fillRect(0, 0, width, height);
+        // Dark cinema canvas background
+        ctx.fillStyle = "#09090B";
+        ctx.fillRect(0, 0, width, height);
 
-      const glow = ctx.createRadialGradient(
-        width * 0.85,
-        height * 0.12,
-        40,
-        width * 0.85,
-        height * 0.12,
-        Math.max(width, height) * 0.65
-      );
-      glow.addColorStop(0, "rgba(225, 29, 72, 0.24)");
-      glow.addColorStop(1, "rgba(9, 9, 11, 0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(0, 0, width, height);
+        const glow = ctx.createRadialGradient(
+          width * 0.85,
+          height * 0.12,
+          40,
+          width * 0.85,
+          height * 0.12,
+          Math.max(width, height) * 0.65
+        );
+        glow.addColorStop(0, "rgba(225, 29, 72, 0.24)");
+        glow.addColorStop(1, "rgba(9, 9, 11, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, width, height);
 
-      let posterImg: HTMLImageElement | null = null;
-      if (posterUrl) {
-        try {
-          posterImg = await loadPosterImage(posterUrl);
-        } catch {
-          posterImg = null;
+        let posterImg: HTMLImageElement | null = null;
+        if (posterUrl) {
+          try {
+            const loaded = await loadPosterImage(posterUrl);
+            posterImg = loaded.img;
+            loadedObjectUrl = loaded.objectUrl;
+          } catch {
+            posterImg = null;
+          }
         }
-      }
-      if (cancelled) return;
+        if (cancelled) return;
 
       const diary = getDiaryEntry(mediaKey);
       const personalRating = diary?.rating || 0;
@@ -295,8 +332,12 @@ export function ShareCardDialog({
         ctx.font = "500 22px sans-serif";
         ctx.fillText("xarrstreams.neuxie.my.id", width - 360, 610);
       }
-
-      setRendering(false);
+      } finally {
+        if (loadedObjectUrl) {
+          URL.revokeObjectURL(loadedObjectUrl);
+        }
+        setRendering(false);
+      }
     };
 
     void renderCard();
@@ -306,6 +347,7 @@ export function ShareCardDialog({
     };
   }, [
     open,
+    canvasEl,
     format,
     width,
     height,
@@ -320,10 +362,9 @@ export function ShareCardDialog({
   ]);
 
   const handleDownload = () => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!canvasEl) return;
     try {
-      const dataUrl = canvas.toDataURL("image/png");
+      const dataUrl = canvasEl.toDataURL("image/png");
       const safeName = title
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, "-")
@@ -397,7 +438,7 @@ export function ShareCardDialog({
 
         <div className="flex justify-center rounded-2xl border border-white/[0.08] bg-[#09090B] p-3">
           <canvas
-            ref={canvasRef}
+            ref={setCanvasEl}
             role="img"
             aria-label={`Share card preview for ${title}`}
             className={cn(
