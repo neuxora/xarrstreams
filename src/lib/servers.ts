@@ -5,7 +5,7 @@ import {
 } from "@/lib/vidrift";
 import type { MediaType } from "@/types/media";
 
-export type PlayerServerId = "vidrift" | "vidlink" | "vidsrc" | "autoembed";
+export type PlayerServerId = "vidrift" | "vidlink" | "vidsrc";
 
 export interface PlayerServerConfig {
   id: PlayerServerId;
@@ -30,12 +30,6 @@ const SERVERS: PlayerServerConfig[] = [
   {
     id: "vidsrc",
     label: "VidSrc",
-    supportsSandbox: true,
-    supportsAnime: true,
-  },
-  {
-    id: "autoembed",
-    label: "AutoEmbed",
     supportsSandbox: true,
     supportsAnime: false,
   },
@@ -69,22 +63,12 @@ export function buildServerEmbedUrl(
     return `https://vidlink.pro/anime/${target.id}/${target.episode}/${opts.dub ? "dub" : "sub"}`;
   }
 
-  if (serverId === "vidsrc") {
-    if (target.mediaType === "movie") {
-      return `https://vidsrc.cc/v2/embed/movie/${target.id}`;
-    }
-    if (target.mediaType === "tv") {
-      return `https://vidsrc.cc/v2/embed/tv/${target.id}/${target.season}/${target.episode}`;
-    }
-    return `https://vidsrc.cc/v2/embed/anime/ani${target.id}/${target.episode}/${opts.dub ? "dub" : "sub"}`;
-  }
-
-  // autoembed (movie & tv)
+  // vidsrc.to (movie & tv)
   if (target.mediaType === "movie") {
-    return `https://player.autoembed.cc/embed/movie/${target.id}`;
+    return `https://vidsrc.to/embed/movie/${target.id}`;
   }
   if (target.mediaType === "tv") {
-    return `https://player.autoembed.cc/embed/tv/${target.id}/${target.season}/${target.episode}`;
+    return `https://vidsrc.to/embed/tv/${target.id}/${target.season}/${target.episode}`;
   }
 
   return buildVidRiftUrl(target, opts);

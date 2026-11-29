@@ -84,6 +84,12 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await expect(
       page.locator('iframe[src*="vidlink.pro/movie/438631"]')
     ).not.toHaveAttribute("sandbox", /.*/);
+
+    const vidsrcBtn = page.getByRole("button", { name: /^vidsrc$/i });
+    await vidsrcBtn.click();
+    await expect(
+      page.locator('iframe[src*="vidsrc.to/embed/movie/438631"]')
+    ).toBeVisible();
   });
 
   test("Watch TV (/watch/tv/1399/1/1) loads VidRift iframe WITHOUT sandbox", async ({
