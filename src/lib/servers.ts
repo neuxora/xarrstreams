@@ -59,6 +59,7 @@ export type ServerTarget =
 export interface ServerEmbedOptions {
   brand?: string;
   brandColor?: string;
+  autoplay?: boolean;
   dub?: boolean;
   startAt?: number;
   malId?: number | null;
@@ -70,6 +71,7 @@ export function buildServerEmbedUrl(
   opts: ServerEmbedOptions = {}
 ): string {
   const colorHex = (opts.brandColor || "E11D48").replace("#", "");
+  const autoplayEnabled = opts.autoplay !== false;
   const effectiveServer: PlayerServerId =
     serverId === "bingeapi" && target.mediaType === "anime"
       ? "vidly"
@@ -77,7 +79,7 @@ export function buildServerEmbedUrl(
 
   if (effectiveServer === "bingeapi") {
     const query = new URLSearchParams({
-      autoplay: "0",
+      autoplay: autoplayEnabled ? "1" : "0",
       color: colorHex,
     });
     const qs = query.toString();
@@ -93,7 +95,7 @@ export function buildServerEmbedUrl(
   if (effectiveServer === "vidly") {
     const query = new URLSearchParams({
       color: colorHex,
-      autoplay: "false",
+      autoplay: autoplayEnabled ? "true" : "false",
       nextEpisode: "true",
       episodeSelector: "true",
     });
@@ -114,7 +116,7 @@ export function buildServerEmbedUrl(
   // 1337embed.wtf
   const query = new URLSearchParams({
     color: colorHex,
-    autoplay: "0",
+    autoplay: autoplayEnabled ? "1" : "0",
     audio: opts.dub ? "dub" : "sub",
     wm: (opts.brand || "XarrStreams").slice(0, 40),
   });

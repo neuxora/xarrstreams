@@ -21,6 +21,8 @@ export interface Messages {
     languageEnglish: string;
     ambientGlowTitle: string;
     ambientGlowDesc: string;
+    autoplayTitle: string;
+    autoplayDesc: string;
     defaultSubLabel: string;
     backupTitle: string;
     backupDesc: string;
@@ -223,6 +225,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       ambientGlowTitle: "Cahaya Bioskop Ambien",
       ambientGlowDesc:
         "Efek cahaya latar lembut di belakang pemutar video 16:9.",
+      autoplayTitle: "Putar Otomatis",
+      autoplayDesc: "Langsung mulai video saat membuka halaman tonton.",
       defaultSubLabel: "Bahasa Subtitle Bawaan",
       backupTitle: "Cadangkan & Pulihkan Data",
       backupDesc:
@@ -451,6 +455,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       languageEnglish: "English",
       ambientGlowTitle: "Ambient Cinema Glow",
       ambientGlowDesc: "Soft backdrop glow behind the 16:9 video player.",
+      autoplayTitle: "Autoplay Player",
+      autoplayDesc: "Start playback automatically when opening a watch page.",
       defaultSubLabel: "Default Subtitle Language",
       backupTitle: "Backup & Restore Data",
       backupDesc:

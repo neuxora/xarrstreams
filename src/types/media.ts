@@ -199,6 +199,7 @@ export type AppLocale = "id" | "en";
 
 export interface UserSettings {
   ambientGlow: boolean;
+  autoplay: boolean;
   defaultSub: string;
   locale: AppLocale;
 }

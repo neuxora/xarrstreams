@@ -59,6 +59,7 @@ export function VidRiftPlayer({
   const lastSyncedTimeRef = React.useRef<number>(-1);
 
   const [ambientGlow, setAmbientGlow] = React.useState(true);
+  const [autoplay, setAutoplay] = React.useState(true);
   const [savedStartAt, setSavedStartAt] = React.useState(0);
   const [playerError, setPlayerError] = React.useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = React.useState(0);
@@ -74,6 +75,7 @@ export function VidRiftPlayer({
     const syncSettings = () => {
       const s = getUserSettings();
       setAmbientGlow(s.ambientGlow);
+      setAutoplay(s.autoplay);
     };
     syncSettings();
     window.addEventListener(STORAGE_SYNC_EVENT, syncSettings);
@@ -108,6 +110,7 @@ export function VidRiftPlayer({
         {
           brand,
           brandColor,
+          autoplay,
           startAt: savedStartAt,
         }
       );
@@ -120,6 +123,7 @@ export function VidRiftPlayer({
         {
           brand,
           brandColor,
+          autoplay,
           startAt: savedStartAt,
         }
       );
@@ -131,6 +135,7 @@ export function VidRiftPlayer({
       {
         brand,
         brandColor,
+        autoplay,
         dub,
         startAt: savedStartAt,
         malId,
@@ -143,6 +148,7 @@ export function VidRiftPlayer({
     season,
     episode,
     isAnimeMovie,
+    autoplay,
     dub,
     savedStartAt,
     malId,

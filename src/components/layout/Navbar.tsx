@@ -260,6 +260,37 @@ export function Navbar() {
             <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#1E1E24]/70 p-4">
               <div>
                 <p className="text-sm font-medium text-[#FAFAFA]">
+                  {t.settings.autoplayTitle}
+                </p>
+                <p className="text-xs text-[#A1A1AA]">
+                  {t.settings.autoplayDesc}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={settings.autoplay}
+                aria-label={t.settings.autoplayTitle}
+                onClick={() => updateSettings({ autoplay: !settings.autoplay })}
+                className={cn(
+                  "relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-white/10 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                  settings.autoplay ? "bg-[#F7F4EF]" : "bg-[#09090B]"
+                )}
+              >
+                <span
+                  className={cn(
+                    "inline-block h-5 w-5 rounded-full transition-transform",
+                    settings.autoplay
+                      ? "translate-x-6 bg-[#09090B]"
+                      : "translate-x-1 bg-[#A1A1AA]"
+                  )}
+                />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-4 rounded-xl border border-white/[0.08] bg-[#1E1E24]/70 p-4">
+              <div>
+                <p className="text-sm font-medium text-[#FAFAFA]">
                   {t.settings.ambientGlowTitle}
                 </p>
                 <p className="text-xs text-[#A1A1AA]">
