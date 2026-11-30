@@ -249,6 +249,52 @@ export interface Messages {
     xpLogEmpty: string;
     publicProfileTitle: string;
     joinCta: string;
+    tabOverview: string;
+    tabBadges: string;
+    tabSettings: string;
+    filterAll: string;
+    filterUnlocked: string;
+    filterLocked: string;
+    adminPanel: string;
+    xpRemaining: string;
+    publicUrlPreview: string;
+    adminRequiredError: string;
+    unlockedCountLabel: string;
+  };
+  admin: {
+    title: string;
+    subtitle: string;
+    backToProfile: string;
+    refresh: string;
+    kpiUsers: string;
+    kpiActiveToday: string;
+    kpiTotalXp: string;
+    kpiSavedItems: string;
+    tabUsers: string;
+    tabActivity: string;
+    tabSystem: string;
+    searchPlaceholder: string;
+    adjustXp: string;
+    adjustXpDesc: string;
+    xpDeltaLabel: string;
+    reasonLabel: string;
+    applyXp: string;
+    makeAdmin: string;
+    revokeAdmin: string;
+    deleteUser: string;
+    confirmDeleteTitle: string;
+    confirmDeleteDesc: string;
+    cancel: string;
+    systemHealthy: string;
+    systemMissing: string;
+    noUsersFound: string;
+    noActivity: string;
+    roleAdmin: string;
+    roleUser: string;
+    publicLabel: string;
+    privateLabel: string;
+    updatedSuccess: string;
+    deletedSuccess: string;
   };
   shareCard: {
     title: string;
@@ -563,6 +609,52 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       xpLogEmpty: "Mulai tonton video atau tulis Diary untuk mulai mengumpulkan XP.",
       publicProfileTitle: "Profil Publik XarrStreams",
       joinCta: "Buat Profil di XarrStreams",
+      tabOverview: "Ringkasan",
+      tabBadges: "Badge & Gelar",
+      tabSettings: "Pengaturan Profil",
+      filterAll: "Semua",
+      filterUnlocked: "Terbuka",
+      filterLocked: "Terkunci",
+      adminPanel: "Panel Admin",
+      xpRemaining: "XP lagi",
+      publicUrlPreview: "Tautan publik:",
+      adminRequiredError: "Akses khusus Admin XarrStreams.",
+      unlockedCountLabel: "Badge Terbuka",
+    },
+    admin: {
+      title: "Dashboard Admin XarrStreams",
+      subtitle: "Kelola pengguna, XP penonton, hak akses admin, aktivitas global, dan kesehatan sistem.",
+      backToProfile: "Kembali ke Profil",
+      refresh: "Muat Ulang",
+      kpiUsers: "Total Pengguna",
+      kpiActiveToday: "Aktif Hari Ini",
+      kpiTotalXp: "Total XP Global",
+      kpiSavedItems: "Item Daftar Saya",
+      tabUsers: "Pengguna",
+      tabActivity: "Aktivitas XP Global",
+      tabSystem: "Status Sistem",
+      searchPlaceholder: "Cari nama, email, atau @username...",
+      adjustXp: "Atur XP",
+      adjustXpDesc: "Tambah atau kurangi XP pengguna secara manual beserta alasannya.",
+      xpDeltaLabel: "Perubahan XP",
+      reasonLabel: "Alasan",
+      applyXp: "Terapkan XP",
+      makeAdmin: "Jadikan Admin",
+      revokeAdmin: "Cabut Admin",
+      deleteUser: "Hapus",
+      confirmDeleteTitle: "Hapus Akun Pengguna",
+      confirmDeleteDesc: "Semua data profil, XP, Daftar Saya, dan riwayat tontonan akun ini akan dihapus permanen.",
+      cancel: "Batal",
+      systemHealthy: "Terhubung",
+      systemMissing: "Belum Dikonfigurasi",
+      noUsersFound: "Tidak ada pengguna yang cocok.",
+      noActivity: "Belum ada aktivitas XP tercatat.",
+      roleAdmin: "Admin",
+      roleUser: "Pengguna",
+      publicLabel: "Publik",
+      privateLabel: "Privat",
+      updatedSuccess: "Data pengguna diperbarui",
+      deletedSuccess: "Pengguna berhasil dihapus",
     },
     shareCard: {
       title: "Buat Kartu Bagikan",
@@ -874,6 +966,52 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       xpLogEmpty: "Watch videos or write Diary entries to start earning XP.",
       publicProfileTitle: "XarrStreams Public Profile",
       joinCta: "Create Your Profile",
+      tabOverview: "Overview",
+      tabBadges: "Badges & Title",
+      tabSettings: "Profile Settings",
+      filterAll: "All",
+      filterUnlocked: "Unlocked",
+      filterLocked: "Locked",
+      adminPanel: "Admin Panel",
+      xpRemaining: "XP left",
+      publicUrlPreview: "Public link:",
+      adminRequiredError: "Admin access is required.",
+      unlockedCountLabel: "Badges Unlocked",
+    },
+    admin: {
+      title: "XarrStreams Admin Dashboard",
+      subtitle: "Manage users, viewer XP, admin roles, global XP logs, and system health.",
+      backToProfile: "Back to Profile",
+      refresh: "Refresh",
+      kpiUsers: "Total Users",
+      kpiActiveToday: "Active Today",
+      kpiTotalXp: "Global Total XP",
+      kpiSavedItems: "My List Items",
+      tabUsers: "Users",
+      tabActivity: "Global XP Activity",
+      tabSystem: "System Status",
+      searchPlaceholder: "Search name, email, or @username...",
+      adjustXp: "Adjust XP",
+      adjustXpDesc: "Add or deduct user XP manually with an audit reason.",
+      xpDeltaLabel: "XP Delta",
+      reasonLabel: "Reason",
+      applyXp: "Apply XP",
+      makeAdmin: "Make Admin",
+      revokeAdmin: "Revoke Admin",
+      deleteUser: "Delete",
+      confirmDeleteTitle: "Delete User Account",
+      confirmDeleteDesc: "This permanently deletes this user profile, XP history, My List, and watch progress.",
+      cancel: "Cancel",
+      systemHealthy: "Connected",
+      systemMissing: "Not Configured",
+      noUsersFound: "No matching users found.",
+      noActivity: "No XP activity recorded yet.",
+      roleAdmin: "Admin",
+      roleUser: "User",
+      publicLabel: "Public",
+      privateLabel: "Private",
+      updatedSuccess: "User updated",
+      deletedSuccess: "User deleted",
     },
     shareCard: {
       title: "Create Share Card",

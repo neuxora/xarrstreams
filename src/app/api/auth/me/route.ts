@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { desc, eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { users, xpEvents } from "@/db/schema";
-import { getSessionFromRequest, isGoogleAuthConfigured } from "@/lib/auth";
+import {
+  getSessionFromRequest,
+  isGoogleAuthConfigured,
+  resolveIsAdmin,
+} from "@/lib/auth";
 
 export async function GET(request: Request) {
   const configured = isGoogleAuthConfigured();
@@ -33,6 +37,8 @@ export async function GET(request: Request) {
         streakDays: 0,
         equippedBadge: "early-adopter",
         unlockedBadges: ["early-adopter"],
+        role: "user",
+        isAdmin: resolveIsAdmin(session.email, "user"),
         isPublic: true,
       },
       events: [],
@@ -77,6 +83,8 @@ export async function GET(request: Request) {
       streakDays: user.streakDays,
       equippedBadge: user.equippedBadge,
       unlockedBadges: user.unlockedBadges,
+      role: user.role,
+      isAdmin: resolveIsAdmin(user.email, user.role),
       isPublic: user.isPublic,
     },
     events: recentEvents.map((ev) => ({

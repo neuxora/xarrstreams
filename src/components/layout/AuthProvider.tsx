@@ -18,6 +18,8 @@ export interface AuthUserProfile {
   streakDays: number;
   equippedBadge: string | null;
   unlockedBadges: string[];
+  role: string;
+  isAdmin: boolean;
   isPublic: boolean;
 }
 

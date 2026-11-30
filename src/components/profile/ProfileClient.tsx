@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   Award,
@@ -11,8 +12,11 @@ import {
   LogOut,
   Save,
   Share2,
+  Shield,
   Sparkles,
+  Trophy,
   User as UserIcon,
+  Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/layout/AuthProvider";
@@ -20,6 +24,7 @@ import { useI18n } from "@/components/layout/LanguageProvider";
 import { ProfileCardDialog } from "@/components/profile/ProfileCardDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ACHIEVEMENT_BADGES,
   getBadgeById,
@@ -39,6 +44,8 @@ import {
 } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 
+type BadgeFilter = "all" | "unlocked" | "locked";
+
 export function ProfileClient() {
   const searchParams = useSearchParams();
   const { locale, t } = useI18n();
@@ -55,6 +62,7 @@ export function ProfileClient() {
   const [usernameInput, setUsernameInput] = React.useState("");
   const [bioInput, setBioInput] = React.useState("");
   const [isPublicInput, setIsPublicInput] = React.useState(true);
+  const [badgeFilter, setBadgeFilter] = React.useState<BadgeFilter>("all");
   const [saving, setSaving] = React.useState(false);
   const [cardOpen, setCardOpen] = React.useState(false);
 
@@ -76,10 +84,17 @@ export function ProfileClient() {
       toast.success(t.profile.welcomeToast);
     } else if (authError === "not_configured") {
       toast.error(t.profile.oauthNotConfigured);
+    } else if (authError === "admin_required") {
+      toast.error(t.profile.adminRequiredError);
     } else if (authError) {
       toast.error(`Auth error: ${authError}`);
     }
-  }, [searchParams, t.profile.oauthNotConfigured, t.profile.welcomeToast]);
+  }, [
+    searchParams,
+    t.profile.adminRequiredError,
+    t.profile.oauthNotConfigured,
+    t.profile.welcomeToast,
+  ]);
 
   const activeName =
     authenticated && user ? user.name || "Viewer" : localProfile.name;
@@ -110,6 +125,18 @@ export function ProfileClient() {
 
   const tierProgress = getTierProgress(activeXp);
   const equippedBadgeObj = getBadgeById(activeEquippedBadge);
+  const remainingXp = tierProgress.nextTier
+    ? Math.max(0, tierProgress.nextTierXp - activeXp)
+    : 0;
+
+  const filteredBadges = React.useMemo(() => {
+    return ACHIEVEMENT_BADGES.filter((b) => {
+      const unlocked = activeBadges.includes(b.id);
+      if (badgeFilter === "unlocked") return unlocked;
+      if (badgeFilter === "locked") return !unlocked;
+      return true;
+    });
+  }, [activeBadges, badgeFilter]);
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -185,7 +212,7 @@ export function ProfileClient() {
   if (!mounted) {
     return (
       <div className="mx-auto max-w-6xl space-y-6 px-4 pb-24 pt-24 sm:px-8">
-        <div className="h-44 rounded-3xl border border-white/[0.08] bg-[#121215]" />
+        <div className="h-52 rounded-3xl border border-white/[0.08] bg-[#121215]" />
       </div>
     );
   }
@@ -212,12 +239,20 @@ export function ProfileClient() {
         </div>
       )}
 
-      {/* Profile Header & Tier Progress */}
-      <section className="rounded-3xl border border-white/[0.08] bg-[#121215] p-6 sm:p-8">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-center">
-          <div className="flex items-center gap-5">
+      {/* Editorial Cinema Banner */}
+      <section className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#121215] p-6 sm:p-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 opacity-20"
+          style={{
+            background: `radial-gradient(circle at 88% 12%, ${tierProgress.tier.color}, transparent 55%)`,
+          }}
+        />
+
+        <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
+          <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <div
-              className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#09090B] text-2xl font-bold text-[#FAFAFA]"
+              className="relative flex h-22 w-22 shrink-0 items-center justify-center rounded-full bg-[#09090B]"
               style={{ boxShadow: `0 0 0 3px ${tierProgress.tier.color}` }}
             >
               {authenticated && user?.image ? (
@@ -227,11 +262,11 @@ export function ProfileClient() {
                   className="h-full w-full rounded-full object-cover"
                 />
               ) : (
-                <UserIcon className="h-8 w-8 text-[#A1A1AA]" />
+                <UserIcon className="h-9 w-9 text-[#A1A1AA]" />
               )}
             </div>
 
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge
                   style={{
@@ -249,13 +284,20 @@ export function ProfileClient() {
                     {getBadgeName(equippedBadgeObj, locale)}
                   </Badge>
                 )}
+
+                {authenticated && user?.isAdmin && (
+                  <Badge variant="live">
+                    <Shield className="mr-1 h-3 w-3" aria-hidden="true" />
+                    Admin
+                  </Badge>
+                )}
               </div>
 
               <h1 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA] sm:text-3xl">
                 {activeName}
               </h1>
 
-              <p className="text-xs text-[#A1A1AA]">
+              <p className="max-w-xl text-xs leading-relaxed text-[#A1A1AA]">
                 {authenticated && activeUsername
                   ? `@${activeUsername}`
                   : t.profile.profileTitle}
@@ -265,6 +307,15 @@ export function ProfileClient() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            {authenticated && user?.isAdmin && (
+              <Button asChild size="sm">
+                <Link href="/admin" prefetch={false}>
+                  <Shield className="h-4 w-4" aria-hidden="true" />
+                  {t.profile.adminPanel}
+                </Link>
+              </Button>
+            )}
+
             <Button
               type="button"
               variant="secondary"
@@ -286,235 +337,321 @@ export function ProfileClient() {
                 {t.profile.sharePublicUrl}
               </Button>
             )}
-
-            {authenticated && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void logout()}
-              >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
-                {t.profile.signOut}
-              </Button>
-            )}
-          </div>
-        </div>
-
-        {/* XP Progress Bar & Streak Row */}
-        <div className="mt-6 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-[#FAFAFA] tabular-nums">
-              {activeXp.toLocaleString()} XP
-            </span>
-            <span className="text-[#A1A1AA] tabular-nums">
-              {tierProgress.nextTier
-                ? `${t.profile.nextTierLabel} ${tierProgress.nextTier.name}: ${tierProgress.nextTierXp.toLocaleString()} XP`
-                : t.profile.maxTierReached}
-            </span>
-          </div>
-
-          <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#1E1E24]">
-            <div
-              className="h-full rounded-full transition-all duration-500"
-              style={{
-                width: `${tierProgress.progressPct}%`,
-                backgroundColor: tierProgress.tier.color,
-              }}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-6 pt-2 text-xs text-[#A1A1AA] tabular-nums">
-            <span className="inline-flex items-center gap-1.5 text-[#FAFAFA]">
-              <Flame className="h-4 w-4 text-[#FB923C]" aria-hidden="true" />
-              {t.profile.streakLabel}: {activeStreak}d
-            </span>
-            <span>
-              {t.profile.dailyCapLabel}: {activeDailyXp}/
-              {XP_RULES.DAILY_WATCH_CAP} XP
-            </span>
-            <span>
-              {t.profile.equippedTitle}:{" "}
-              {equippedBadgeObj
-                ? getBadgeName(equippedBadgeObj, locale)
-                : t.profile.noTitleEquipped}
-            </span>
           </div>
         </div>
       </section>
 
-      {/* Edit Profile & Recent XP Log */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-white/[0.08] bg-[#121215] p-6">
-          <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
-            {t.profile.editProfileTitle}
-          </h2>
-          <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
-            <div className="space-y-1.5">
-              <label
-                htmlFor="profile-name"
-                className="text-xs font-medium text-[#A1A1AA]"
-              >
-                {t.profile.nameLabel}
-              </label>
-              <input
-                id="profile-name"
-                type="text"
-                maxLength={60}
-                value={nameInput}
-                onChange={(e) => setNameInput(e.target.value)}
-                className="h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 text-sm text-[#FAFAFA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
+      {/* 3-Tab Workspace */}
+      <Tabs defaultValue="overview" className="space-y-6">
+        <TabsList className="flex-wrap">
+          <TabsTrigger value="overview">{t.profile.tabOverview}</TabsTrigger>
+          <TabsTrigger value="badges">
+            {t.profile.tabBadges} ({activeBadges.length}/
+            {ACHIEVEMENT_BADGES.length})
+          </TabsTrigger>
+          <TabsTrigger value="settings">{t.profile.tabSettings}</TabsTrigger>
+        </TabsList>
+
+        {/* Tab 1: Overview */}
+        <TabsContent value="overview" className="space-y-6">
+          <section className="rounded-2xl border border-white/[0.08] bg-[#121215] p-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span className="font-semibold text-[#FAFAFA] tabular-nums">
+                {activeXp.toLocaleString()} XP · {tierProgress.tier.name}
+              </span>
+              <span className="text-[#A1A1AA] tabular-nums">
+                {tierProgress.nextTier
+                  ? `${t.profile.nextTierLabel} ${tierProgress.nextTier.name} (${remainingXp.toLocaleString()} ${t.profile.xpRemaining})`
+                  : t.profile.maxTierReached}
+              </span>
+            </div>
+
+            <div className="mt-3 h-3 w-full overflow-hidden rounded-full bg-[#1E1E24]">
+              <div
+                className="h-full rounded-full transition-all duration-500"
+                style={{
+                  width: `${tierProgress.progressPct}%`,
+                  backgroundColor: tierProgress.tier.color,
+                }}
               />
             </div>
 
-            {authenticated && (
+            <div className="mt-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
+              <div className="rounded-xl border border-white/[0.06] bg-[#09090B]/70 p-4">
+                <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
+                  <Zap className="h-3.5 w-3.5 text-[#FACC15]" aria-hidden="true" />
+                  <span>{t.profile.levelLabel}</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl font-bold text-[#FAFAFA] tabular-nums">
+                  Lv.{tierProgress.level}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-white/[0.06] bg-[#09090B]/70 p-4">
+                <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
+                  <Flame className="h-3.5 w-3.5 text-[#FB923C]" aria-hidden="true" />
+                  <span>{t.profile.streakLabel}</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl font-bold text-[#FAFAFA] tabular-nums">
+                  {activeStreak}d
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-white/[0.06] bg-[#09090B]/70 p-4">
+                <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
+                  <span>{t.profile.dailyCapLabel}</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl font-bold text-[#FAFAFA] tabular-nums">
+                  {activeDailyXp}/{XP_RULES.DAILY_WATCH_CAP}
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-white/[0.06] bg-[#09090B]/70 p-4">
+                <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
+                  <Trophy className="h-3.5 w-3.5 text-[#E11D48]" aria-hidden="true" />
+                  <span>{t.profile.unlockedCountLabel}</span>
+                </div>
+                <p className="mt-1.5 font-display text-2xl font-bold text-[#FAFAFA] tabular-nums">
+                  {activeBadges.length}/{ACHIEVEMENT_BADGES.length}
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section className="rounded-2xl border border-white/[0.08] bg-[#121215] p-6">
+            <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
+              {t.profile.xpLogTitle}
+            </h2>
+            {activeEvents.length === 0 ? (
+              <p className="mt-4 text-sm text-[#A1A1AA]">
+                {t.profile.xpLogEmpty}
+              </p>
+            ) : (
+              <ul className="mt-4 space-y-2.5">
+                {activeEvents.slice(0, 10).map((ev) => (
+                  <li
+                    key={ev.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#09090B]/70 px-4 py-3 text-xs"
+                  >
+                    <span className="truncate text-[#FAFAFA]">
+                      {ev.label || ev.eventType}
+                    </span>
+                    <span className="shrink-0 font-semibold text-[#34D399] tabular-nums">
+                      +{ev.amount} XP
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </TabsContent>
+
+        {/* Tab 2: Badges & Title */}
+        <TabsContent value="badges" className="space-y-5">
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-5 sm:flex-row sm:items-center">
+            <div className="space-y-1">
+              <p className="text-xs text-[#A1A1AA]">{t.profile.equippedTitle}</p>
+              <p className="text-sm font-semibold text-[#FAFAFA]">
+                {equippedBadgeObj
+                  ? getBadgeName(equippedBadgeObj, locale)
+                  : t.profile.noTitleEquipped}
+              </p>
+              <p className="text-xs text-[#A1A1AA]">{t.profile.badgesSubtitle}</p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {(["all", "unlocked", "locked"] as const).map((mode) => {
+                const label =
+                  mode === "all"
+                    ? t.profile.filterAll
+                    : mode === "unlocked"
+                      ? t.profile.filterUnlocked
+                      : t.profile.filterLocked;
+                const active = badgeFilter === mode;
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setBadgeFilter(mode)}
+                    className={cn(
+                      "min-h-[36px] cursor-pointer rounded-full px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                      active
+                        ? "bg-[#F7F4EF] text-[#09090B]"
+                        : "border border-white/10 bg-[#09090B] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                    )}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+            {filteredBadges.map((badge) => {
+              const unlocked = activeBadges.includes(badge.id);
+              const equipped = activeEquippedBadge === badge.id;
+
+              return (
+                <button
+                  key={badge.id}
+                  type="button"
+                  disabled={!unlocked}
+                  onClick={() => void handleToggleBadge(badge.id)}
+                  className={cn(
+                    "flex items-start gap-3.5 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                    unlocked
+                      ? equipped
+                        ? "cursor-pointer border-[#F7F4EF] bg-[#17171B]"
+                        : "cursor-pointer border-white/[0.08] bg-[#121215] hover:border-white/20"
+                      : "cursor-not-allowed border-white/[0.05] bg-[#0B0B0E] opacity-55"
+                  )}
+                >
+                  <div
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#09090B]"
+                    style={unlocked ? { color: badge.accent } : undefined}
+                  >
+                    {unlocked ? (
+                      equipped ? (
+                        <Check className="h-5 w-5" aria-hidden="true" />
+                      ) : (
+                        <Award className="h-5 w-5" aria-hidden="true" />
+                      )
+                    ) : (
+                      <Lock
+                        className="h-4 w-4 text-[#71717A]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-[#FAFAFA]">
+                        {getBadgeName(badge, locale)}
+                      </span>
+                      <span className="text-[10px] font-medium text-[#A1A1AA]">
+                        {equipped
+                          ? t.profile.badgeEquipped
+                          : unlocked
+                            ? ""
+                            : t.profile.badgeLocked}
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-[#A1A1AA]">
+                      {getBadgeDesc(badge, locale)}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </TabsContent>
+
+        {/* Tab 3: Profile Settings */}
+        <TabsContent value="settings">
+          <section className="max-w-2xl rounded-2xl border border-white/[0.08] bg-[#121215] p-6">
+            <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
+              {t.profile.editProfileTitle}
+            </h2>
+            <form onSubmit={handleSaveProfile} className="mt-4 space-y-4">
               <div className="space-y-1.5">
                 <label
-                  htmlFor="profile-username"
+                  htmlFor="profile-name"
                   className="text-xs font-medium text-[#A1A1AA]"
                 >
-                  {t.profile.usernameLabel}
+                  {t.profile.nameLabel}
                 </label>
                 <input
-                  id="profile-username"
+                  id="profile-name"
                   type="text"
-                  maxLength={24}
-                  value={usernameInput}
-                  onChange={(e) => setUsernameInput(e.target.value.toLowerCase())}
+                  maxLength={60}
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
                   className="h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 text-sm text-[#FAFAFA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
                 />
               </div>
-            )}
 
-            <div className="space-y-1.5">
-              <label
-                htmlFor="profile-bio"
-                className="text-xs font-medium text-[#A1A1AA]"
-              >
-                {t.profile.bioLabel}
-              </label>
-              <input
-                id="profile-bio"
-                type="text"
-                maxLength={180}
-                value={bioInput}
-                onChange={(e) => setBioInput(e.target.value)}
-                className="h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 text-sm text-[#FAFAFA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
-              />
-            </div>
-
-            {authenticated && (
-              <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[#D4D4D8]">
-                <input
-                  type="checkbox"
-                  checked={isPublicInput}
-                  onChange={(e) => setIsPublicInput(e.target.checked)}
-                  className="h-4 w-4 rounded border-white/20 bg-[#09090B] accent-[#E11D48]"
-                />
-                <span>{t.profile.publicToggleLabel}</span>
-              </label>
-            )}
-
-            <Button type="submit" size="sm" disabled={saving}>
-              <Save className="h-4 w-4" aria-hidden="true" />
-              {saving ? t.profile.savingProfile : t.profile.saveProfile}
-            </Button>
-          </form>
-        </section>
-
-        <section className="rounded-2xl border border-white/[0.08] bg-[#121215] p-6">
-          <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
-            {t.profile.xpLogTitle}
-          </h2>
-          {activeEvents.length === 0 ? (
-            <p className="mt-4 text-sm text-[#A1A1AA]">{t.profile.xpLogEmpty}</p>
-          ) : (
-            <ul className="mt-4 space-y-2.5">
-              {activeEvents.slice(0, 8).map((ev) => (
-                <li
-                  key={ev.id}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#09090B]/70 px-3.5 py-2.5 text-xs"
-                >
-                  <span className="truncate text-[#FAFAFA]">
-                    {ev.label || ev.eventType}
-                  </span>
-                  <span className="shrink-0 font-semibold text-[#34D399] tabular-nums">
-                    +{ev.amount} XP
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
-
-      {/* 12 Achievement Badges Gallery */}
-      <section className="space-y-4">
-        <div>
-          <h2 className="font-display text-xl font-semibold text-[#FAFAFA]">
-            {t.profile.badgesTitle} ({activeBadges.length}/
-            {ACHIEVEMENT_BADGES.length})
-          </h2>
-          <p className="text-xs text-[#A1A1AA]">{t.profile.badgesSubtitle}</p>
-        </div>
-
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-          {ACHIEVEMENT_BADGES.map((badge) => {
-            const unlocked = activeBadges.includes(badge.id);
-            const equipped = activeEquippedBadge === badge.id;
-
-            return (
-              <button
-                key={badge.id}
-                type="button"
-                disabled={!unlocked}
-                onClick={() => void handleToggleBadge(badge.id)}
-                className={cn(
-                  "flex items-start gap-3.5 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
-                  unlocked
-                    ? equipped
-                      ? "cursor-pointer border-[#F7F4EF] bg-[#17171B]"
-                      : "cursor-pointer border-white/[0.08] bg-[#121215] hover:border-white/20"
-                    : "cursor-not-allowed border-white/[0.05] bg-[#0B0B0E] opacity-55"
-                )}
-              >
-                <div
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#09090B]"
-                  style={unlocked ? { color: badge.accent } : undefined}
-                >
-                  {unlocked ? (
-                    equipped ? (
-                      <Check className="h-5 w-5" aria-hidden="true" />
-                    ) : (
-                      <Award className="h-5 w-5" aria-hidden="true" />
-                    )
-                  ) : (
-                    <Lock className="h-4 w-4 text-[#71717A]" aria-hidden="true" />
+              {authenticated && (
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="profile-username"
+                    className="text-xs font-medium text-[#A1A1AA]"
+                  >
+                    {t.profile.usernameLabel}
+                  </label>
+                  <input
+                    id="profile-username"
+                    type="text"
+                    maxLength={24}
+                    value={usernameInput}
+                    onChange={(e) =>
+                      setUsernameInput(e.target.value.toLowerCase())
+                    }
+                    className="h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 text-sm text-[#FAFAFA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
+                  />
+                  {usernameInput && (
+                    <p className="text-[11px] text-[#71717A]">
+                      {t.profile.publicUrlPreview} xarrstreams.neuxie.my.id/u/
+                      {usernameInput}
+                    </p>
                   )}
                 </div>
+              )}
 
-                <div className="min-w-0 flex-1 space-y-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-[#FAFAFA]">
-                      {getBadgeName(badge, locale)}
-                    </span>
-                    <span className="text-[10px] font-medium text-[#A1A1AA]">
-                      {equipped
-                        ? t.profile.badgeEquipped
-                        : unlocked
-                          ? ""
-                          : t.profile.badgeLocked}
-                    </span>
-                  </div>
-                  <p className="text-xs leading-relaxed text-[#A1A1AA]">
-                    {getBadgeDesc(badge, locale)}
-                  </p>
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      </section>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="profile-bio"
+                  className="text-xs font-medium text-[#A1A1AA]"
+                >
+                  {t.profile.bioLabel}
+                </label>
+                <input
+                  id="profile-bio"
+                  type="text"
+                  maxLength={180}
+                  value={bioInput}
+                  onChange={(e) => setBioInput(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 text-sm text-[#FAFAFA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
+                />
+              </div>
+
+              {authenticated && (
+                <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[#D4D4D8]">
+                  <input
+                    type="checkbox"
+                    checked={isPublicInput}
+                    onChange={(e) => setIsPublicInput(e.target.checked)}
+                    className="h-4 w-4 rounded border-white/20 bg-[#09090B] accent-[#E11D48]"
+                  />
+                  <span>{t.profile.publicToggleLabel}</span>
+                </label>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+                <Button type="submit" size="sm" disabled={saving}>
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                  {saving ? t.profile.savingProfile : t.profile.saveProfile}
+                </Button>
+
+                {authenticated && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => void logout()}
+                  >
+                    <LogOut className="h-4 w-4" aria-hidden="true" />
+                    {t.profile.signOut}
+                  </Button>
+                )}
+              </div>
+            </form>
+          </section>
+        </TabsContent>
+      </Tabs>
 
       <ProfileCardDialog
         open={cardOpen}

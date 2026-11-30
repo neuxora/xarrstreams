@@ -1,4 +1,7 @@
 import { cookies } from "next/headers";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/db";
+import { users } from "@/db/schema";
 
 export const SESSION_COOKIE_NAME = "xarrstreams_session";
 export const OAUTH_STATE_COOKIE = "xarrstreams_oauth_state";
@@ -186,4 +189,50 @@ export function sanitizeUsernameBase(
     .replace(/[^a-z0-9_-]+/g, "")
     .slice(0, 18);
   return source.length >= 3 ? source : "viewer";
+}
+
+export function getAdminEmails(): string[] {
+  const raw = process.env.ADMIN_EMAILS || "";
+  return raw
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => e.length > 0);
+}
+
+export function isAdminEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  return getAdminEmails().includes(email.trim().toLowerCase());
+}
+
+export function resolveIsAdmin(
+  email: string | null | undefined,
+  role: string | null | undefined
+): boolean {
+  return isAdminEmail(email) || role === "admin";
+}
+
+export async function requireAdminFromRequest(request: Request): Promise<{
+  session: SessionPayload;
+  isSuperAdmin: boolean;
+} | null> {
+  const session = await getSessionFromRequest(request);
+  if (!session) return null;
+
+  const isSuper = isAdminEmail(session.email);
+  if (isSuper) {
+    return { session, isSuperAdmin: true };
+  }
+
+  const db = getDb();
+  if (!db) return null;
+
+  const rows = await db
+    .select({ role: users.role, email: users.email })
+    .from(users)
+    .where(eq(users.id, session.userId))
+    .limit(1);
+
+  if (rows.length === 0) return null;
+  if (!resolveIsAdmin(rows[0].email, rows[0].role)) return null;
+  return { session, isSuperAdmin: false };
 }

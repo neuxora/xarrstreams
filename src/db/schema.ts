@@ -24,6 +24,7 @@ export const users = pgTable("users", {
   lastActiveDate: text("last_active_date").default("").notNull(),
   equippedBadge: text("equipped_badge"),
   unlockedBadges: jsonb("unlocked_badges").$type<string[]>().default([]).notNull(),
+  role: text("role").default("user").notNull(),
   isPublic: boolean("is_public").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
