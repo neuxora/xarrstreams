@@ -1,5 +1,6 @@
 import type { MediaType } from "@/types/media";
 
+export const VIDRIFT_ORIGIN = "https://embed.vidrift.net";
 export const BINGEAPI_ORIGIN = "https://bingeapi.st";
 export const BINGEAPI_ORIGINS = new Set([
   "https://bingeapi.st",
@@ -8,7 +9,7 @@ export const BINGEAPI_ORIGINS = new Set([
 export const VIDLY_ORIGIN = "https://vidly.pro";
 export const EMBED_1337_ORIGIN = "https://1337embed.wtf";
 
-export type PlayerServerId = "bingeapi" | "vidly" | "embed1337";
+export type PlayerServerId = "vidrift" | "bingeapi" | "vidly" | "embed1337";
 
 export interface PlayerServerConfig {
   id: PlayerServerId;
@@ -17,38 +18,62 @@ export interface PlayerServerConfig {
   supportsAnime: boolean;
 }
 
-const SERVERS: PlayerServerConfig[] = [
+const STANDARD_SERVERS: PlayerServerConfig[] = [
+  {
+    id: "vidrift",
+    label: "XarrStreams 1",
+    supportsSandbox: false,
+    supportsAnime: true,
+  },
   {
     id: "bingeapi",
-    label: "BingeAPI",
+    label: "XarrStreams 2",
     supportsSandbox: true,
     supportsAnime: false,
   },
   {
     id: "vidly",
-    label: "Vidly",
+    label: "XarrStreams 3",
     supportsSandbox: true,
     supportsAnime: true,
   },
   {
     id: "embed1337",
-    label: "1337Embed",
+    label: "XarrStreams 4",
+    supportsSandbox: true,
+    supportsAnime: true,
+  },
+];
+
+const ANIME_SERVERS: PlayerServerConfig[] = [
+  {
+    id: "vidly",
+    label: "XarrStreams 1",
+    supportsSandbox: true,
+    supportsAnime: true,
+  },
+  {
+    id: "vidrift",
+    label: "XarrStreams 2",
+    supportsSandbox: false,
+    supportsAnime: true,
+  },
+  {
+    id: "embed1337",
+    label: "XarrStreams 3",
     supportsSandbox: true,
     supportsAnime: true,
   },
 ];
 
 export function getDefaultServerId(mediaType: MediaType): PlayerServerId {
-  return mediaType === "anime" ? "vidly" : "bingeapi";
+  return mediaType === "anime" ? "vidly" : "vidrift";
 }
 
 export function getAvailableServers(
   mediaType: MediaType
 ): PlayerServerConfig[] {
-  if (mediaType === "anime") {
-    return SERVERS.filter((server) => server.supportsAnime);
-  }
-  return SERVERS;
+  return mediaType === "anime" ? ANIME_SERVERS : STANDARD_SERVERS;
 }
 
 export type ServerTarget =
@@ -57,10 +82,12 @@ export type ServerTarget =
   | { mediaType: "anime"; id: number; episode: number; isMovie?: boolean };
 
 export interface ServerEmbedOptions {
+  title?: string;
   brand?: string;
   brandColor?: string;
   autoplay?: boolean;
   dub?: boolean;
+  sub?: string;
   startAt?: number;
   malId?: number | null;
 }
@@ -76,6 +103,32 @@ export function buildServerEmbedUrl(
     serverId === "bingeapi" && target.mediaType === "anime"
       ? "vidly"
       : serverId;
+
+  if (effectiveServer === "vidrift") {
+    const query = new URLSearchParams({
+      brand: (opts.brand || "XarrStreams").slice(0, 28),
+      brandColor: colorHex,
+      fs: "parent",
+    });
+    if (opts.title) {
+      query.set("title", opts.title);
+    }
+    if (opts.sub) {
+      query.set("sub", opts.sub);
+    }
+    if (opts.dub && target.mediaType === "anime") {
+      query.set("dub", "1");
+    }
+    const qs = query.toString();
+
+    if (target.mediaType === "movie") {
+      return `${VIDRIFT_ORIGIN}/embed/movie/${target.id}?${qs}`;
+    }
+    if (target.mediaType === "tv") {
+      return `${VIDRIFT_ORIGIN}/embed/tv/${target.id}/${target.season}/${target.episode}?${qs}`;
+    }
+    return `${VIDRIFT_ORIGIN}/embed/anilist/${target.id}/${target.episode}?${qs}`;
+  }
 
   if (effectiveServer === "bingeapi") {
     const query = new URLSearchParams({

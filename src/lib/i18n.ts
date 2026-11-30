@@ -523,7 +523,7 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       shareTimestamp: "Bagikan di",
       timestampCopied: "Tautan dengan waktu putar disalin",
       shortcutsHint:
-        "Pintasan: T Teater · N/P Episode · S Pelindung Popup · D Unduh · C Kartu · 1-3 Server · ? Bantuan",
+        "Pintasan: T Teater · N/P Episode · S Pelindung Popup · D Unduh · C Kartu · 1-4 Server · ? Bantuan",
     },
     preview: {
       playNow: "Tonton Sekarang",
@@ -889,7 +889,7 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       shareTimestamp: "Share at",
       timestampCopied: "Timestamped watch link copied",
       shortcutsHint:
-        "Shortcuts: T Theater · N/P Episode · S Popup Shield · D Download · C Card · 1-3 Server · ? Help",
+        "Shortcuts: T Theater · N/P Episode · S Popup Shield · D Download · C Card · 1-4 Server · ? Help",
     },
     preview: {
       playNow: "Play Now",

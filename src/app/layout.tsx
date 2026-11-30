@@ -56,6 +56,7 @@ export default function RootLayout({
       className={`${plusJakarta.variable} ${spaceGrotesk.variable}`}
     >
       <head>
+        <link rel="preconnect" href="https://embed.vidrift.net" />
         <link rel="preconnect" href="https://bingeapi.st" />
         <link rel="preconnect" href="https://vidly.pro" />
         <link rel="preconnect" href="https://image.tmdb.org" />

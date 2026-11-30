@@ -358,7 +358,12 @@ export function WatchPageClient({
         setShareCardOpen(true);
       } else if (e.key === "?") {
         setShortcutsOpen((prev) => !prev);
-      } else if (e.key === "1" || e.key === "2" || e.key === "3") {
+      } else if (
+        e.key === "1" ||
+        e.key === "2" ||
+        e.key === "3" ||
+        e.key === "4"
+      ) {
         const idx = Number(e.key) - 1;
         const candidate = availableServers[idx];
         if (candidate) {

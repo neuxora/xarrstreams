@@ -9,6 +9,7 @@ import {
   EMBED_1337_ORIGIN,
   getDefaultServerId,
   VIDLY_ORIGIN,
+  VIDRIFT_ORIGIN,
   type PlayerServerId,
 } from "@/lib/servers";
 import {
@@ -20,7 +21,7 @@ import {
   STORAGE_SYNC_EVENT,
 } from "@/lib/storage";
 import type { XpEventType } from "@/lib/gamification";
-import type { MediaType } from "@/types/media";
+import type { MediaType, VidRiftMessage } from "@/types/media";
 
 interface VidRiftPlayerProps {
   mediaType: MediaType;
@@ -53,10 +54,12 @@ export function VidRiftPlayer({
   serverId,
   popupShield = false,
   theaterMode = false,
+  onEpisodeChange,
   onEnded,
 }: VidRiftPlayerProps) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
+  const sentResumeKeyRef = React.useRef<string>("");
   const lastRemoteSyncRef = React.useRef<number>(0);
   const lastSyncedTimeRef = React.useRef<number>(-1);
   const lastXpTickAtRef = React.useRef<number>(Date.now());
@@ -106,21 +109,24 @@ export function VidRiftPlayer({
 
   const [ambientGlow, setAmbientGlow] = React.useState(true);
   const [autoplay, setAutoplay] = React.useState(true);
+  const [defaultSub, setDefaultSub] = React.useState("id");
   const [savedStartAt, setSavedStartAt] = React.useState(0);
   const [playerError, setPlayerError] = React.useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = React.useState(0);
 
   const effectiveServerId = serverId ?? getDefaultServerId(mediaType);
   const targetSignature = `${mediaType}:${id}:${season}:${episode}:${dub}:${effectiveServerId}:${reloadNonce}`;
-  const sandboxValue = popupShield
-    ? "allow-scripts allow-same-origin allow-forms allow-presentation"
-    : undefined;
+  const sandboxValue =
+    effectiveServerId !== "vidrift" && popupShield
+      ? "allow-scripts allow-same-origin allow-forms allow-presentation"
+      : undefined;
 
   React.useEffect(() => {
     const syncSettings = () => {
       const s = getUserSettings();
       setAmbientGlow(s.ambientGlow);
       setAutoplay(s.autoplay);
+      setDefaultSub(s.defaultSub || "id");
     };
     syncSettings();
     window.addEventListener(STORAGE_SYNC_EVENT, syncSettings);
@@ -162,9 +168,11 @@ export function VidRiftPlayer({
         effectiveServerId,
         { mediaType: "movie", id },
         {
+          title,
           brand,
           brandColor,
           autoplay,
+          sub: defaultSub,
           startAt: savedStartAt,
         }
       );
@@ -175,9 +183,11 @@ export function VidRiftPlayer({
         effectiveServerId,
         { mediaType: "tv", id, season, episode },
         {
+          title,
           brand,
           brandColor,
           autoplay,
+          sub: defaultSub,
           startAt: savedStartAt,
         }
       );
@@ -187,10 +197,12 @@ export function VidRiftPlayer({
       effectiveServerId,
       { mediaType: "anime", id, episode, isMovie: isAnimeMovie },
       {
+        title,
         brand,
         brandColor,
         autoplay,
         dub,
+        sub: defaultSub,
         startAt: savedStartAt,
         malId,
       }
@@ -199,11 +211,13 @@ export function VidRiftPlayer({
     effectiveServerId,
     mediaType,
     id,
+    title,
     season,
     episode,
     isAnimeMovie,
     autoplay,
     dub,
+    defaultSub,
     savedStartAt,
     malId,
   ]);
@@ -246,6 +260,136 @@ export function VidRiftPlayer({
 
   React.useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
+      if (event.origin === VIDRIFT_ORIGIN) {
+        const data = event.data as VidRiftMessage | null;
+        if (!data || typeof data !== "object" || typeof data.type !== "string") {
+          return;
+        }
+
+        if (data.type === "vidrift:progress") {
+          const ct = Number(data.currentTime || 0);
+          const dur = Number(data.duration || 0);
+          const sn = data.season ?? season;
+          const ep = data.episode ?? data.anilist?.episode ?? episode;
+          if (ct > 0 || dur > 0) {
+            saveContinueWatchingItem({
+              key: mediaKey,
+              id,
+              malId: data.anilist?.mal ?? malId ?? undefined,
+              mediaType,
+              title,
+              backdropPath: backdropUrl,
+              season: mediaType === "tv" ? sn : undefined,
+              episode: mediaType !== "movie" ? ep : undefined,
+              currentTime: ct,
+              duration: dur,
+              updatedAt: Date.now(),
+            });
+            trackPlaybackXp(ct, dur, false);
+            const now = Date.now();
+            if (now - lastRemoteSyncRef.current >= 60_000) {
+              lastRemoteSyncRef.current = now;
+              void syncRemoteProgress({
+                mediaKey,
+                mediaId: id,
+                mediaType,
+                title,
+                backdropPath: backdropUrl,
+                season: mediaType === "tv" ? sn : undefined,
+                episode: mediaType !== "movie" ? ep : undefined,
+                currentTime: ct,
+                duration: dur,
+              });
+            }
+          }
+          return;
+        }
+
+        if (data.type === "vidrift:paused") {
+          const ct = Number(data.currentTime || 0);
+          const dur = Number(data.duration || 0);
+          if (ct > 0) {
+            void syncRemoteProgress(
+              {
+                mediaKey,
+                mediaId: id,
+                mediaType,
+                title,
+                backdropPath: backdropUrl,
+                season: mediaType === "tv" ? season : undefined,
+                episode: mediaType !== "movie" ? episode : undefined,
+                currentTime: ct,
+                duration: dur,
+              },
+              true
+            );
+          }
+          return;
+        }
+
+        if (data.type === "vidrift:episode") {
+          const nextSeason = data.season ?? season;
+          const nextEp = data.episode ?? data.anilist?.episode ?? episode;
+          if (mediaType === "tv" && data.tmdbId) {
+            window.history.replaceState(
+              null,
+              "",
+              `/watch/tv/${data.tmdbId}/${nextSeason}/${nextEp}`
+            );
+          } else if (mediaType === "anime" && data.anilist?.id) {
+            window.history.replaceState(
+              null,
+              "",
+              `/watch/anime/${data.anilist.id}/${nextEp}`
+            );
+          }
+          onEpisodeChange?.(nextSeason, nextEp);
+          return;
+        }
+
+        if (data.type === "vidrift:ended") {
+          const sn = data.season ?? season;
+          const ep = data.episode ?? data.anilist?.episode ?? episode;
+          if (mediaType !== "movie") {
+            const watchedKey = mediaType === "tv" ? `tv:${id}:s${sn}` : mediaKey;
+            markEpisodeWatched(watchedKey, ep);
+          }
+          trackPlaybackXp(savedStartAt, savedStartAt, true);
+          void syncRemoteProgress(
+            {
+              mediaKey,
+              mediaId: id,
+              mediaType,
+              title,
+              backdropPath: backdropUrl,
+              season: mediaType === "tv" ? sn : undefined,
+              episode: mediaType !== "movie" ? ep : undefined,
+              currentTime: Math.max(savedStartAt, 1),
+              duration: Math.max(savedStartAt, 1),
+            },
+            true
+          );
+          onEnded?.();
+          return;
+        }
+
+        if (data.type === "vidrift:wont-play") {
+          setPlayerError(
+            data.reason || "Video source is currently unavailable. Try another server."
+          );
+          return;
+        }
+
+        if (data.type === "vidrift:fullscreen") {
+          if (data.on) {
+            void containerRef.current?.requestFullscreen?.().catch(() => {});
+          } else if (document.fullscreenElement) {
+            void document.exitFullscreen?.().catch(() => {});
+          }
+        }
+        return;
+      }
+
       if (event.origin === EMBED_1337_ORIGIN) {
         const raw =
           typeof event.data === "string"
@@ -449,11 +593,27 @@ export function VidRiftPlayer({
     mediaKey,
     mediaType,
     onEnded,
+    onEpisodeChange,
+    savedStartAt,
     season,
     syncRemoteProgress,
     title,
     trackPlaybackXp,
   ]);
+
+  const handleIframeLoad = React.useCallback(() => {
+    if (
+      effectiveServerId === "vidrift" &&
+      savedStartAt > 5 &&
+      sentResumeKeyRef.current !== targetSignature
+    ) {
+      sentResumeKeyRef.current = targetSignature;
+      iframeRef.current?.contentWindow?.postMessage(
+        { type: "vidrift:resume", currentTime: Math.floor(savedStartAt) },
+        VIDRIFT_ORIGIN
+      );
+    }
+  }, [effectiveServerId, savedStartAt, targetSignature]);
 
   return (
     <div
@@ -483,6 +643,7 @@ export function VidRiftPlayer({
           ref={iframeRef}
           src={embedUrl}
           title={`${title} video player`}
+          onLoad={handleIframeLoad}
           sandbox={sandboxValue}
           className="absolute inset-0 h-full w-full border-0"
           allowFullScreen

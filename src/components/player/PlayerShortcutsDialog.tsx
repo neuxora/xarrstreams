@@ -31,7 +31,7 @@ export function PlayerShortcutsDialog({
       ? [
           { keys: ["T"], label: "Aktifkan atau matikan Mode Teater" },
           { keys: ["N", "P"], label: "Episode berikutnya / sebelumnya" },
-          { keys: ["1", "2", "3"], label: "Ganti server pemutar 1 sampai 3" },
+          { keys: ["1", "2", "3", "4"], label: "Ganti server pemutar 1 sampai 4" },
           { keys: ["S"], label: "Aktifkan atau matikan Pelindung Popup" },
           { keys: ["D"], label: "Buka modal Unduh video" },
           { keys: ["C"], label: "Buat Kartu Bagikan PNG" },
@@ -41,7 +41,7 @@ export function PlayerShortcutsDialog({
       : [
           { keys: ["T"], label: "Toggle Theater Mode" },
           { keys: ["N", "P"], label: "Next / Previous episode" },
-          { keys: ["1", "2", "3"], label: "Switch between player servers 1-3" },
+          { keys: ["1", "2", "3", "4"], label: "Switch between player servers 1-4" },
           { keys: ["S"], label: "Toggle Popup Shield" },
           { keys: ["D"], label: "Open Download dialog" },
           { keys: ["C"], label: "Open Share Card PNG builder" },

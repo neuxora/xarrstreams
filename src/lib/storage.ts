@@ -614,6 +614,7 @@ export function importBackupPayload(rawJson: string): {
 }
 
 const VALID_SERVERS = new Set<PlayerServerId>([
+  "vidrift",
   "bingeapi",
   "vidly",
   "embed1337",

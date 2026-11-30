@@ -56,17 +56,20 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await expectNoSevereA11y(page);
   });
 
-  test("Watch Movie loads BingeAPI default WITHOUT sandbox, toggles Popup Shield, and switches to Vidly and 1337Embed", async ({
+  test("Watch Movie loads XarrStreams 1 (VidRift) default WITHOUT sandbox, toggles Popup Shield on XarrStreams 2, and switches servers 1-4", async ({
     page,
   }) => {
     await page.goto("/watch/movie/438631");
 
-    // Default server: BingeAPI WITHOUT sandbox
-    const bingeIframe = page.locator(
-      'iframe[src*="bingeapi.st/embed/movie/438631"]'
+    // Default server: XarrStreams 1 (VidRift) WITHOUT sandbox
+    const vidriftIframe = page.locator(
+      'iframe[src*="embed.vidrift.net/embed/movie/438631"]'
     );
-    await expect(bingeIframe).toBeVisible();
-    await expect(bingeIframe).not.toHaveAttribute("sandbox", /.*/);
+    await expect(vidriftIframe).toBeVisible();
+    await expect(vidriftIframe).not.toHaveAttribute("sandbox", /.*/);
+    await expect(
+      page.getByText(/popup shield: switch to alternate server/i)
+    ).toBeVisible();
 
     // Streamrip iframe must NOT exist before clicking Download
     await expect(page.locator('iframe[src*="streamrip.fun"]')).toHaveCount(0);
@@ -84,7 +87,14 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await page.getByRole("button", { name: /close dialog/i }).click();
     await expect(streamripIframe).toHaveCount(0);
 
-    // Toggle Popup Shield ON then OFF on BingeAPI
+    // Switch to XarrStreams 2 (BingeAPI) and toggle Popup Shield ON then OFF
+    await page.getByRole("button", { name: /^xarrstreams 2$/i }).click();
+    const bingeIframe = page.locator(
+      'iframe[src*="bingeapi.st/embed/movie/438631"]'
+    );
+    await expect(bingeIframe).toBeVisible();
+    await expect(bingeIframe).not.toHaveAttribute("sandbox", /.*/);
+
     await page.getByRole("button", { name: /popup shield: off/i }).click();
     await expect(bingeIframe).toHaveAttribute(
       "sandbox",
@@ -93,32 +103,32 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await page.getByRole("button", { name: /popup shield: on/i }).click();
     await expect(bingeIframe).not.toHaveAttribute("sandbox", /.*/);
 
-    // Switch to Vidly
-    await page.getByRole("button", { name: /^vidly$/i }).click();
+    // Switch to XarrStreams 3 (Vidly)
+    await page.getByRole("button", { name: /^xarrstreams 3$/i }).click();
     await expect(
       page.locator('iframe[src*="vidly.pro/movie/438631"]')
     ).toBeVisible();
 
-    // Switch to 1337Embed
-    await page.getByRole("button", { name: /^1337embed$/i }).click();
+    // Switch to XarrStreams 4 (1337Embed)
+    await page.getByRole("button", { name: /^xarrstreams 4$/i }).click();
     await expect(
       page.locator('iframe[src*="1337embed.wtf/embed/movie/438631"]')
     ).toBeVisible();
   });
 
-  test("Watch TV (/watch/tv/1399/1/1) loads BingeAPI default WITHOUT sandbox", async ({
+  test("Watch TV (/watch/tv/1399/1/1) loads XarrStreams 1 (VidRift) default WITHOUT sandbox", async ({
     page,
   }) => {
     await page.goto("/watch/tv/1399/1/1");
-    const bingeIframe = page.locator(
-      'iframe[src*="bingeapi.st/embed/tv/1399/1/1"]'
+    const vidriftIframe = page.locator(
+      'iframe[src*="embed.vidrift.net/embed/tv/1399/1/1"]'
     );
-    await expect(bingeIframe).toBeVisible();
-    await expect(bingeIframe).not.toHaveAttribute("sandbox", /.*/);
+    await expect(vidriftIframe).toBeVisible();
+    await expect(vidriftIframe).not.toHaveAttribute("sandbox", /.*/);
     await expectNoSevereA11y(page);
   });
 
-  test("Watch Anime loads Vidly default WITHOUT sandbox, supports SUB/DUB toggle, and switches to 1337Embed", async ({
+  test("Watch Anime loads XarrStreams 1 (Vidly) default WITHOUT sandbox, supports SUB/DUB toggle, and switches to XarrStreams 2 & 3", async ({
     page,
   }) => {
     await page.goto("/watch/anime/16498/1");
@@ -136,7 +146,14 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
       page.locator('iframe[src*="vidly.pro/anime/16498/1/dub"]')
     ).toBeVisible();
 
-    await page.getByRole("button", { name: /^1337embed$/i }).click();
+    await page.getByRole("button", { name: /^xarrstreams 2$/i }).click();
+    const vidriftAnimeIframe = page.locator(
+      'iframe[src*="embed.vidrift.net/embed/anilist/16498/1"]'
+    );
+    await expect(vidriftAnimeIframe).toBeVisible();
+    await expect(vidriftAnimeIframe).not.toHaveAttribute("sandbox", /.*/);
+
+    await page.getByRole("button", { name: /^xarrstreams 3$/i }).click();
     await expect(
       page.locator('iframe[src*="1337embed.wtf/embed/anime/16498/1"]')
     ).toBeVisible();
