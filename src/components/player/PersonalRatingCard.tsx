@@ -5,6 +5,7 @@ import { NotebookPen, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
+  awardLocalXp,
   deleteDiaryEntry,
   getDiaryEntry,
   saveDiaryEntry,
@@ -58,6 +59,7 @@ export function PersonalRatingCard({
       toast.error("Select a star rating between 1 and 5 first.");
       return;
     }
+    const isFirstSave = !getDiaryEntry(mediaKey);
     saveDiaryEntry({
       key: mediaKey,
       id,
@@ -69,7 +71,24 @@ export function PersonalRatingCard({
       note,
     });
     setHasSaved(true);
-    toast.success(`Saved "${title}" (${rating}/5) to your Watch Diary.`);
+
+    if (isFirstSave) {
+      const xpRes = awardLocalXp("diary_entry", title);
+      void fetch("/api/xp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventType: "diary_entry",
+          label: title,
+          clientBadges: xpRes.profile.unlockedBadges,
+        }),
+      }).catch(() => {});
+      toast.success(
+        `Saved "${title}" (${rating}/5) · +${xpRes.awarded + xpRes.streakBonus} XP`
+      );
+    } else {
+      toast.success(`Saved "${title}" (${rating}/5) to your Watch Diary.`);
+    }
   };
 
   const handleClear = () => {

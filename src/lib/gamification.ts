@@ -1,0 +1,275 @@
+import type { AppLocale } from "@/types/media";
+
+export interface CinemaTier {
+  id: string;
+  name: string;
+  minXp: number;
+  color: string;
+}
+
+export const CINEMA_TIERS: CinemaTier[] = [
+  { id: "bronze-viewer", name: "Bronze Viewer", minXp: 0, color: "#CD7F32" },
+  { id: "silver-buff", name: "Silver Buff", minXp: 500, color: "#CBD5E1" },
+  { id: "gold-binger", name: "Gold Binger", minXp: 1500, color: "#FACC15" },
+  {
+    id: "crimson-cinephile",
+    name: "Crimson Cinephile",
+    minXp: 4000,
+    color: "#E11D48",
+  },
+  { id: "obsidian-otaku", name: "Obsidian Otaku", minXp: 9000, color: "#A855F7" },
+  {
+    id: "platinum-archivist",
+    name: "Platinum Archivist",
+    minXp: 18000,
+    color: "#38BDF8",
+  },
+  { id: "cinema-legend", name: "Cinema Legend", minXp: 35000, color: "#F7F4EF" },
+];
+
+export const XP_RULES = {
+  WATCH_TICK: 15,
+  DAILY_WATCH_CAP: 600,
+  EPISODE_COMPLETE: 50,
+  MOVIE_COMPLETE: 120,
+  DIARY_ENTRY: 25,
+  DAILY_STREAK_BONUS: 30,
+} as const;
+
+export type XpEventType =
+  | "watch_tick"
+  | "episode_complete"
+  | "movie_complete"
+  | "diary_entry"
+  | "streak_bonus";
+
+export interface AchievementBadge {
+  id: string;
+  nameId: string;
+  nameEn: string;
+  descId: string;
+  descEn: string;
+  accent: string;
+}
+
+export const ACHIEVEMENT_BADGES: AchievementBadge[] = [
+  {
+    id: "first-watch",
+    nameId: "Pemutar Perdana",
+    nameEn: "First Stream",
+    descId: "Tonton atau catat progres video pertamamu.",
+    descEn: "Start watching your first title on XarrStreams.",
+    accent: "#38BDF8",
+  },
+  {
+    id: "night-owl",
+    nameId: "Begadang Sinema",
+    nameEn: "Night Owl",
+    descId: "Menonton lewat tengah malam hingga pukul 04.59.",
+    descEn: "Stream late at night between midnight and 5 AM.",
+    accent: "#A855F7",
+  },
+  {
+    id: "binge-starter",
+    nameId: "Pemanasan Maraton",
+    nameEn: "Binge Starter",
+    descId: "Selesaikan minimal 5 episode atau film.",
+    descEn: "Complete at least 5 episodes or movies.",
+    accent: "#FACC15",
+  },
+  {
+    id: "anime-fanatic",
+    nameId: "Penikmat Anime",
+    nameEn: "Anime Fanatic",
+    descId: "Simpan atau tonton minimal 5 judul anime.",
+    descEn: "Watch or save at least 5 anime titles.",
+    accent: "#E11D48",
+  },
+  {
+    id: "film-critic",
+    nameId: "Kritikus Pribadi",
+    nameEn: "Film Critic",
+    descId: "Tulis 3 ulasan atau rating di Watch Diary.",
+    descEn: "Write 3 ratings or reviews in your Watch Diary.",
+    accent: "#F7F4EF",
+  },
+  {
+    id: "curator",
+    nameId: "Kurator Daftar",
+    nameEn: "Curator",
+    descId: "Simpan minimal 10 judul di Daftar Saya.",
+    descEn: "Save at least 10 titles to My List.",
+    accent: "#34D399",
+  },
+  {
+    id: "playlist-architect",
+    nameId: "Arsitek Playlist",
+    nameEn: "Playlist Architect",
+    descId: "Buat minimal 2 playlist kustom.",
+    descEn: "Create at least 2 custom playlists.",
+    accent: "#60A5FA",
+  },
+  {
+    id: "streak-7",
+    nameId: "Runtun 7 Hari",
+    nameEn: "7-Day Streak",
+    descId: "Pertahankan Daily Streak menonton selama 7 hari.",
+    descEn: "Keep an active watching streak for 7 days.",
+    accent: "#FB923C",
+  },
+  {
+    id: "genre-explorer",
+    nameId: "Penjelajah Genre",
+    nameEn: "Genre Explorer",
+    descId: "Koleksi judul dari 5 genre berbeda.",
+    descEn: "Collect titles spanning at least 5 distinct genres.",
+    accent: "#2DD4BF",
+  },
+  {
+    id: "marathon-runner",
+    nameId: "Pelari Maraton",
+    nameEn: "Marathon Runner",
+    descId: "Kumpulkan minimal 1.500 XP menonton.",
+    descEn: "Reach at least 1,500 Watch XP.",
+    accent: "#F472B6",
+  },
+  {
+    id: "early-adopter",
+    nameId: "Pelopor XarrStreams",
+    nameEn: "Early Adopter",
+    descId: "Bergabung dan membuat profil XarrStreams.",
+    descEn: "Joined and created a XarrStreams profile.",
+    accent: "#F7F4EF",
+  },
+  {
+    id: "cinema-veteran",
+    nameId: "Veteran Bioskop",
+    nameEn: "Cinema Veteran",
+    descId: "Kumpulkan minimal 4.000 XP menuju Crimson Cinephile.",
+    descEn: "Reach 4,000 Watch XP and Crimson Cinephile tier.",
+    accent: "#E11D48",
+  },
+];
+
+export interface TierProgress {
+  level: number;
+  tier: CinemaTier;
+  nextTier: CinemaTier | null;
+  currentTierXp: number;
+  nextTierXp: number;
+  progressPct: number;
+}
+
+export function getTierProgress(xp: number): TierProgress {
+  const safeXp = Math.max(0, Math.floor(xp));
+  let tierIdx = 0;
+  for (let i = 0; i < CINEMA_TIERS.length; i++) {
+    if (safeXp >= CINEMA_TIERS[i].minXp) {
+      tierIdx = i;
+    }
+  }
+  const tier = CINEMA_TIERS[tierIdx];
+  const nextTier = CINEMA_TIERS[tierIdx + 1] ?? null;
+  const level = Math.floor(safeXp / 250) + 1;
+
+  if (!nextTier) {
+    return {
+      level,
+      tier,
+      nextTier: null,
+      currentTierXp: tier.minXp,
+      nextTierXp: tier.minXp,
+      progressPct: 100,
+    };
+  }
+
+  const span = Math.max(1, nextTier.minXp - tier.minXp);
+  const gained = safeXp - tier.minXp;
+  const progressPct = Math.min(100, Math.max(0, Math.round((gained / span) * 100)));
+
+  return {
+    level,
+    tier,
+    nextTier,
+    currentTierXp: tier.minXp,
+    nextTierXp: nextTier.minXp,
+    progressPct,
+  };
+}
+
+export function getBadgeById(id: string | null | undefined): AchievementBadge | null {
+  if (!id) return null;
+  return ACHIEVEMENT_BADGES.find((b) => b.id === id) || null;
+}
+
+export function getBadgeName(badge: AchievementBadge, locale: AppLocale): string {
+  return locale === "id" ? badge.nameId : badge.nameEn;
+}
+
+export function getBadgeDesc(badge: AchievementBadge, locale: AppLocale): string {
+  return locale === "id" ? badge.descId : badge.descEn;
+}
+
+export interface BadgeEvalStats {
+  xp: number;
+  streakDays: number;
+  watchedCount: number;
+  completedEpisodesCount: number;
+  animeCount: number;
+  diaryCount: number;
+  myListCount: number;
+  playlistCount: number;
+  distinctGenreCount: number;
+  hourOfDay?: number;
+  hasAccount?: boolean;
+  existingBadges?: string[];
+}
+
+export function evaluateUnlockedBadges(stats: BadgeEvalStats): string[] {
+  const unlocked = new Set<string>(stats.existingBadges || []);
+
+  if (stats.watchedCount >= 1 || stats.xp > 0) unlocked.add("first-watch");
+  if (
+    typeof stats.hourOfDay === "number" &&
+    stats.hourOfDay >= 0 &&
+    stats.hourOfDay < 5
+  ) {
+    unlocked.add("night-owl");
+  }
+  if (stats.completedEpisodesCount >= 5) unlocked.add("binge-starter");
+  if (stats.animeCount >= 5) unlocked.add("anime-fanatic");
+  if (stats.diaryCount >= 3) unlocked.add("film-critic");
+  if (stats.myListCount >= 10) unlocked.add("curator");
+  if (stats.playlistCount >= 2) unlocked.add("playlist-architect");
+  if (stats.streakDays >= 7) unlocked.add("streak-7");
+  if (stats.distinctGenreCount >= 5) unlocked.add("genre-explorer");
+  if (stats.xp >= 1500) unlocked.add("marathon-runner");
+  if (stats.hasAccount) unlocked.add("early-adopter");
+  if (stats.xp >= 4000) unlocked.add("cinema-veteran");
+
+  return Array.from(unlocked);
+}
+
+export function getUtcDateString(date = new Date()): string {
+  return date.toISOString().slice(0, 10);
+}
+
+export function computeStreakUpdate(
+  lastActiveDate: string,
+  currentStreak: number,
+  todayIso: string
+): { streakDays: number; isNewDay: boolean } {
+  if (!lastActiveDate) {
+    return { streakDays: Math.max(1, currentStreak), isNewDay: true };
+  }
+  if (lastActiveDate === todayIso) {
+    return { streakDays: Math.max(1, currentStreak), isNewDay: false };
+  }
+  const prevMs = Date.parse(`${lastActiveDate}T00:00:00Z`);
+  const todayMs = Date.parse(`${todayIso}T00:00:00Z`);
+  const diffDays = Math.round((todayMs - prevMs) / 86_400_000);
+  if (diffDays === 1) {
+    return { streakDays: currentStreak + 1, isNewDay: true };
+  }
+  return { streakDays: 1, isNewDay: true };
+}

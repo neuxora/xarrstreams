@@ -214,6 +214,42 @@ export interface Messages {
     tvShows: string;
     anime: string;
   };
+  profile: {
+    signInGoogle: string;
+    signOut: string;
+    profileTitle: string;
+    guestBannerTitle: string;
+    guestBannerDesc: string;
+    oauthNotConfigured: string;
+    welcomeToast: string;
+    levelLabel: string;
+    streakLabel: string;
+    dailyCapLabel: string;
+    nextTierLabel: string;
+    maxTierReached: string;
+    equippedTitle: string;
+    noTitleEquipped: string;
+    sharePublicUrl: string;
+    publicUrlCopied: string;
+    downloadRankCard: string;
+    editProfileTitle: string;
+    nameLabel: string;
+    usernameLabel: string;
+    bioLabel: string;
+    publicToggleLabel: string;
+    saveProfile: string;
+    savingProfile: string;
+    profileSaved: string;
+    badgesTitle: string;
+    badgesSubtitle: string;
+    badgeEquipped: string;
+    badgeUnequipped: string;
+    badgeLocked: string;
+    xpLogTitle: string;
+    xpLogEmpty: string;
+    publicProfileTitle: string;
+    joinCta: string;
+  };
   shareCard: {
     title: string;
     description: string;
@@ -490,6 +526,44 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       tvShows: "Serial TV",
       anime: "Anime",
     },
+    profile: {
+      signInGoogle: "Masuk dengan Google",
+      signOut: "Keluar",
+      profileTitle: "Profil Penonton",
+      guestBannerTitle: "Mode Tamu Aktif",
+      guestBannerDesc:
+        "XP dan Badge Anda saat ini disimpan di browser ini. Masuk dengan Google untuk sinkronisasi cloud dan profil publik.",
+      oauthNotConfigured:
+        "Login Google belum dikonfigurasi pada environment server ini.",
+      welcomeToast: "Berhasil masuk dengan Google dan menyinkronkan profil.",
+      levelLabel: "Level",
+      streakLabel: "Daily Streak",
+      dailyCapLabel: "XP Menonton Hari Ini",
+      nextTierLabel: "Menuju",
+      maxTierReached: "Tier tertinggi tercapai",
+      equippedTitle: "Gelar Aktif",
+      noTitleEquipped: "Belum ada gelar dipasang",
+      sharePublicUrl: "Salin Tautan Profil",
+      publicUrlCopied: "Tautan profil publik disalin ke papan klip",
+      downloadRankCard: "Unduh Kartu Profil PNG",
+      editProfileTitle: "Edit Profil",
+      nameLabel: "Nama Tampilan",
+      usernameLabel: "Username Publik",
+      bioLabel: "Bio Singkat",
+      publicToggleLabel: "Tampilkan profil publik di /u/username",
+      saveProfile: "Simpan Profil",
+      savingProfile: "Menyimpan...",
+      profileSaved: "Profil berhasil diperbarui",
+      badgesTitle: "Galeri Badge Pencapaian",
+      badgesSubtitle: "Klik badge yang sudah terbuka untuk memasang atau melepas gelar.",
+      badgeEquipped: "Terpasang",
+      badgeUnequipped: "Gelar dilepas",
+      badgeLocked: "Terkunci",
+      xpLogTitle: "Aktivitas XP Terbaru",
+      xpLogEmpty: "Mulai tonton video atau tulis Diary untuk mulai mengumpulkan XP.",
+      publicProfileTitle: "Profil Publik XarrStreams",
+      joinCta: "Buat Profil di XarrStreams",
+    },
     shareCard: {
       title: "Buat Kartu Bagikan",
       description:
@@ -762,6 +836,44 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       movies: "Movies",
       tvShows: "TV Shows",
       anime: "Anime",
+    },
+    profile: {
+      signInGoogle: "Sign in with Google",
+      signOut: "Sign Out",
+      profileTitle: "Viewer Profile",
+      guestBannerTitle: "Guest Mode Active",
+      guestBannerDesc:
+        "Your XP and Badges are stored locally in this browser. Sign in with Google for cloud sync and a public profile.",
+      oauthNotConfigured:
+        "Google Sign-In is not configured on this server environment yet.",
+      welcomeToast: "Signed in with Google and synced your profile.",
+      levelLabel: "Level",
+      streakLabel: "Daily Streak",
+      dailyCapLabel: "Today's Watch XP",
+      nextTierLabel: "Next",
+      maxTierReached: "Highest tier reached",
+      equippedTitle: "Equipped Title",
+      noTitleEquipped: "No title equipped yet",
+      sharePublicUrl: "Copy Profile Link",
+      publicUrlCopied: "Public profile link copied to clipboard",
+      downloadRankCard: "Download Rank Card PNG",
+      editProfileTitle: "Edit Profile",
+      nameLabel: "Display Name",
+      usernameLabel: "Public Username",
+      bioLabel: "Short Bio",
+      publicToggleLabel: "Show public profile at /u/username",
+      saveProfile: "Save Profile",
+      savingProfile: "Saving...",
+      profileSaved: "Profile updated",
+      badgesTitle: "Achievement Badge Gallery",
+      badgesSubtitle: "Click any unlocked badge to equip or remove it as your Title.",
+      badgeEquipped: "Equipped",
+      badgeUnequipped: "Title cleared",
+      badgeLocked: "Locked",
+      xpLogTitle: "Recent XP Activity",
+      xpLogEmpty: "Watch videos or write Diary entries to start earning XP.",
+      publicProfileTitle: "XarrStreams Public Profile",
+      joinCta: "Create Your Profile",
     },
     shareCard: {
       title: "Create Share Card",

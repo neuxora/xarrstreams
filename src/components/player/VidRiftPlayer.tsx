@@ -12,12 +12,14 @@ import {
   type PlayerServerId,
 } from "@/lib/servers";
 import {
+  awardLocalXp,
   getProgressForKey,
   getUserSettings,
   markEpisodeWatched,
   saveContinueWatchingItem,
   STORAGE_SYNC_EVENT,
 } from "@/lib/storage";
+import type { XpEventType } from "@/lib/gamification";
 import type { MediaType } from "@/types/media";
 
 interface VidRiftPlayerProps {
@@ -57,6 +59,50 @@ export function VidRiftPlayer({
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
   const lastRemoteSyncRef = React.useRef<number>(0);
   const lastSyncedTimeRef = React.useRef<number>(-1);
+  const lastXpTickAtRef = React.useRef<number>(Date.now());
+  const awardedCompleteKeyRef = React.useRef<string>("");
+
+  const grantXp = React.useCallback(
+    (eventType: Exclude<XpEventType, "streak_bonus">, label: string) => {
+      const localRes = awardLocalXp(eventType, label);
+      void fetch("/api/xp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          eventType,
+          label,
+          clientBadges: localRes.profile.unlockedBadges,
+        }),
+      }).catch(() => {});
+    },
+    []
+  );
+
+  const mediaKey = `${mediaType}:${id}`;
+
+  const trackPlaybackXp = React.useCallback(
+    (ct: number, dur: number, completedEvent: boolean) => {
+      const now = Date.now();
+      if (ct > 30 && now - lastXpTickAtRef.current >= 300_000) {
+        lastXpTickAtRef.current = now;
+        grantXp("watch_tick", title);
+      }
+
+      const completionKey = `${mediaKey}:${season}:${episode}`;
+      const reachedNearEnd = dur > 60 && ct / dur >= 0.9;
+      if (
+        (completedEvent || reachedNearEnd) &&
+        awardedCompleteKeyRef.current !== completionKey
+      ) {
+        awardedCompleteKeyRef.current = completionKey;
+        grantXp(
+          mediaType === "movie" ? "movie_complete" : "episode_complete",
+          mediaType === "movie" ? title : `${title} Ep ${episode}`
+        );
+      }
+    },
+    [episode, grantXp, mediaKey, mediaType, season, title]
+  );
 
   const [ambientGlow, setAmbientGlow] = React.useState(true);
   const [autoplay, setAutoplay] = React.useState(true);
@@ -66,7 +112,6 @@ export function VidRiftPlayer({
 
   const effectiveServerId = serverId ?? getDefaultServerId(mediaType);
   const targetSignature = `${mediaType}:${id}:${season}:${episode}:${dub}:${effectiveServerId}:${reloadNonce}`;
-  const mediaKey = `${mediaType}:${id}`;
   const sandboxValue = popupShield
     ? "allow-scripts allow-same-origin allow-forms allow-presentation"
     : undefined;
@@ -236,6 +281,7 @@ export function VidRiftPlayer({
             duration: dur,
             updatedAt: Date.now(),
           });
+          trackPlaybackXp(ct, dur, false);
           const now = Date.now();
           if (now - lastRemoteSyncRef.current >= 60_000) {
             lastRemoteSyncRef.current = now;
@@ -311,6 +357,9 @@ export function VidRiftPlayer({
               markEpisodeWatched(watchedKey, episode);
             }
             onEnded?.();
+          }
+          if (ct > 0 || dur > 0 || ev.event === "ended") {
+            trackPlaybackXp(ct, dur, ev.event === "ended");
           }
           const now = Date.now();
           if (
@@ -403,6 +452,7 @@ export function VidRiftPlayer({
     season,
     syncRemoteProgress,
     title,
+    trackPlaybackXp,
   ]);
 
   return (

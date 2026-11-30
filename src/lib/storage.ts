@@ -1,4 +1,11 @@
 import { z } from "zod";
+import {
+  computeStreakUpdate,
+  evaluateUnlockedBadges,
+  getUtcDateString,
+  XP_RULES,
+  type XpEventType,
+} from "@/lib/gamification";
 import type { PlayerServerId } from "@/lib/servers";
 import type {
   CustomPlaylist,
@@ -529,4 +536,219 @@ export function savePreferredServer(
     parsed.default = serverId;
   }
   window.localStorage.setItem(PREFERRED_SERVERS_KEY, JSON.stringify(parsed));
+}
+
+const LOCAL_PROFILE_KEY = "xarrstreams_local_profile";
+const LOCAL_XP_EVENTS_KEY = "xarrstreams_local_xp_events";
+
+export interface LocalProfileState {
+  name: string;
+  username: string;
+  bio: string;
+  xp: number;
+  dailyXp: number;
+  dailyXpDate: string;
+  streakDays: number;
+  lastActiveDate: string;
+  equippedBadge: string | null;
+  unlockedBadges: string[];
+  isPublic: boolean;
+}
+
+export interface LocalXpEventItem {
+  id: string;
+  eventType: string;
+  amount: number;
+  label: string;
+  createdAt: number;
+}
+
+export const DEFAULT_LOCAL_PROFILE: LocalProfileState = {
+  name: "Guest Viewer",
+  username: "guest",
+  bio: "",
+  xp: 0,
+  dailyXp: 0,
+  dailyXpDate: "",
+  streakDays: 0,
+  lastActiveDate: "",
+  equippedBadge: null,
+  unlockedBadges: [],
+  isPublic: false,
+};
+
+export function computeLocalBadgeStats(
+  xp: number,
+  streakDays: number,
+  existingBadges: string[]
+): string[] {
+  const myList = getMyList();
+  const cw = getContinueWatching();
+  const diary = getWatchDiary();
+  const playlists = getPlaylists();
+  const watchedMap = getWatchedEpisodes();
+  const completedEpisodesCount = Object.values(watchedMap).reduce(
+    (sum, eps) => sum + eps.length,
+    0
+  );
+  const animeSet = new Set<number>();
+  const genreSet = new Set<string>();
+  for (const item of myList) {
+    if (item.mediaType === "anime") animeSet.add(item.id);
+    for (const g of item.genres || []) genreSet.add(g);
+  }
+  for (const prog of cw) {
+    if (prog.mediaType === "anime") animeSet.add(prog.id);
+  }
+
+  return evaluateUnlockedBadges({
+    xp,
+    streakDays,
+    watchedCount: cw.length + completedEpisodesCount,
+    completedEpisodesCount,
+    animeCount: animeSet.size,
+    diaryCount: diary.length,
+    myListCount: myList.length,
+    playlistCount: playlists.length,
+    distinctGenreCount: genreSet.size,
+    hourOfDay: new Date().getHours(),
+    existingBadges,
+  });
+}
+
+export function getLocalProfile(): LocalProfileState {
+  if (!isBrowser()) return DEFAULT_LOCAL_PROFILE;
+  const parsed = safeParse<Partial<LocalProfileState>>(
+    window.localStorage.getItem(LOCAL_PROFILE_KEY),
+    {}
+  );
+  const merged: LocalProfileState = {
+    ...DEFAULT_LOCAL_PROFILE,
+    ...parsed,
+    unlockedBadges: Array.isArray(parsed.unlockedBadges)
+      ? parsed.unlockedBadges
+      : [],
+  };
+  merged.unlockedBadges = computeLocalBadgeStats(
+    merged.xp,
+    merged.streakDays,
+    merged.unlockedBadges
+  );
+  return merged;
+}
+
+export function saveLocalProfile(patch: Partial<LocalProfileState>): LocalProfileState {
+  if (!isBrowser()) return DEFAULT_LOCAL_PROFILE;
+  const current = getLocalProfile();
+  const next: LocalProfileState = {
+    ...current,
+    ...patch,
+  };
+  window.localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(next));
+  emitSync();
+  return next;
+}
+
+export function getLocalXpEvents(): LocalXpEventItem[] {
+  if (!isBrowser()) return [];
+  return safeParse<LocalXpEventItem[]>(
+    window.localStorage.getItem(LOCAL_XP_EVENTS_KEY),
+    []
+  );
+}
+
+export function awardLocalXp(
+  eventType: Exclude<XpEventType, "streak_bonus">,
+  label: string
+): {
+  profile: LocalProfileState;
+  awarded: number;
+  streakBonus: number;
+  newlyUnlocked: string[];
+} {
+  if (!isBrowser()) {
+    return {
+      profile: DEFAULT_LOCAL_PROFILE,
+      awarded: 0,
+      streakBonus: 0,
+      newlyUnlocked: [],
+    };
+  }
+  const current = getLocalProfile();
+  const today = getUtcDateString();
+  const baseDailyXp = current.dailyXpDate === today ? current.dailyXp : 0;
+
+  let baseAmount = 0;
+  if (eventType === "watch_tick") {
+    const remaining = Math.max(0, XP_RULES.DAILY_WATCH_CAP - baseDailyXp);
+    baseAmount = Math.min(XP_RULES.WATCH_TICK, remaining);
+  } else if (eventType === "episode_complete") {
+    baseAmount = XP_RULES.EPISODE_COMPLETE;
+  } else if (eventType === "movie_complete") {
+    baseAmount = XP_RULES.MOVIE_COMPLETE;
+  } else if (eventType === "diary_entry") {
+    baseAmount = XP_RULES.DIARY_ENTRY;
+  }
+
+  const streak = computeStreakUpdate(
+    current.lastActiveDate,
+    current.streakDays,
+    today
+  );
+  const streakBonus = streak.isNewDay ? XP_RULES.DAILY_STREAK_BONUS : 0;
+  const nextXp = current.xp + baseAmount + streakBonus;
+  const nextDailyXp =
+    eventType === "watch_tick" ? baseDailyXp + baseAmount : baseDailyXp;
+
+  const prevSet = new Set(current.unlockedBadges);
+  const nextBadges = computeLocalBadgeStats(
+    nextXp,
+    streak.streakDays,
+    current.unlockedBadges
+  );
+  const newlyUnlocked = nextBadges.filter((id) => !prevSet.has(id));
+
+  const nextProfile: LocalProfileState = {
+    ...current,
+    xp: nextXp,
+    dailyXp: nextDailyXp,
+    dailyXpDate: today,
+    streakDays: streak.streakDays,
+    lastActiveDate: today,
+    unlockedBadges: nextBadges,
+  };
+  window.localStorage.setItem(LOCAL_PROFILE_KEY, JSON.stringify(nextProfile));
+
+  const events = getLocalXpEvents();
+  const now = Date.now();
+  if (baseAmount > 0) {
+    events.unshift({
+      id: `${eventType}:${now}`,
+      eventType,
+      amount: baseAmount,
+      label,
+      createdAt: now,
+    });
+  }
+  if (streakBonus > 0) {
+    events.unshift({
+      id: `streak:${today}:${now}`,
+      eventType: "streak_bonus",
+      amount: streakBonus,
+      label: `Day ${streak.streakDays} Streak`,
+      createdAt: now + 1,
+    });
+  }
+  window.localStorage.setItem(
+    LOCAL_XP_EVENTS_KEY,
+    JSON.stringify(events.slice(0, 30))
+  );
+  emitSync();
+
+  return {
+    profile: nextProfile,
+    awarded: baseAmount,
+    streakBonus,
+    newlyUnlocked,
+  };
 }

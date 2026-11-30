@@ -13,6 +13,7 @@ import {
   Settings,
   SlidersHorizontal,
   Tv,
+  User as UserIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -33,11 +34,15 @@ import {
 } from "@/components/ui/select";
 import {
   DEFAULT_SETTINGS,
+  getLocalProfile,
   getUserSettings,
   saveUserSettings,
+  STORAGE_SYNC_EVENT,
 } from "@/lib/storage";
 import { BackupControls } from "@/components/media/BackupControls";
+import { useAuth } from "@/components/layout/AuthProvider";
 import { useI18n } from "@/components/layout/LanguageProvider";
+import { getTierProgress } from "@/lib/gamification";
 import { MESSAGES } from "@/lib/i18n";
 import type { AppLocale, UserSettings } from "@/types/media";
 
@@ -60,6 +65,8 @@ const NAV_ITEMS = [
 export function Navbar() {
   const pathname = usePathname();
   const { locale, setLocale, t } = useI18n();
+  const { authenticated, user } = useAuth();
+  const [localXp, setLocalXp] = React.useState(0);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [settings, setSettings] = React.useState<UserSettings>(DEFAULT_SETTINGS);
   const [installPrompt, setInstallPrompt] =
@@ -67,6 +74,9 @@ export function Navbar() {
 
   React.useEffect(() => {
     setSettings(getUserSettings());
+    const syncXp = () => setLocalXp(getLocalProfile().xp);
+    syncXp();
+    window.addEventListener(STORAGE_SYNC_EVENT, syncXp);
     if ("serviceWorker" in navigator) {
       void navigator.serviceWorker.register("/sw.js").catch(() => {});
     }
@@ -82,10 +92,13 @@ export function Navbar() {
     window.addEventListener("beforeinstallprompt", onBeforeInstall);
     window.addEventListener("appinstalled", onAppInstalled);
     return () => {
+      window.removeEventListener(STORAGE_SYNC_EVENT, syncXp);
       window.removeEventListener("beforeinstallprompt", onBeforeInstall);
       window.removeEventListener("appinstalled", onAppInstalled);
     };
   }, []);
+
+  const navTier = getTierProgress(authenticated && user ? user.xp : localXp);
 
   const handleInstallApp = async () => {
     if (!installPrompt) return;
@@ -157,6 +170,33 @@ export function Navbar() {
               ⌘K
             </kbd>
           </button>
+
+          <Link
+            href="/profile"
+            prefetch={false}
+            aria-label={t.profile.profileTitle}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#09090B]/70 px-3 py-1.5 text-xs font-medium text-[#FAFAFA] backdrop-blur-xl border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+          >
+            <span
+              className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#141418]"
+              style={{ boxShadow: `0 0 0 2px ${navTier.tier.color}` }}
+            >
+              {authenticated && user?.image ? (
+                <img
+                  src={user.image}
+                  alt={user.name || "Profile"}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <UserIcon className="h-3.5 w-3.5 text-[#A1A1AA]" />
+              )}
+            </span>
+            <span className="hidden sm:inline tabular-nums">
+              {authenticated && user?.name
+                ? user.name.split(" ")[0]
+                : `Lv.${navTier.level}`}
+            </span>
+          </Link>
         </div>
       </header>
 

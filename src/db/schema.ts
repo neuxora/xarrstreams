@@ -1,4 +1,5 @@
 import {
+  boolean,
   pgTable,
   text,
   integer,
@@ -14,8 +15,34 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   name: text("name"),
   image: text("image"),
+  username: text("username").unique(),
+  bio: text("bio").default("").notNull(),
+  xp: integer("xp").default(0).notNull(),
+  dailyXp: integer("daily_xp").default(0).notNull(),
+  dailyXpDate: text("daily_xp_date").default("").notNull(),
+  streakDays: integer("streak_days").default(0).notNull(),
+  lastActiveDate: text("last_active_date").default("").notNull(),
+  equippedBadge: text("equipped_badge"),
+  unlockedBadges: jsonb("unlocked_badges").$type<string[]>().default([]).notNull(),
+  isPublic: boolean("is_public").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const xpEvents = pgTable(
+  "xp_events",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    eventType: text("event_type").notNull(),
+    amount: integer("amount").notNull(),
+    label: text("label").default("").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("xp_events_user_created_idx").on(table.userId, table.createdAt)]
+);
 
 export const myList = pgTable(
   "my_list",
