@@ -9,11 +9,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Clapperboard,
+  Clock,
   Download,
   ImageDown,
   ListPlus,
   Maximize2,
   Minimize2,
+  RefreshCw,
   Server,
   Share2,
   ShieldCheck,
@@ -45,7 +47,10 @@ import {
 import {
   createPlaylist,
   getPlaylists,
+  getPreferredServer,
+  getProgressForKey,
   isInMyList,
+  savePreferredServer,
   STORAGE_SYNC_EVENT,
   toggleItemInPlaylist,
   toggleMyListItem,
@@ -136,6 +141,7 @@ export function WatchPageClient({
     getDefaultServerId(mediaType)
   );
   const [popupShield, setPopupShield] = React.useState(false);
+  const [savedTimeSec, setSavedTimeSec] = React.useState(0);
   const [hydratedAnime, setHydratedAnime] = React.useState<AnimeDetail | null>(
     null
   );
@@ -212,33 +218,59 @@ export function WatchPageClient({
   }, []);
 
   React.useEffect(() => {
+    const preferred = getPreferredServer(mediaType);
+    if (preferred && availableServers.some((s) => s.id === preferred)) {
+      setActiveServer(preferred);
+    }
+  }, [mediaType, availableServers]);
+
+  const handleSelectServer = React.useCallback(
+    (nextServerId: PlayerServerId, label?: string) => {
+      setActiveServer(nextServerId);
+      savePreferredServer(mediaType, nextServerId);
+      const resolvedLabel =
+        label ||
+        availableServers.find((s) => s.id === nextServerId)?.label ||
+        nextServerId;
+      toast.success(`Switched player to ${resolvedLabel}`);
+    },
+    [availableServers, mediaType]
+  );
+
+  const handleCycleServer = React.useCallback(() => {
+    if (availableServers.length <= 1) return;
+    const currentIdx = availableServers.findIndex((s) => s.id === activeServer);
+    const next = availableServers[(currentIdx + 1) % availableServers.length];
+    if (next) {
+      handleSelectServer(next.id, next.label);
+    }
+  }, [activeServer, availableServers, handleSelectServer]);
+
+  React.useEffect(() => {
     const sync = () => {
       setInList(isInMyList(mediaKey));
       setPlaylists(getPlaylists());
+      const prog = getProgressForKey(mediaKey);
+      if (
+        prog &&
+        prog.currentTime > 5 &&
+        (mediaType === "movie" ||
+          (prog.episode === activeEpisode &&
+            (mediaType !== "tv" || prog.season === activeSeason)))
+      ) {
+        setSavedTimeSec(Math.floor(prog.currentTime));
+      } else {
+        setSavedTimeSec(0);
+      }
     };
     sync();
     window.addEventListener(STORAGE_SYNC_EVENT, sync);
     return () => window.removeEventListener(STORAGE_SYNC_EVENT, sync);
-  }, [mediaKey]);
+  }, [mediaKey, mediaType, activeSeason, activeEpisode]);
 
   React.useEffect(() => {
     setAutoNextSec(null);
   }, [mediaKey, activeSeason, activeEpisode]);
-
-  React.useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement | null;
-      const tag = target?.tagName?.toLowerCase();
-      if (tag === "input" || tag === "textarea" || tag === "select") return;
-      if (e.key === "Escape" && theaterMode) {
-        setTheaterMode(false);
-      } else if (e.key.toLowerCase() === "t" && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        setTheaterMode((prev) => !prev);
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [theaterMode]);
 
   const prevEpHref =
     mediaType === "tv" && activeEpisode > 1
@@ -259,6 +291,59 @@ export function WatchPageClient({
       ? `/watch/tv/${id}/${activeSeason}/${activeEpisode + 1}`
       : `/watch/anime/${id}/${activeEpisode + 1}`
     : null;
+
+  React.useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "select" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const lower = e.key.toLowerCase();
+      if (e.key === "Escape" && theaterMode) {
+        setTheaterMode(false);
+      } else if (lower === "t") {
+        setTheaterMode((prev) => !prev);
+      } else if (lower === "s" && currentServerConfig.supportsSandbox) {
+        setPopupShield((prev) => {
+          const next = !prev;
+          toast.success(
+            next
+              ? "Popup Shield enabled — blocking popup tabs & redirects"
+              : "Popup Shield disabled for compatibility"
+          );
+          return next;
+        });
+      } else if (lower === "n" && nextEpHref) {
+        router.push(nextEpHref);
+      } else if (lower === "p" && prevEpHref) {
+        router.push(prevEpHref);
+      } else if (e.key === "1" || e.key === "2" || e.key === "3") {
+        const idx = Number(e.key) - 1;
+        const candidate = availableServers[idx];
+        if (candidate) {
+          handleSelectServer(candidate.id, candidate.label);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    availableServers,
+    currentServerConfig.supportsSandbox,
+    handleSelectServer,
+    nextEpHref,
+    prevEpHref,
+    router,
+    theaterMode,
+  ]);
 
   React.useEffect(() => {
     if (autoNextSec === null || !nextEpHref) return;
@@ -328,10 +413,31 @@ export function WatchPageClient({
     );
   };
 
+  const formatTimestamp = (sec: number) => {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`;
+  };
+
   const handleShare = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
       toast.success(t.watch.linkCopied);
+    } catch {
+      toast.error(t.watch.linkCopyFailed);
+    }
+  };
+
+  const handleShareAtTimestamp = async () => {
+    if (savedTimeSec <= 5) return;
+    try {
+      const shareUrl = `${window.location.origin}${window.location.pathname}?t=${savedTimeSec}`;
+      await navigator.clipboard.writeText(shareUrl);
+      toast.success(
+        `${t.watch.timestampCopied} (${formatTimestamp(savedTimeSec)})`
+      );
     } catch {
       toast.error(t.watch.linkCopyFailed);
     }
@@ -408,10 +514,7 @@ export function WatchPageClient({
                     key={server.id}
                     type="button"
                     aria-pressed={active}
-                    onClick={() => {
-                      setActiveServer(server.id);
-                      toast.success(`Switched player to ${server.label}`);
-                    }}
+                    onClick={() => handleSelectServer(server.id, server.label)}
                     className={cn(
                       "min-h-[40px] rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
                       active
@@ -423,6 +526,16 @@ export function WatchPageClient({
                   </button>
                 );
               })}
+              {availableServers.length > 1 && (
+                <button
+                  type="button"
+                  onClick={handleCycleServer}
+                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:border-white/20 hover:text-[#FAFAFA] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+                >
+                  <RefreshCw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
+                  <span>{t.watch.tryNextServer}</span>
+                </button>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -505,6 +618,9 @@ export function WatchPageClient({
           {currentServerConfig.supportsSandbox && popupShield && (
             <p className="text-xs text-[#A1A1AA]">{t.watch.popupShieldTip}</p>
           )}
+          <p className="hidden text-[11px] text-[#71717A] sm:block">
+            {t.watch.shortcutsHint}
+          </p>
         </section>
       </div>
 
@@ -638,6 +754,19 @@ export function WatchPageClient({
           >
             <Share2 className="h-4 w-4" strokeWidth={1.75} />
           </Button>
+
+          {savedTimeSec > 5 && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleShareAtTimestamp}
+              className="tabular-nums"
+            >
+              <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
+              {t.watch.shareTimestamp} {formatTimestamp(savedTimeSec)}
+            </Button>
+          )}
         </div>
       </section>
 

@@ -1,6 +1,8 @@
 import { z } from "zod";
+import type { PlayerServerId } from "@/lib/servers";
 import type {
   CustomPlaylist,
+  MediaType,
   MyListItem,
   UserSettings,
   WatchDiaryEntry,
@@ -12,6 +14,7 @@ const CONTINUE_WATCHING_KEY = "xarrstreams_continue_watching";
 const WATCHED_EPISODES_KEY = "xarrstreams_watched_episodes";
 const TASTE_GENRES_KEY = "xarrstreams_taste_genres";
 const SETTINGS_KEY = "xarrstreams_settings";
+const PREFERRED_SERVERS_KEY = "xarrstreams_preferred_servers";
 const PLAYLISTS_KEY = "xarrstreams_playlists";
 const WATCH_DIARY_KEY = "xarrstreams_watch_diary";
 
@@ -490,4 +493,40 @@ export function importBackupPayload(rawJson: string): {
     addedMyList: newMyListItems.length,
     addedHistory,
   };
+}
+
+const VALID_SERVERS = new Set<PlayerServerId>([
+  "bingeapi",
+  "vidly",
+  "embed1337",
+]);
+
+export function getPreferredServer(mediaType: MediaType): PlayerServerId | null {
+  if (!isBrowser()) return null;
+  const parsed = safeParse<{ default?: string; anime?: string }>(
+    window.localStorage.getItem(PREFERRED_SERVERS_KEY),
+    {}
+  );
+  const candidate = mediaType === "anime" ? parsed.anime : parsed.default;
+  if (candidate && VALID_SERVERS.has(candidate as PlayerServerId)) {
+    return candidate as PlayerServerId;
+  }
+  return null;
+}
+
+export function savePreferredServer(
+  mediaType: MediaType,
+  serverId: PlayerServerId
+): void {
+  if (!isBrowser()) return;
+  const parsed = safeParse<{ default?: string; anime?: string }>(
+    window.localStorage.getItem(PREFERRED_SERVERS_KEY),
+    {}
+  );
+  if (mediaType === "anime") {
+    parsed.anime = serverId;
+  } else {
+    parsed.default = serverId;
+  }
+  window.localStorage.setItem(PREFERRED_SERVERS_KEY, JSON.stringify(parsed));
 }

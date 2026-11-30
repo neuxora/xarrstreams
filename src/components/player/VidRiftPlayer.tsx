@@ -85,6 +85,15 @@ export function VidRiftPlayer({
   React.useEffect(() => {
     setPlayerError(null);
     lastSyncedTimeRef.current = -1;
+    const urlT =
+      typeof window !== "undefined"
+        ? Number(new URLSearchParams(window.location.search).get("t"))
+        : 0;
+    if (Number.isFinite(urlT) && urlT > 5) {
+      setSavedStartAt(Math.floor(urlT));
+      return;
+    }
+
     const saved = getProgressForKey(mediaKey);
     if (
       saved &&

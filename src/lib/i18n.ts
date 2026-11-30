@@ -158,6 +158,10 @@ export interface Messages {
     moreLikeThis: string;
     linkCopied: string;
     linkCopyFailed: string;
+    tryNextServer: string;
+    shareTimestamp: string;
+    timestampCopied: string;
+    shortcutsHint: string;
   };
   preview: {
     playNow: string;
@@ -167,12 +171,48 @@ export interface Messages {
     fallbackSynopsis: string;
   };
   myList: {
+    title: string;
+    subtitle: string;
+    tabQueue: string;
+    tabAiring: string;
+    tabPlaylists: string;
+    tabDiary: string;
+    tabHistory: string;
+    tabStats: string;
     emptyTitle: string;
     emptyDesc: string;
     exploreCatalog: string;
     browseAnime: string;
     watch: string;
     orderSaved: string;
+  };
+  airingTracker: {
+    emptyTitle: string;
+    emptyDesc: string;
+    browseAnime: string;
+    loading: string;
+    error: string;
+    airingNow: string;
+    caughtUp: string;
+    episodesBehind: string;
+    watchEp: string;
+    nextEpIn: string;
+    completedOrUpcoming: string;
+  };
+  stats: {
+    totalWatchTime: string;
+    savedTitles: string;
+    completedEpisodes: string;
+    avgRating: string;
+    collectionSplit: string;
+    topGenres: string;
+    savedLabel: string;
+    watchedLabel: string;
+    emptySplit: string;
+    emptyGenres: string;
+    movies: string;
+    tvShows: string;
+    anime: string;
   };
   shareCard: {
     title: string;
@@ -389,6 +429,11 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       moreLikeThis: "Rekomendasi Serupa",
       linkCopied: "Tautan tonton disalin ke papan klip",
       linkCopyFailed: "Gagal menyalin tautan",
+      tryNextServer: "Ganti Server",
+      shareTimestamp: "Bagikan di",
+      timestampCopied: "Tautan dengan waktu putar disalin",
+      shortcutsHint:
+        "Pintasan: T Teater · N/P Episode · S Pelindung Popup · 1-3 Server",
     },
     preview: {
       playNow: "Tonton Sekarang",
@@ -398,6 +443,15 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       fallbackSynopsis: "Sinopsis belum tersedia untuk judul ini.",
     },
     myList: {
+      title: "Daftar Saya",
+      subtitle:
+        "Kelola antrean tontonan, jadwal tayang anime pribadi, playlist, catatan tonton, riwayat, dan statistik.",
+      tabQueue: "Antrean",
+      tabAiring: "Jadwal Tayang",
+      tabPlaylists: "Playlist",
+      tabDiary: "Catatan",
+      tabHistory: "Riwayat",
+      tabStats: "Statistik",
       emptyTitle: "Daftar tontonanmu masih kosong",
       emptyDesc:
         "Simpan film, serial TV, atau anime dari mana saja di XarrStreams, lalu seret dan atur urutannya di sini.",
@@ -405,6 +459,36 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       browseAnime: "Buka Anime Hub",
       watch: "Tonton",
       orderSaved: "Urutan daftar tontonan disimpan",
+    },
+    airingTracker: {
+      emptyTitle: "Belum ada anime yang dilacak",
+      emptyDesc:
+        "Simpan anime ke Daftar Saya atau mulai tonton episode apa saja agar jadwal rilis terbarunya muncul otomatis di sini.",
+      browseAnime: "Buka Anime Hub",
+      loading: "Memeriksa jadwal rilis AniList...",
+      error: "Jadwal rilis AniList sedang tidak tersedia.",
+      airingNow: "Sedang Tayang",
+      caughtUp: "Sudah terbaru",
+      episodesBehind: "ep tertinggal",
+      watchEp: "Tonton Ep",
+      nextEpIn: "Ep",
+      completedOrUpcoming: "Selesai / Mendatang",
+    },
+    stats: {
+      totalWatchTime: "Total Waktu Tonton",
+      savedTitles: "Judul Tersimpan",
+      completedEpisodes: "Episode Selesai",
+      avgRating: "Rata-rata Rating",
+      collectionSplit: "Pembagian Koleksi",
+      topGenres: "Genre Teratas",
+      savedLabel: "disimpan",
+      watchedLabel: "ditonton",
+      emptySplit: "Tambahkan judul ke Daftar Saya untuk melihat komposisi koleksi.",
+      emptyGenres:
+        "Distribusi genre akan muncul setelah judul dengan tag genre disimpan.",
+      movies: "Film",
+      tvShows: "Serial TV",
+      anime: "Anime",
     },
     shareCard: {
       title: "Buat Kartu Bagikan",
@@ -618,6 +702,11 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       moreLikeThis: "More Like This",
       linkCopied: "Watch link copied to clipboard",
       linkCopyFailed: "Unable to copy link",
+      tryNextServer: "Next Server",
+      shareTimestamp: "Share at",
+      timestampCopied: "Timestamped watch link copied",
+      shortcutsHint:
+        "Shortcuts: T Theater · N/P Episode · S Popup Shield · 1-3 Server",
     },
     preview: {
       playNow: "Play Now",
@@ -627,6 +716,15 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       fallbackSynopsis: "Synopsis is currently unavailable for this title.",
     },
     myList: {
+      title: "My List",
+      subtitle:
+        "Manage your watch queue, personal airing schedule, playlists, personal diary, watch history, and viewing stats.",
+      tabQueue: "Watch Queue",
+      tabAiring: "Airing",
+      tabPlaylists: "Playlists",
+      tabDiary: "Diary",
+      tabHistory: "History",
+      tabStats: "Watch Stats",
       emptyTitle: "Your watchlist is empty",
       emptyDesc:
         "Save movies, TV shows, or anime from anywhere on XarrStreams, then drag and reorder your watch queue here.",
@@ -634,6 +732,36 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       browseAnime: "Browse Anime",
       watch: "Watch",
       orderSaved: "Watchlist order saved",
+    },
+    airingTracker: {
+      emptyTitle: "No anime tracked yet",
+      emptyDesc:
+        "Save an anime to My List or start watching any episode to track upcoming releases and episode progress here.",
+      browseAnime: "Browse Anime",
+      loading: "Checking AniList release schedule...",
+      error: "AniList release schedule is temporarily unavailable.",
+      airingNow: "Releasing",
+      caughtUp: "Caught up",
+      episodesBehind: "ep behind",
+      watchEp: "Watch Ep",
+      nextEpIn: "Ep",
+      completedOrUpcoming: "Completed / Upcoming",
+    },
+    stats: {
+      totalWatchTime: "Total Watch Time",
+      savedTitles: "Saved Titles",
+      completedEpisodes: "Completed Episodes",
+      avgRating: "Avg Diary Rating",
+      collectionSplit: "Collection Split",
+      topGenres: "Top Genres",
+      savedLabel: "saved",
+      watchedLabel: "watched",
+      emptySplit: "Add titles to My List to visualize your collection split.",
+      emptyGenres:
+        "Genre distribution appears once titles with genre tags are saved.",
+      movies: "Movies",
+      tvShows: "TV Shows",
+      anime: "Anime",
     },
     shareCard: {
       title: "Create Share Card",
