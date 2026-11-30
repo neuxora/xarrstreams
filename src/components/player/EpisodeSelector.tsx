@@ -8,7 +8,9 @@ import { Check, CheckCircle2, Film, Play } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import {
+  getProgressForKey,
   getWatchedEpisodes,
+  markEpisodesUpTo,
   STORAGE_SYNC_EVENT,
   toggleEpisodeWatched,
 } from "@/lib/storage";
@@ -36,6 +38,7 @@ type EpisodeSelectorProps = TvEpisodeSelectorProps | AnimeEpisodeSelectorProps;
 export function EpisodeSelector(props: EpisodeSelectorProps) {
   const router = useRouter();
   const [watchedEps, setWatchedEps] = React.useState<number[]>([]);
+  const [currentProgressPct, setCurrentProgressPct] = React.useState(0);
   const [jumpValue, setJumpValue] = React.useState("");
   const blockSize = 50;
   const [activeBlock, setActiveBlock] = React.useState(
@@ -47,18 +50,39 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
       ? `tv:${props.tvId}:s${props.currentSeason}`
       : `anime:${props.animeId}`;
 
+  const progressLookupKey =
+    props.mode === "tv" ? `tv:${props.tvId}` : `anime:${props.animeId}`;
+  const currentSeasonNumber = props.mode === "tv" ? props.currentSeason : 0;
+
   React.useEffect(() => {
     const sync = () => {
       const map = getWatchedEpisodes();
       setWatchedEps(map[mediaKey] || []);
+      const prog = getProgressForKey(progressLookupKey);
+      if (
+        prog &&
+        prog.duration > 0 &&
+        prog.episode === props.currentEpisode &&
+        (props.mode !== "tv" || prog.season === currentSeasonNumber)
+      ) {
+        setCurrentProgressPct(
+          Math.min(100, Math.max(0, Math.round((prog.currentTime / prog.duration) * 100)))
+        );
+      } else {
+        setCurrentProgressPct(0);
+      }
     };
     sync();
     window.addEventListener(STORAGE_SYNC_EVENT, sync);
     return () => window.removeEventListener(STORAGE_SYNC_EVENT, sync);
-  }, [mediaKey]);
+  }, [mediaKey, progressLookupKey, props.currentEpisode, props.mode, currentSeasonNumber]);
 
   const handleToggleWatched = (epNum: number) => {
     toggleEpisodeWatched(mediaKey, epNum);
+  };
+
+  const handleMarkUpToCurrent = () => {
+    markEpisodesUpTo(mediaKey, props.currentEpisode);
   };
 
   React.useEffect(() => {
@@ -112,7 +136,16 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
           <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
             Episodes
           </h2>
-          <div className="flex items-center gap-3 text-xs text-[#A1A1AA] tabular-nums">
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#A1A1AA] tabular-nums">
+            {props.currentEpisode > 1 && (
+              <button
+                type="button"
+                onClick={handleMarkUpToCurrent}
+                className="cursor-pointer rounded-lg border border-white/10 bg-[#09090B] px-2.5 py-1 text-[11px] font-medium text-[#D4D4D8] transition-colors hover:border-emerald-500/40 hover:text-emerald-300"
+              >
+                Mark Ep 1–{props.currentEpisode} Watched
+              </button>
+            )}
             <span>
               {watchedInSeason} / {fallbackEpisodes.length} watched ({seasonPct}%)
             </span>
@@ -191,6 +224,14 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                         {isCurrent && (
                           <div className="absolute inset-0 flex items-center justify-center bg-black/50">
                             <Play className="h-4 w-4 fill-[#F7F4EF] text-[#F7F4EF]" />
+                          </div>
+                        )}
+                        {isCurrent && currentProgressPct > 0 && (
+                          <div className="absolute inset-x-0 bottom-0 h-1 bg-black/60">
+                            <div
+                              className="h-full bg-[#E11D48]"
+                              style={{ width: `${currentProgressPct}%` }}
+                            />
                           </div>
                         )}
                       </div>
@@ -286,6 +327,16 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
               ? `Ep ${props.currentEpisode} Watched`
               : `Mark Ep ${props.currentEpisode} Watched`}
           </button>
+
+          {props.currentEpisode > 1 && (
+            <button
+              type="button"
+              onClick={handleMarkUpToCurrent}
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.1] bg-[#09090B] px-3 text-xs font-medium text-[#D4D4D8] transition-colors hover:border-emerald-500/40 hover:text-emerald-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+            >
+              Mark 1–{props.currentEpisode} Watched
+            </button>
+          )}
 
           <form onSubmit={handleJump} className="flex items-center gap-2">
           <input

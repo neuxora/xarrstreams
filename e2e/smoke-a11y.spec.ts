@@ -385,4 +385,36 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     ).toBeVisible();
     await expectNoSevereA11y(page);
   });
+
+  test("Profile (/profile) renders guest mode, tabs, border filter pills, and zero severe a11y violations", async ({
+    page,
+  }) => {
+    await page.goto("/profile");
+    await expect(page).toHaveTitle(/XarrStreams/i);
+    await expectNoSevereA11y(page);
+
+    const badgesTab = page.getByRole("tab", { name: /badges|lencana/i });
+    await badgesTab.click();
+    await expectNoSevereA11y(page);
+  });
+
+  test("Leaderboard (/leaderboard) renders tabs cleanly with zero severe a11y violations", async ({
+    page,
+  }) => {
+    await page.goto("/leaderboard");
+    await expect(
+      page.getByRole("heading", { name: /leaderboard|papan peringkat/i })
+    ).toBeVisible();
+    await expectNoSevereA11y(page);
+
+    await page.getByRole("tab", { name: /streak/i }).click();
+    await expectNoSevereA11y(page);
+  });
+
+  test("Admin (/admin) redirects unauthenticated visitors back to Profile", async ({
+    page,
+  }) => {
+    await page.goto("/admin");
+    await expect(page).toHaveURL(/\/profile/);
+  });
 });

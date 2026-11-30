@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Bookmark,
@@ -12,6 +13,7 @@ import {
   Clock,
   Download,
   ImageDown,
+  Keyboard,
   ListPlus,
   Maximize2,
   Minimize2,
@@ -26,18 +28,42 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { VidRiftPlayer } from "@/components/player/VidRiftPlayer";
-import { DownloadModal } from "@/components/player/DownloadModal";
 import { EpisodeSelector } from "@/components/player/EpisodeSelector";
 import { CastCarousel } from "@/components/player/CastCarousel";
 import { CollectionSagaCard } from "@/components/player/CollectionSagaCard";
 import { PersonalRatingCard } from "@/components/player/PersonalRatingCard";
-import { PlaylistPickerDialog } from "@/components/player/PlaylistPickerDialog";
 import { ReviewsSection } from "@/components/player/ReviewsSection";
-import { ShareCardDialog } from "@/components/player/ShareCardDialog";
 import { UpNextOverlay } from "@/components/player/UpNextOverlay";
-import { TrailerModal } from "@/components/media/TrailerModal";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { useI18n } from "@/components/layout/LanguageProvider";
+
+const DownloadModal = dynamic(
+  () => import("@/components/player/DownloadModal").then((m) => m.DownloadModal),
+  { ssr: false }
+);
+const PlaylistPickerDialog = dynamic(
+  () =>
+    import("@/components/player/PlaylistPickerDialog").then(
+      (m) => m.PlaylistPickerDialog
+    ),
+  { ssr: false }
+);
+const ShareCardDialog = dynamic(
+  () =>
+    import("@/components/player/ShareCardDialog").then((m) => m.ShareCardDialog),
+  { ssr: false }
+);
+const TrailerModal = dynamic(
+  () => import("@/components/media/TrailerModal").then((m) => m.TrailerModal),
+  { ssr: false }
+);
+const PlayerShortcutsDialog = dynamic(
+  () =>
+    import("@/components/player/PlayerShortcutsDialog").then(
+      (m) => m.PlayerShortcutsDialog
+    ),
+  { ssr: false }
+);
 import { getAnimeDetail } from "@/lib/anilist";
 import {
   getAvailableServers,
@@ -125,11 +151,12 @@ export function WatchPageClient({
   initialDownloadOpen = false,
 }: WatchPageClientProps) {
   const router = useRouter();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
   const [downloadOpen, setDownloadOpen] = React.useState(initialDownloadOpen);
   const [trailerOpen, setTrailerOpen] = React.useState(false);
   const [playlistOpen, setPlaylistOpen] = React.useState(false);
   const [shareCardOpen, setShareCardOpen] = React.useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
   const [playlists, setPlaylists] = React.useState<CustomPlaylist[]>([]);
   const [autoNextSec, setAutoNextSec] = React.useState<number | null>(null);
   const [theaterMode, setTheaterMode] = React.useState(false);
@@ -325,6 +352,12 @@ export function WatchPageClient({
         router.push(nextEpHref);
       } else if (lower === "p" && prevEpHref) {
         router.push(prevEpHref);
+      } else if (lower === "d") {
+        setDownloadOpen(true);
+      } else if (lower === "c") {
+        setShareCardOpen(true);
+      } else if (e.key === "?") {
+        setShortcutsOpen((prev) => !prev);
       } else if (e.key === "1" || e.key === "2" || e.key === "3") {
         const idx = Number(e.key) - 1;
         const candidate = availableServers[idx];
@@ -755,6 +788,17 @@ export function WatchPageClient({
             <Share2 className="h-4 w-4" strokeWidth={1.75} />
           </Button>
 
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={() => setShortcutsOpen(true)}
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+          >
+            <Keyboard className="h-4 w-4" strokeWidth={1.75} />
+          </Button>
+
           {savedTimeSec > 5 && (
             <Button
               type="button"
@@ -924,6 +968,12 @@ export function WatchPageClient({
         rating={resolvedRating}
         genres={resolvedGenres}
         posterUrl={resolvedPosterUrl}
+      />
+
+      <PlayerShortcutsDialog
+        open={shortcutsOpen}
+        onOpenChange={setShortcutsOpen}
+        locale={locale}
       />
     </div>
   );

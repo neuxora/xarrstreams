@@ -62,7 +62,13 @@ export function AvatarWithBorder({
         }
       >
         {src ? (
-          <img src={src} alt={alt} className="h-full w-full object-cover" />
+          <img
+            src={src}
+            alt={alt}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
         ) : fallbackInitial ? (
           <span>{fallbackInitial.slice(0, 1).toUpperCase()}</span>
         ) : (
@@ -73,14 +79,29 @@ export function AvatarWithBorder({
         )}
       </span>
 
-      {border && (
-        <img
-          src={reducedMotion ? border.staticUrl : border.gifUrl}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[142%] w-[142%] max-w-none -translate-x-1/2 -translate-y-1/2 select-none object-contain mix-blend-screen"
-        />
-      )}
+      {border &&
+        (reducedMotion ? (
+          <img
+            src={border.staticUrl}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            className="pointer-events-none absolute left-1/2 top-1/2 h-[142%] w-[142%] max-w-none -translate-x-1/2 -translate-y-1/2 select-none object-contain mix-blend-screen"
+          />
+        ) : (
+          <picture>
+            <source srcSet={border.webpUrl} type="image/webp" />
+            <img
+              src={border.gifUrl}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              className="pointer-events-none absolute left-1/2 top-1/2 h-[142%] w-[142%] max-w-none -translate-x-1/2 -translate-y-1/2 select-none object-contain mix-blend-screen"
+            />
+          </picture>
+        ))}
     </span>
   );
 }

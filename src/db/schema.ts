@@ -1,3 +1,4 @@
+import type { MyListItem } from "@/types/media";
 import {
   boolean,
   pgTable,
@@ -91,5 +92,49 @@ export const continueWatching = pgTable(
   (table) => [
     uniqueIndex("cw_user_media_idx").on(table.userId, table.mediaKey),
     index("cw_user_updated_idx").on(table.userId, table.updatedAt),
+  ]
+);
+
+export const watchDiary = pgTable(
+  "watch_diary",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    mediaKey: text("media_key").notNull(),
+    mediaId: integer("media_id").notNull(),
+    mediaType: text("media_type").notNull(),
+    title: text("title").notNull(),
+    posterPath: text("poster_path"),
+    year: text("year").default("").notNull(),
+    rating: integer("rating").default(5).notNull(),
+    note: text("note").default("").notNull(),
+    watchedAt: timestamp("watched_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("wd_user_media_idx").on(table.userId, table.mediaKey),
+    index("wd_user_updated_idx").on(table.userId, table.updatedAt),
+  ]
+);
+
+export const customPlaylists = pgTable(
+  "custom_playlists",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    playlistId: text("playlist_id").notNull(),
+    name: text("name").notNull(),
+    description: text("description").default("").notNull(),
+    items: jsonb("items").$type<MyListItem[]>().default([]).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("cp_user_playlist_idx").on(table.userId, table.playlistId),
+    index("cp_user_updated_idx").on(table.userId, table.updatedAt),
   ]
 );

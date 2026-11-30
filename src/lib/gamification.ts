@@ -280,6 +280,7 @@ export interface AvatarBorder {
   nameEn: string;
   unlockId: string;
   unlockEn: string;
+  webpUrl: string;
   gifUrl: string;
   staticUrl: string;
   accent: string;
@@ -295,6 +296,7 @@ export const AVATAR_BORDERS: AvatarBorder[] = [
     nameEn: "Bronze Ember",
     unlockId: "Terbuka otomatis (Tier Bronze Viewer)",
     unlockEn: "Unlocked by default (Bronze Viewer)",
+    webpUrl: "/borders/bronze-ember.webp?v=2",
     gifUrl: "/borders/bronze-ember.gif?v=2",
     staticUrl: "/borders/bronze-ember.png?v=2",
     accent: "#CD7F32",
@@ -306,6 +308,7 @@ export const AVATAR_BORDERS: AvatarBorder[] = [
     nameEn: "Silver Prism",
     unlockId: "Butuh 500 XP (Silver Buff)",
     unlockEn: "Requires 500 XP (Silver Buff)",
+    webpUrl: "/borders/silver-prism.webp?v=2",
     gifUrl: "/borders/silver-prism.gif?v=2",
     staticUrl: "/borders/silver-prism.png?v=2",
     accent: "#CBD5E1",
@@ -317,6 +320,7 @@ export const AVATAR_BORDERS: AvatarBorder[] = [
     nameEn: "Gold Filmstrip",
     unlockId: "Butuh 1.500 XP (Gold Binger)",
     unlockEn: "Requires 1,500 XP (Gold Binger)",
+    webpUrl: "/borders/gold-filmstrip.webp?v=2",
     gifUrl: "/borders/gold-filmstrip.gif?v=2",
     staticUrl: "/borders/gold-filmstrip.png?v=2",
     accent: "#FACC15",
@@ -328,6 +332,7 @@ export const AVATAR_BORDERS: AvatarBorder[] = [
     nameEn: "Crimson Aura",
     unlockId: "Butuh 4.000 XP (Crimson Cinephile)",
     unlockEn: "Requires 4,000 XP (Crimson Cinephile)",
+    webpUrl: "/borders/crimson-aura.webp?v=2",
     gifUrl: "/borders/crimson-aura.gif?v=2",
     staticUrl: "/borders/crimson-aura.png?v=2",
     accent: "#E11D48",
@@ -339,6 +344,7 @@ export const AVATAR_BORDERS: AvatarBorder[] = [
     nameEn: "Obsidian Otaku",
     unlockId: "Butuh 9.000 XP (Obsidian Otaku)",
     unlockEn: "Requires 9,000 XP (Obsidian Otaku)",
+    webpUrl: "/borders/obsidian-otaku.webp?v=2",
     gifUrl: "/borders/obsidian-otaku.gif?v=2",
     staticUrl: "/borders/obsidian-otaku.png?v=2",
     accent: "#A855F7",
@@ -350,6 +356,7 @@ export const AVATAR_BORDERS: AvatarBorder[] = [
     nameEn: "Platinum Archivist",
     unlockId: "Butuh 18.000 XP (Platinum Archivist)",
     unlockEn: "Requires 18,000 XP (Platinum Archivist)",
+    webpUrl: "/borders/platinum-archivist.webp?v=2",
     gifUrl: "/borders/platinum-archivist.gif?v=2",
     staticUrl: "/borders/platinum-archivist.png?v=2",
     accent: "#38BDF8",
@@ -361,6 +368,7 @@ export const AVATAR_BORDERS: AvatarBorder[] = [
     nameEn: "Cinema Legend",
     unlockId: "Butuh 35.000 XP atau Admin",
     unlockEn: "Requires 35,000 XP or Admin",
+    webpUrl: "/borders/cinema-legend.webp?v=2",
     gifUrl: "/borders/cinema-legend.gif?v=2",
     staticUrl: "/borders/cinema-legend.png?v=2",
     accent: "#F7F4EF",
@@ -373,6 +381,7 @@ export const AVATAR_BORDERS: AvatarBorder[] = [
     nameEn: "Sakura Petals",
     unlockId: "Buka Badge Penikmat Anime",
     unlockEn: "Unlock Anime Fanatic badge",
+    webpUrl: "/borders/sakura-anime.webp?v=2",
     gifUrl: "/borders/sakura-anime.gif?v=2",
     staticUrl: "/borders/sakura-anime.png?v=2",
     accent: "#F472B6",
@@ -384,6 +393,7 @@ export const AVATAR_BORDERS: AvatarBorder[] = [
     nameEn: "Midnight Owl",
     unlockId: "Buka Badge Begadang Sinema",
     unlockEn: "Unlock Night Owl badge",
+    webpUrl: "/borders/midnight-owl.webp?v=2",
     gifUrl: "/borders/midnight-owl.gif?v=2",
     staticUrl: "/borders/midnight-owl.png?v=2",
     accent: "#60A5FA",

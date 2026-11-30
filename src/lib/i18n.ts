@@ -267,6 +267,7 @@ export interface Messages {
     borderEquipped: string;
     borderCleared: string;
     borderLockedPreview: string;
+    leaderboardLabel: string;
   };
   admin: {
     title: string;
@@ -522,7 +523,7 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       shareTimestamp: "Bagikan di",
       timestampCopied: "Tautan dengan waktu putar disalin",
       shortcutsHint:
-        "Pintasan: T Teater · N/P Episode · S Pelindung Popup · 1-3 Server",
+        "Pintasan: T Teater · N/P Episode · S Pelindung Popup · D Unduh · C Kartu · 1-3 Server · ? Bantuan",
     },
     preview: {
       playNow: "Tonton Sekarang",
@@ -635,6 +636,7 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       borderEquipped: "Border profil dipasang",
       borderCleared: "Border profil dilepas",
       borderLockedPreview: "Preview (Terkunci)",
+      leaderboardLabel: "Papan Peringkat",
     },
     admin: {
       title: "Dashboard Admin XarrStreams",
@@ -887,7 +889,7 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       shareTimestamp: "Share at",
       timestampCopied: "Timestamped watch link copied",
       shortcutsHint:
-        "Shortcuts: T Theater · N/P Episode · S Popup Shield · 1-3 Server",
+        "Shortcuts: T Theater · N/P Episode · S Popup Shield · D Download · C Card · 1-3 Server · ? Help",
     },
     preview: {
       playNow: "Play Now",
@@ -1000,6 +1002,7 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       borderEquipped: "Avatar border equipped",
       borderCleared: "Avatar border removed",
       borderLockedPreview: "Preview (Locked)",
+      leaderboardLabel: "Leaderboard",
     },
     admin: {
       title: "XarrStreams Admin Dashboard",

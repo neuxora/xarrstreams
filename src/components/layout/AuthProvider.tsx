@@ -3,8 +3,11 @@
 import * as React from "react";
 import {
   getLocalProfile,
+  mergeCloudDiary,
+  mergeCloudPlaylists,
   STORAGE_SYNC_EVENT,
 } from "@/lib/storage";
+import type { CustomPlaylist, WatchDiaryEntry } from "@/types/media";
 
 export interface AuthUserProfile {
   id: string;
@@ -59,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<AuthUserProfile | null>(null);
   const [events, setEvents] = React.useState<AuthXpEventItem[]>([]);
   const syncedGuestRef = React.useRef(false);
+  const syncedCollectionsRef = React.useRef(false);
 
   const refreshUser = React.useCallback(async () => {
     try {
@@ -101,6 +105,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           }
         }
       }
+
+      if (data.authenticated && data.user && !syncedCollectionsRef.current) {
+        syncedCollectionsRef.current = true;
+        try {
+          const [diaryRes, playlistsRes] = await Promise.all([
+            fetch("/api/diary", { cache: "no-store" }),
+            fetch("/api/playlists", { cache: "no-store" }),
+          ]);
+          if (diaryRes.ok) {
+            const dj = (await diaryRes.json()) as { entries?: WatchDiaryEntry[] };
+            const { toUpload } = mergeCloudDiary(
+              Array.isArray(dj.entries) ? dj.entries : []
+            );
+            if (toUpload.length > 0) {
+              await fetch("/api/diary", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ entries: toUpload }),
+              }).catch(() => {});
+            }
+          }
+          if (playlistsRes.ok) {
+            const pj = (await playlistsRes.json()) as {
+              playlists?: CustomPlaylist[];
+            };
+            const { toUpload } = mergeCloudPlaylists(
+              Array.isArray(pj.playlists) ? pj.playlists : []
+            );
+            if (toUpload.length > 0) {
+              await fetch("/api/playlists", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ playlists: toUpload }),
+              }).catch(() => {});
+            }
+          }
+        } catch {
+          // Ignore transient network sync failures
+        }
+      }
     } catch {
       // Offline or unconfigured gracefully leaves Guest mode active
     } finally {
@@ -128,6 +172,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setEvents([]);
     syncedGuestRef.current = false;
+    syncedCollectionsRef.current = false;
   }, []);
 
   const value = React.useMemo(

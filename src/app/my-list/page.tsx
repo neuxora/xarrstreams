@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import dynamic from "next/dynamic";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BackupControls } from "@/components/media/BackupControls";
@@ -9,7 +10,17 @@ import { PlaylistsManager } from "@/components/media/PlaylistsManager";
 import { SortableMyList } from "@/components/media/SortableMyList";
 import { WatchDiaryList } from "@/components/media/WatchDiaryList";
 import { WatchHistoryList } from "@/components/media/WatchHistoryList";
-import { WatchStatsChart } from "@/components/media/WatchStatsChart";
+
+const WatchStatsChart = dynamic(
+  () =>
+    import("@/components/media/WatchStatsChart").then((m) => m.WatchStatsChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="h-64 animate-pulse rounded-2xl border border-white/[0.08] bg-[#121215]" />
+    ),
+  }
+);
 import {
   getContinueWatching,
   getMyList,
