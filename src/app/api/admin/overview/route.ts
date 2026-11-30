@@ -22,7 +22,12 @@ export async function GET(request: Request) {
     googleOauthConfigured: isGoogleAuthConfigured(),
     tmdbConfigured: Boolean(process.env.TMDB_API_KEY),
     adminEmailsCount: getAdminEmails().length,
-    activeServers: ["BingeAPI", "Vidly", "1337Embed"],
+    activeServers: [
+      "XarrStreams 1",
+      "XarrStreams 2",
+      "XarrStreams 3",
+      "XarrStreams 4",
+    ],
   };
 
   if (!db) {

@@ -37,6 +37,7 @@ async function ensureUser(
       id: userId,
       email: `${userId}@guest.xarrstreams.local`,
       name: userId === "guest" ? "Guest Viewer" : userId,
+      isPublic: false,
     })
     .onConflictDoNothing();
 }

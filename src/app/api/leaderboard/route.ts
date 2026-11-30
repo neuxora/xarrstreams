@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, ilike, isNotNull, ne, not } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
@@ -58,7 +58,14 @@ export async function GET(request: Request) {
       unlockedBadges: users.unlockedBadges,
     })
     .from(users)
-    .where(eq(users.isPublic, true))
+    .where(
+      and(
+        eq(users.isPublic, true),
+        ne(users.id, "guest"),
+        not(ilike(users.email, "%@guest.xarrstreams.local")),
+        isNotNull(users.username)
+      )
+    )
     .orderBy(orderCol, desc(users.xp))
     .limit(parsed.data.limit);
 

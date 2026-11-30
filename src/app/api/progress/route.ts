@@ -58,6 +58,7 @@ export async function POST(request: Request) {
       id: d.userId,
       email: `${d.userId}@guest.xarrstreams.local`,
       name: d.userId === "guest" ? "Guest Viewer" : d.userId,
+      isPublic: false,
     })
     .onConflictDoNothing();
 
