@@ -1,17 +1,14 @@
-import {
-  buildVidRiftUrl,
-  type VidRiftOptions,
-  type VidRiftTarget,
-} from "@/lib/vidrift";
 import type { MediaType } from "@/types/media";
 
-export const VIDY_ORIGIN = "https://www.vidy.st";
-export const VIDY_ORIGINS = new Set([
-  "https://www.vidy.st",
-  "https://vidy.st",
+export const BINGEAPI_ORIGIN = "https://bingeapi.st";
+export const BINGEAPI_ORIGINS = new Set([
+  "https://bingeapi.st",
+  "https://bingeapi.com",
 ]);
+export const VIDLY_ORIGIN = "https://vidly.pro";
+export const EMBED_1337_ORIGIN = "https://1337embed.wtf";
 
-export type PlayerServerId = "vidrift" | "vidy" | "vidnest";
+export type PlayerServerId = "bingeapi" | "vidly" | "embed1337";
 
 export interface PlayerServerConfig {
   id: PlayerServerId;
@@ -22,24 +19,28 @@ export interface PlayerServerConfig {
 
 const SERVERS: PlayerServerConfig[] = [
   {
-    id: "vidrift",
-    label: "VidRift (Default)",
-    supportsSandbox: false,
-    supportsAnime: true,
+    id: "bingeapi",
+    label: "BingeAPI",
+    supportsSandbox: true,
+    supportsAnime: false,
   },
   {
-    id: "vidy",
-    label: "Vidy",
+    id: "vidly",
+    label: "Vidly",
     supportsSandbox: true,
     supportsAnime: true,
   },
   {
-    id: "vidnest",
-    label: "VidNest",
+    id: "embed1337",
+    label: "1337Embed",
     supportsSandbox: true,
     supportsAnime: true,
   },
 ];
+
+export function getDefaultServerId(mediaType: MediaType): PlayerServerId {
+  return mediaType === "anime" ? "vidly" : "bingeapi";
+}
 
 export function getAvailableServers(
   mediaType: MediaType
@@ -50,23 +51,48 @@ export function getAvailableServers(
   return SERVERS;
 }
 
-export interface ServerEmbedOptions extends VidRiftOptions {
+export type ServerTarget =
+  | { mediaType: "movie"; id: number }
+  | { mediaType: "tv"; id: number; season: number; episode: number }
+  | { mediaType: "anime"; id: number; episode: number; isMovie?: boolean };
+
+export interface ServerEmbedOptions {
+  brand?: string;
+  brandColor?: string;
+  dub?: boolean;
   startAt?: number;
   malId?: number | null;
 }
 
 export function buildServerEmbedUrl(
   serverId: PlayerServerId,
-  target: VidRiftTarget,
+  target: ServerTarget,
   opts: ServerEmbedOptions = {}
 ): string {
-  if (serverId === "vidrift") {
-    return buildVidRiftUrl(target, opts);
+  const colorHex = (opts.brandColor || "E11D48").replace("#", "");
+  const effectiveServer: PlayerServerId =
+    serverId === "bingeapi" && target.mediaType === "anime"
+      ? "vidly"
+      : serverId;
+
+  if (effectiveServer === "bingeapi") {
+    const query = new URLSearchParams({
+      autoplay: "0",
+      color: colorHex,
+    });
+    const qs = query.toString();
+
+    if (target.mediaType === "movie") {
+      return `${BINGEAPI_ORIGIN}/embed/movie/${target.id}?${qs}`;
+    }
+    if (target.mediaType === "tv") {
+      return `${BINGEAPI_ORIGIN}/embed/tv/${target.id}/${target.season}/${target.episode}?${qs}`;
+    }
   }
 
-  if (serverId === "vidy") {
+  if (effectiveServer === "vidly") {
     const query = new URLSearchParams({
-      color: (opts.brandColor || "E11D48").replace("#", ""),
+      color: colorHex,
       autoplay: "false",
       nextEpisode: "true",
       episodeSelector: "true",
@@ -77,20 +103,31 @@ export function buildServerEmbedUrl(
     const qs = query.toString();
 
     if (target.mediaType === "movie") {
-      return `${VIDY_ORIGIN}/movie/${target.id}?${qs}`;
+      return `${VIDLY_ORIGIN}/movie/${target.id}?${qs}`;
     }
     if (target.mediaType === "tv") {
-      return `${VIDY_ORIGIN}/tv/${target.id}/${target.season}/${target.episode}?${qs}`;
+      return `${VIDLY_ORIGIN}/tv/${target.id}/${target.season}/${target.episode}?${qs}`;
     }
-    return `${VIDY_ORIGIN}/anime/${target.id}/${target.episode}?${qs}`;
+    return `${VIDLY_ORIGIN}/anime/${target.id}/${target.episode}/${opts.dub ? "dub" : "sub"}?${qs}`;
   }
 
-  // vidnest.fun (movie, tv, anime)
+  // 1337embed.wtf
+  const query = new URLSearchParams({
+    color: colorHex,
+    autoplay: "0",
+    audio: opts.dub ? "dub" : "sub",
+    wm: (opts.brand || "XarrStreams").slice(0, 40),
+  });
+  if (opts.startAt && opts.startAt > 5) {
+    query.set("t", String(Math.floor(opts.startAt)));
+  }
+  const qs = query.toString();
+
   if (target.mediaType === "movie") {
-    return `https://vidnest.fun/movie/${target.id}`;
+    return `${EMBED_1337_ORIGIN}/embed/movie/${target.id}?${qs}`;
   }
   if (target.mediaType === "tv") {
-    return `https://vidnest.fun/tv/${target.id}/${target.season}/${target.episode}`;
+    return `${EMBED_1337_ORIGIN}/embed/series/${target.id}/${target.season}/${target.episode}?${qs}`;
   }
-  return `https://vidnest.fun/anime/${target.id}/${target.episode}/${opts.dub ? "dub" : "sub"}`;
+  return `${EMBED_1337_ORIGIN}/embed/anime/${target.id}/${target.episode}?${qs}`;
 }

@@ -31,7 +31,7 @@ const nextConfig: NextConfig = {
           {
             key: "Content-Security-Policy",
             value:
-              "frame-ancestors 'self'; frame-src 'self' https://embed.vidrift.net https://embed.vidrift.in https://streamrip.fun https://www.vidy.st https://vidy.st https://vidnest.fun https://www.youtube-nocookie.com https://www.youtube.com;",
+              "frame-ancestors 'self'; frame-src 'self' https://bingeapi.st https://bingeapi.com https://vidly.pro https://1337embed.wtf https://streamrip.fun https://www.youtube-nocookie.com https://www.youtube.com;",
           },
         ],
       },

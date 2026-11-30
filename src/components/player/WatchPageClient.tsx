@@ -37,7 +37,11 @@ import { TrailerModal } from "@/components/media/TrailerModal";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { getAnimeDetail } from "@/lib/anilist";
-import { getAvailableServers, type PlayerServerId } from "@/lib/servers";
+import {
+  getAvailableServers,
+  getDefaultServerId,
+  type PlayerServerId,
+} from "@/lib/servers";
 import {
   createPlaylist,
   getPlaylists,
@@ -125,13 +129,13 @@ export function WatchPageClient({
   const [autoNextSec, setAutoNextSec] = React.useState<number | null>(null);
   const [theaterMode, setTheaterMode] = React.useState(false);
   const [dub, setDub] = React.useState(false);
-  const [downloadInPlayer, setDownloadInPlayer] = React.useState(false);
   const [inList, setInList] = React.useState(false);
   const [activeSeason, setActiveSeason] = React.useState(season);
   const [activeEpisode, setActiveEpisode] = React.useState(episode);
-  const [activeServer, setActiveServer] =
-    React.useState<PlayerServerId>("vidrift");
-  const [popupShield, setPopupShield] = React.useState(true);
+  const [activeServer, setActiveServer] = React.useState<PlayerServerId>(() =>
+    getDefaultServerId(mediaType)
+  );
+  const [popupShield, setPopupShield] = React.useState(false);
   const [hydratedAnime, setHydratedAnime] = React.useState<AnimeDetail | null>(
     null
   );
@@ -355,7 +359,6 @@ export function WatchPageClient({
             episode={activeEpisode}
             isAnimeMovie={resolvedIsAnimeMovie}
             dub={dub}
-            downloadInPlayer={downloadInPlayer}
             serverId={activeServer}
             popupShield={popupShield}
             theaterMode={theaterMode}
@@ -763,15 +766,6 @@ export function WatchPageClient({
         title={resolvedTitle}
         season={activeSeason}
         episode={activeEpisode}
-        onEnablePlayerDownload={
-          mediaType === "anime"
-            ? () => {
-                setActiveServer("vidrift");
-                setDownloadInPlayer(true);
-                toast.success("Switched to VidRift with player download enabled");
-              }
-            : undefined
-        }
       />
       <TrailerModal
         open={trailerOpen}
