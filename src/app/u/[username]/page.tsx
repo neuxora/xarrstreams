@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Award, Flame, Sparkles, User as UserIcon } from "lucide-react";
+import { Award, Flame, Sparkles } from "lucide-react";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
+import { AvatarWithBorder } from "@/components/profile/AvatarWithBorder";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -69,20 +70,14 @@ export default async function PublicProfilePage({ params }: Props) {
       <section className="rounded-3xl border border-white/[0.08] bg-[#121215] p-6 sm:p-8">
         <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
           <div className="flex items-center gap-5">
-            <div
-              className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#09090B]"
-              style={{ boxShadow: `0 0 0 3px ${progress.tier.color}` }}
-            >
-              {profile.image ? (
-                <img
-                  src={profile.image}
-                  alt={displayName}
-                  className="h-full w-full rounded-full object-cover"
-                />
-              ) : (
-                <UserIcon className="h-8 w-8 text-[#A1A1AA]" />
-              )}
-            </div>
+            <AvatarWithBorder
+              src={profile.image}
+              alt={displayName}
+              fallbackInitial={displayName}
+              tierColor={progress.tier.color}
+              borderId={profile.equippedBorder}
+              size="xl"
+            />
 
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center gap-2">

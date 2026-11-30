@@ -260,6 +260,13 @@ export interface Messages {
     publicUrlPreview: string;
     adminRequiredError: string;
     unlockedCountLabel: string;
+    bordersTitle: string;
+    bordersSubtitle: string;
+    previewingBorder: string;
+    cancelPreview: string;
+    borderEquipped: string;
+    borderCleared: string;
+    borderLockedPreview: string;
   };
   admin: {
     title: string;
@@ -620,6 +627,14 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       publicUrlPreview: "Tautan publik:",
       adminRequiredError: "Akses khusus Admin XarrStreams.",
       unlockedCountLabel: "Badge Terbuka",
+      bordersTitle: "Border Foto Profil Animasi (GIF)",
+      bordersSubtitle:
+        "Pilih border yang sudah terbuka untuk dipasang, atau klik border terkunci untuk preview di avatar Anda.",
+      previewingBorder: "Sedang preview border terkunci:",
+      cancelPreview: "Batal Preview",
+      borderEquipped: "Border profil dipasang",
+      borderCleared: "Border profil dilepas",
+      borderLockedPreview: "Preview (Terkunci)",
     },
     admin: {
       title: "Dashboard Admin XarrStreams",
@@ -977,6 +992,14 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       publicUrlPreview: "Public link:",
       adminRequiredError: "Admin access is required.",
       unlockedCountLabel: "Badges Unlocked",
+      bordersTitle: "Animated Avatar Borders (GIF)",
+      bordersSubtitle:
+        "Click an unlocked border to equip it, or click a locked border to preview it live on your avatar.",
+      previewingBorder: "Previewing locked border:",
+      cancelPreview: "Exit Preview",
+      borderEquipped: "Avatar border equipped",
+      borderCleared: "Avatar border removed",
+      borderLockedPreview: "Preview (Locked)",
     },
     admin: {
       title: "XarrStreams Admin Dashboard",

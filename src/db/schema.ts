@@ -23,6 +23,7 @@ export const users = pgTable("users", {
   streakDays: integer("streak_days").default(0).notNull(),
   lastActiveDate: text("last_active_date").default("").notNull(),
   equippedBadge: text("equipped_badge"),
+  equippedBorder: text("equipped_border"),
   unlockedBadges: jsonb("unlocked_badges").$type<string[]>().default([]).notNull(),
   role: text("role").default("user").notNull(),
   isPublic: boolean("is_public").default(true).notNull(),

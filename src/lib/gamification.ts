@@ -273,3 +273,150 @@ export function computeStreakUpdate(
   }
   return { streakDays: 1, isNewDay: true };
 }
+
+export interface AvatarBorder {
+  id: string;
+  nameId: string;
+  nameEn: string;
+  unlockId: string;
+  unlockEn: string;
+  gifUrl: string;
+  staticUrl: string;
+  accent: string;
+  requiredXp?: number;
+  requiredBadgeId?: string;
+  adminUnlock?: boolean;
+}
+
+export const AVATAR_BORDERS: AvatarBorder[] = [
+  {
+    id: "bronze-ember",
+    nameId: "Bara Perunggu",
+    nameEn: "Bronze Ember",
+    unlockId: "Terbuka otomatis (Tier Bronze Viewer)",
+    unlockEn: "Unlocked by default (Bronze Viewer)",
+    gifUrl: "/borders/bronze-ember.gif",
+    staticUrl: "/borders/bronze-ember.png",
+    accent: "#CD7F32",
+    requiredXp: 0,
+  },
+  {
+    id: "silver-prism",
+    nameId: "Prisma Perak",
+    nameEn: "Silver Prism",
+    unlockId: "Butuh 500 XP (Silver Buff)",
+    unlockEn: "Requires 500 XP (Silver Buff)",
+    gifUrl: "/borders/silver-prism.gif",
+    staticUrl: "/borders/silver-prism.png",
+    accent: "#CBD5E1",
+    requiredXp: 500,
+  },
+  {
+    id: "gold-filmstrip",
+    nameId: "Pita Emas",
+    nameEn: "Gold Filmstrip",
+    unlockId: "Butuh 1.500 XP (Gold Binger)",
+    unlockEn: "Requires 1,500 XP (Gold Binger)",
+    gifUrl: "/borders/gold-filmstrip.gif",
+    staticUrl: "/borders/gold-filmstrip.png",
+    accent: "#FACC15",
+    requiredXp: 1500,
+  },
+  {
+    id: "crimson-aura",
+    nameId: "Aura Kirmizi",
+    nameEn: "Crimson Aura",
+    unlockId: "Butuh 4.000 XP (Crimson Cinephile)",
+    unlockEn: "Requires 4,000 XP (Crimson Cinephile)",
+    gifUrl: "/borders/crimson-aura.gif",
+    staticUrl: "/borders/crimson-aura.png",
+    accent: "#E11D48",
+    requiredXp: 4000,
+  },
+  {
+    id: "obsidian-otaku",
+    nameId: "Arcana Obsidian",
+    nameEn: "Obsidian Otaku",
+    unlockId: "Butuh 9.000 XP (Obsidian Otaku)",
+    unlockEn: "Requires 9,000 XP (Obsidian Otaku)",
+    gifUrl: "/borders/obsidian-otaku.gif",
+    staticUrl: "/borders/obsidian-otaku.png",
+    accent: "#A855F7",
+    requiredXp: 9000,
+  },
+  {
+    id: "platinum-archivist",
+    nameId: "Kristal Platinum",
+    nameEn: "Platinum Archivist",
+    unlockId: "Butuh 18.000 XP (Platinum Archivist)",
+    unlockEn: "Requires 18,000 XP (Platinum Archivist)",
+    gifUrl: "/borders/platinum-archivist.gif",
+    staticUrl: "/borders/platinum-archivist.png",
+    accent: "#38BDF8",
+    requiredXp: 18000,
+  },
+  {
+    id: "cinema-legend",
+    nameId: "Gerhana Legenda",
+    nameEn: "Cinema Legend",
+    unlockId: "Butuh 35.000 XP atau Admin",
+    unlockEn: "Requires 35,000 XP or Admin",
+    gifUrl: "/borders/cinema-legend.gif",
+    staticUrl: "/borders/cinema-legend.png",
+    accent: "#F7F4EF",
+    requiredXp: 35000,
+    adminUnlock: true,
+  },
+  {
+    id: "sakura-anime",
+    nameId: "Kelopak Sakura",
+    nameEn: "Sakura Petals",
+    unlockId: "Buka Badge Penikmat Anime",
+    unlockEn: "Unlock Anime Fanatic badge",
+    gifUrl: "/borders/sakura-anime.gif",
+    staticUrl: "/borders/sakura-anime.png",
+    accent: "#F472B6",
+    requiredBadgeId: "anime-fanatic",
+  },
+  {
+    id: "midnight-owl",
+    nameId: "Bintang Tengah Malam",
+    nameEn: "Midnight Owl",
+    unlockId: "Buka Badge Begadang Sinema",
+    unlockEn: "Unlock Night Owl badge",
+    gifUrl: "/borders/midnight-owl.gif",
+    staticUrl: "/borders/midnight-owl.png",
+    accent: "#60A5FA",
+    requiredBadgeId: "night-owl",
+  },
+];
+
+export function getBorderById(id: string | null | undefined): AvatarBorder | null {
+  if (!id) return null;
+  return AVATAR_BORDERS.find((b) => b.id === id) || null;
+}
+
+export function getBorderName(border: AvatarBorder, locale: AppLocale): string {
+  return locale === "id" ? border.nameId : border.nameEn;
+}
+
+export function getBorderUnlockLabel(
+  border: AvatarBorder,
+  locale: AppLocale
+): string {
+  return locale === "id" ? border.unlockId : border.unlockEn;
+}
+
+export function isBorderUnlocked(
+  border: AvatarBorder,
+  stats: { xp: number; unlockedBadges: string[]; isAdmin?: boolean }
+): boolean {
+  if (border.adminUnlock && stats.isAdmin) return true;
+  if (border.requiredBadgeId) {
+    return stats.unlockedBadges.includes(border.requiredBadgeId);
+  }
+  if (typeof border.requiredXp === "number") {
+    return stats.xp >= border.requiredXp;
+  }
+  return false;
+}

@@ -3,7 +3,8 @@ import { and, eq, ne } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/db";
 import { users } from "@/db/schema";
-import { getSessionFromRequest } from "@/lib/auth";
+import { getSessionFromRequest, resolveIsAdmin } from "@/lib/auth";
+import { getBorderById, isBorderUnlocked } from "@/lib/gamification";
 
 const updateProfileSchema = z.object({
   name: z.string().trim().min(1).max(60).optional(),
@@ -15,6 +16,7 @@ const updateProfileSchema = z.object({
     .optional(),
   bio: z.string().trim().max(180).optional(),
   equippedBadge: z.string().max(50).nullable().optional(),
+  equippedBorder: z.string().max(50).nullable().optional(),
   isPublic: z.boolean().optional(),
 });
 
@@ -83,6 +85,30 @@ export async function PATCH(request: Request) {
     }
   }
 
+  let nextEquippedBorder = current.equippedBorder;
+  if (d.equippedBorder !== undefined) {
+    if (d.equippedBorder === null) {
+      nextEquippedBorder = null;
+    } else {
+      const border = getBorderById(d.equippedBorder);
+      if (
+        border &&
+        isBorderUnlocked(border, {
+          xp: current.xp,
+          unlockedBadges: current.unlockedBadges,
+          isAdmin: resolveIsAdmin(current.email, current.role),
+        })
+      ) {
+        nextEquippedBorder = border.id;
+      } else {
+        return NextResponse.json(
+          { error: "Avatar border is not unlocked yet" },
+          { status: 400 }
+        );
+      }
+    }
+  }
+
   await db
     .update(users)
     .set({
@@ -90,6 +116,7 @@ export async function PATCH(request: Request) {
       username: d.username ?? current.username,
       bio: d.bio ?? current.bio,
       equippedBadge: nextEquipped,
+      equippedBorder: nextEquippedBorder,
       isPublic: d.isPublic ?? current.isPublic,
       updatedAt: new Date(),
     })
@@ -102,6 +129,7 @@ export async function PATCH(request: Request) {
       username: d.username ?? current.username,
       bio: d.bio ?? current.bio,
       equippedBadge: nextEquipped,
+      equippedBorder: nextEquippedBorder,
       isPublic: d.isPublic ?? current.isPublic,
     },
   });

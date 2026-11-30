@@ -551,6 +551,7 @@ export interface LocalProfileState {
   streakDays: number;
   lastActiveDate: string;
   equippedBadge: string | null;
+  equippedBorder: string | null;
   unlockedBadges: string[];
   isPublic: boolean;
 }
@@ -573,6 +574,7 @@ export const DEFAULT_LOCAL_PROFILE: LocalProfileState = {
   streakDays: 0,
   lastActiveDate: "",
   equippedBadge: null,
+  equippedBorder: null,
   unlockedBadges: [],
   isPublic: false,
 };

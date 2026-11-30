@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/components/layout/LanguageProvider";
+import { AvatarWithBorder } from "@/components/profile/AvatarWithBorder";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,6 +47,7 @@ interface AdminUserRow {
   role: string;
   isSuperAdmin: boolean;
   isPublic: boolean;
+  equippedBorder?: string | null;
   unlockedBadgesCount: number;
   createdAt: number;
   updatedAt: number;
@@ -320,20 +322,14 @@ export function AdminDashboardClient({
                     className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-4 lg:flex-row lg:items-center"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div
-                        className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#09090B] text-sm font-bold text-[#FAFAFA]"
-                        style={{ boxShadow: `0 0 0 2px ${progress.tier.color}` }}
-                      >
-                        {u.image ? (
-                          <img
-                            src={u.image}
-                            alt={u.name || u.email}
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          (u.name || u.email)[0]?.toUpperCase() || "U"
-                        )}
-                      </div>
+                      <AvatarWithBorder
+                        src={u.image}
+                        alt={u.name || u.email}
+                        fallbackInitial={u.name || u.email}
+                        tierColor={progress.tier.color}
+                        borderId={u.equippedBorder}
+                        size="sm"
+                      />
 
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">

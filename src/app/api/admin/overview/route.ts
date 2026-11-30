@@ -120,6 +120,7 @@ export async function GET(request: Request) {
       role: u.role,
       isSuperAdmin: isAdminEmail(u.email),
       isPublic: u.isPublic,
+      equippedBorder: u.equippedBorder,
       unlockedBadgesCount: Array.isArray(u.unlockedBadges)
         ? u.unlockedBadges.length
         : 0,

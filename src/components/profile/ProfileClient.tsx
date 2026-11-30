@@ -15,22 +15,27 @@ import {
   Shield,
   Sparkles,
   Trophy,
-  User as UserIcon,
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/components/layout/AuthProvider";
 import { useI18n } from "@/components/layout/LanguageProvider";
+import { AvatarWithBorder } from "@/components/profile/AvatarWithBorder";
 import { ProfileCardDialog } from "@/components/profile/ProfileCardDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   ACHIEVEMENT_BADGES,
+  AVATAR_BORDERS,
   getBadgeById,
   getBadgeDesc,
   getBadgeName,
+  getBorderById,
+  getBorderName,
+  getBorderUnlockLabel,
   getTierProgress,
+  isBorderUnlocked,
   XP_RULES,
 } from "@/lib/gamification";
 import {
@@ -63,6 +68,9 @@ export function ProfileClient() {
   const [bioInput, setBioInput] = React.useState("");
   const [isPublicInput, setIsPublicInput] = React.useState(true);
   const [badgeFilter, setBadgeFilter] = React.useState<BadgeFilter>("all");
+  const [previewBorderId, setPreviewBorderId] = React.useState<string | null>(
+    null
+  );
   const [saving, setSaving] = React.useState(false);
   const [cardOpen, setCardOpen] = React.useState(false);
 
@@ -108,10 +116,13 @@ export function ProfileClient() {
     authenticated && user ? user.streakDays : localProfile.streakDays;
   const activeEquippedBadge =
     authenticated && user ? user.equippedBadge : localProfile.equippedBadge;
+  const activeEquippedBorder =
+    authenticated && user ? user.equippedBorder : localProfile.equippedBorder;
   const activeBadges =
     authenticated && user
       ? user.unlockedBadges
       : localProfile.unlockedBadges;
+  const activeIsAdmin = Boolean(authenticated && user?.isAdmin);
   const activeIsPublic =
     authenticated && user ? user.isPublic : localProfile.isPublic;
   const activeEvents = authenticated ? events : localEvents;
@@ -125,6 +136,7 @@ export function ProfileClient() {
 
   const tierProgress = getTierProgress(activeXp);
   const equippedBadgeObj = getBadgeById(activeEquippedBadge);
+  const previewBorderObj = getBorderById(previewBorderId);
   const remainingXp = tierProgress.nextTier
     ? Math.max(0, tierProgress.nextTierXp - activeXp)
     : 0;
@@ -198,6 +210,39 @@ export function ProfileClient() {
     }
   };
 
+  const handleSelectBorder = async (
+    borderId: string,
+    unlocked: boolean
+  ) => {
+    if (!unlocked) {
+      setPreviewBorderId((prev) => (prev === borderId ? null : borderId));
+      return;
+    }
+
+    setPreviewBorderId(null);
+    const nextBorder = activeEquippedBorder === borderId ? null : borderId;
+
+    if (!authenticated) {
+      saveLocalProfile({ equippedBorder: nextBorder });
+      toast.success(
+        nextBorder ? t.profile.borderEquipped : t.profile.borderCleared
+      );
+      return;
+    }
+
+    const res = await fetch("/api/profile", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ equippedBorder: nextBorder }),
+    });
+    if (res.ok) {
+      await refreshUser();
+      toast.success(
+        nextBorder ? t.profile.borderEquipped : t.profile.borderCleared
+      );
+    }
+  };
+
   const handleCopyPublicUrl = async () => {
     if (!activeUsername) return;
     try {
@@ -251,20 +296,14 @@ export function ProfileClient() {
 
         <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-            <div
-              className="relative flex h-22 w-22 shrink-0 items-center justify-center rounded-full bg-[#09090B]"
-              style={{ boxShadow: `0 0 0 3px ${tierProgress.tier.color}` }}
-            >
-              {authenticated && user?.image ? (
-                <img
-                  src={user.image}
-                  alt={activeName}
-                  className="h-full w-full rounded-full object-cover"
-                />
-              ) : (
-                <UserIcon className="h-9 w-9 text-[#A1A1AA]" />
-              )}
-            </div>
+            <AvatarWithBorder
+              src={authenticated ? user?.image : null}
+              alt={activeName}
+              fallbackInitial={activeName}
+              tierColor={tierProgress.tier.color}
+              borderId={previewBorderId ?? activeEquippedBorder}
+              size="xl"
+            />
 
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
@@ -340,6 +379,24 @@ export function ProfileClient() {
           </div>
         </div>
       </section>
+
+      {previewBorderObj && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#FACC15]/30 bg-[#FACC15]/10 px-4 py-3 text-xs">
+          <span className="text-[#FAFAFA]">
+            {t.profile.previewingBorder}{" "}
+            <strong>{getBorderName(previewBorderObj, locale)}</strong> (
+            {getBorderUnlockLabel(previewBorderObj, locale)})
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="secondary"
+            onClick={() => setPreviewBorderId(null)}
+          >
+            {t.profile.cancelPreview}
+          </Button>
+        </div>
+      )}
 
       {/* 3-Tab Workspace */}
       <Tabs defaultValue="overview" className="space-y-6">
@@ -447,8 +504,78 @@ export function ProfileClient() {
           </section>
         </TabsContent>
 
-        {/* Tab 2: Badges & Title */}
-        <TabsContent value="badges" className="space-y-5">
+        {/* Tab 2: Badges, Borders & Title */}
+        <TabsContent value="badges" className="space-y-6">
+          <section className="space-y-4">
+            <div>
+              <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
+                {t.profile.bordersTitle}
+              </h2>
+              <p className="text-xs text-[#A1A1AA]">
+                {t.profile.bordersSubtitle}
+              </p>
+            </div>
+
+            <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+              {AVATAR_BORDERS.map((border) => {
+                const unlocked = isBorderUnlocked(border, {
+                  xp: activeXp,
+                  unlockedBadges: activeBadges,
+                  isAdmin: activeIsAdmin,
+                });
+                const equipped = activeEquippedBorder === border.id;
+                const previewing = previewBorderId === border.id;
+
+                return (
+                  <button
+                    key={border.id}
+                    type="button"
+                    onClick={() => void handleSelectBorder(border.id, unlocked)}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-4 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                      equipped
+                        ? "border-[#F7F4EF] bg-[#17171B]"
+                        : previewing
+                          ? "border-[#FACC15] bg-[#17171B]"
+                          : unlocked
+                            ? "border-white/[0.08] bg-[#121215] hover:border-white/20"
+                            : "border-white/[0.05] bg-[#0B0B0E] opacity-80 hover:border-white/15"
+                    )}
+                  >
+                    <AvatarWithBorder
+                      src={authenticated ? user?.image : null}
+                      alt={getBorderName(border, locale)}
+                      fallbackInitial={activeName}
+                      tierColor={border.accent}
+                      borderId={border.id}
+                      size="md"
+                    />
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-sm font-semibold text-[#FAFAFA]">
+                          {getBorderName(border, locale)}
+                        </span>
+                        <span className="shrink-0 text-[10px] font-medium text-[#A1A1AA]">
+                          {equipped
+                            ? t.profile.badgeEquipped
+                            : previewing
+                              ? t.profile.borderLockedPreview
+                              : !unlocked
+                                ? t.profile.badgeLocked
+                                : ""}
+                        </span>
+                      </div>
+                      <p className="text-xs leading-snug text-[#A1A1AA]">
+                        {getBorderUnlockLabel(border, locale)}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-5 sm:flex-row sm:items-center">
             <div className="space-y-1">
               <p className="text-xs text-[#A1A1AA]">{t.profile.equippedTitle}</p>

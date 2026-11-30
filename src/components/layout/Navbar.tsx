@@ -13,7 +13,6 @@ import {
   Settings,
   SlidersHorizontal,
   Tv,
-  User as UserIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -42,6 +41,7 @@ import {
 import { BackupControls } from "@/components/media/BackupControls";
 import { useAuth } from "@/components/layout/AuthProvider";
 import { useI18n } from "@/components/layout/LanguageProvider";
+import { AvatarWithBorder } from "@/components/profile/AvatarWithBorder";
 import { getTierProgress } from "@/lib/gamification";
 import { MESSAGES } from "@/lib/i18n";
 import type { AppLocale, UserSettings } from "@/types/media";
@@ -67,6 +67,7 @@ export function Navbar() {
   const { locale, setLocale, t } = useI18n();
   const { authenticated, user } = useAuth();
   const [localXp, setLocalXp] = React.useState(0);
+  const [localBorder, setLocalBorder] = React.useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
   const [settings, setSettings] = React.useState<UserSettings>(DEFAULT_SETTINGS);
   const [installPrompt, setInstallPrompt] =
@@ -74,7 +75,11 @@ export function Navbar() {
 
   React.useEffect(() => {
     setSettings(getUserSettings());
-    const syncXp = () => setLocalXp(getLocalProfile().xp);
+    const syncXp = () => {
+      const p = getLocalProfile();
+      setLocalXp(p.xp);
+      setLocalBorder(p.equippedBorder);
+    };
     syncXp();
     window.addEventListener(STORAGE_SYNC_EVENT, syncXp);
     if ("serviceWorker" in navigator) {
@@ -177,20 +182,14 @@ export function Navbar() {
             aria-label={t.profile.profileTitle}
             className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#09090B]/70 px-3 py-1.5 text-xs font-medium text-[#FAFAFA] backdrop-blur-xl border border-white/[0.12] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
           >
-            <span
-              className="flex h-6 w-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#141418]"
-              style={{ boxShadow: `0 0 0 2px ${navTier.tier.color}` }}
-            >
-              {authenticated && user?.image ? (
-                <img
-                  src={user.image}
-                  alt={user.name || "Profile"}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <UserIcon className="h-3.5 w-3.5 text-[#A1A1AA]" />
-              )}
-            </span>
+            <AvatarWithBorder
+              src={authenticated ? user?.image : null}
+              alt={user?.name || "Profile"}
+              fallbackInitial={authenticated ? user?.name || user?.email : undefined}
+              tierColor={navTier.tier.color}
+              borderId={authenticated && user ? user.equippedBorder : localBorder}
+              size="xs"
+            />
             <span className="hidden sm:inline tabular-nums">
               {authenticated && user?.name
                 ? user.name.split(" ")[0]

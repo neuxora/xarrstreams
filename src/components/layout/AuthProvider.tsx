@@ -17,6 +17,7 @@ export interface AuthUserProfile {
   dailyXp: number;
   streakDays: number;
   equippedBadge: string | null;
+  equippedBorder: string | null;
   unlockedBadges: string[];
   role: string;
   isAdmin: boolean;
