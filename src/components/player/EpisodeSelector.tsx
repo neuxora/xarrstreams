@@ -4,7 +4,18 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { Check, CheckCircle2, Film, Play } from "lucide-react";
+import {
+  ArrowDownUp,
+  Check,
+  CheckCircle2,
+  Download,
+  Film,
+  LayoutGrid,
+  List,
+  Play,
+  Search,
+} from "lucide-react";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +35,7 @@ interface TvEpisodeSelectorProps {
   currentSeason: number;
   currentEpisode: number;
   episodes: TvEpisode[];
+  onDownloadEpisode?: (season: number, episode: number) => void;
 }
 
 interface AnimeEpisodeSelectorProps {
@@ -37,9 +49,13 @@ type EpisodeSelectorProps = TvEpisodeSelectorProps | AnimeEpisodeSelectorProps;
 
 export function EpisodeSelector(props: EpisodeSelectorProps) {
   const router = useRouter();
+  const { locale } = useI18n();
   const [watchedEps, setWatchedEps] = React.useState<number[]>([]);
   const [currentProgressPct, setCurrentProgressPct] = React.useState(0);
   const [jumpValue, setJumpValue] = React.useState("");
+  const [searchQuery, setSearchQuery] = React.useState("");
+  const [reversed, setReversed] = React.useState(false);
+  const [viewMode, setViewMode] = React.useState<"card" | "list">("card");
   const blockSize = 50;
   const [activeBlock, setActiveBlock] = React.useState(
     String(Math.floor((props.currentEpisode - 1) / blockSize))
@@ -130,6 +146,21 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
         ? Math.round((watchedInSeason / fallbackEpisodes.length) * 100)
         : 0;
 
+    const q = searchQuery.trim().toLowerCase();
+    const visibleEpisodes = fallbackEpisodes
+      .filter((ep) => {
+        if (!q) return true;
+        return (
+          String(ep.episodeNumber).includes(q) ||
+          ep.name.toLowerCase().includes(q)
+        );
+      })
+      .sort((a, b) =>
+        reversed
+          ? b.episodeNumber - a.episodeNumber
+          : a.episodeNumber - b.episodeNumber
+      );
+
     return (
       <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -164,110 +195,242 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
             router.push(`/watch/tv/${props.tvId}/${val}/1`);
           }}
         >
-          <TabsList className="flex-wrap">
-            {seasons.map((season) => {
-              const active = season.seasonNumber === props.currentSeason;
-              return (
-                <TabsTrigger
-                  key={season.seasonNumber}
-                  value={String(season.seasonNumber)}
-                  className="relative"
-                >
-                  {active && (
-                    <motion.span
-                      layoutId="season-tab-indicator"
-                      transition={{ type: "spring", stiffness: 380, damping: 30 }}
-                      className="absolute inset-0 -z-10 rounded-lg bg-[#F7F4EF]"
-                    />
-                  )}
-                  {season.name}
-                </TabsTrigger>
-              );
-            })}
-          </TabsList>
-
-          <TabsContent value={String(props.currentSeason)}>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {fallbackEpisodes.map((ep) => {
-                const isCurrent = ep.episodeNumber === props.currentEpisode;
-                const isWatched = watchedEps.includes(ep.episodeNumber);
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <TabsList className="flex-wrap">
+              {seasons.map((season) => {
+                const active = season.seasonNumber === props.currentSeason;
                 return (
-                  <div
-                    key={ep.episodeNumber}
-                    className={cn(
-                      "group flex items-center gap-2 rounded-xl border p-2.5 transition-colors",
-                      isCurrent
-                        ? "border-[#F7F4EF]/60 bg-[#1E1E24]"
-                        : isWatched
-                        ? "border-emerald-500/25 bg-[#111715]"
-                        : "border-white/[0.06] bg-[#09090B]/60 hover:bg-[#1E1E24]/70"
-                    )}
+                  <TabsTrigger
+                    key={season.seasonNumber}
+                    value={String(season.seasonNumber)}
+                    className="relative"
                   >
-                    <Link
-                      href={`/watch/tv/${props.tvId}/${props.currentSeason}/${ep.episodeNumber}`}
-                      prefetch={false}
-                      className="flex min-w-0 flex-1 items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] rounded-lg"
-                    >
-                      <div className="relative h-16 w-28 shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]">
-                        {ep.stillUrl ? (
-                          <img
-                            src={ep.stillUrl}
-                            alt={ep.name}
-                            loading="lazy"
-                            className="h-full w-full object-cover"
-                          />
-                        ) : (
-                          <div className="flex h-full w-full items-center justify-center">
-                            <Film className="h-4 w-4 text-[#A1A1AA]" />
-                          </div>
-                        )}
-                        {isCurrent && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                            <Play className="h-4 w-4 fill-[#F7F4EF] text-[#F7F4EF]" />
-                          </div>
-                        )}
-                        {isCurrent && currentProgressPct > 0 && (
-                          <div className="absolute inset-x-0 bottom-0 h-1 bg-black/60">
-                            <div
-                              className="h-full bg-[#E11D48]"
-                              style={{ width: `${currentProgressPct}%` }}
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-medium text-[#A1A1AA] tabular-nums">
-                          Episode {ep.episodeNumber}
-                        </p>
-                        <p className="truncate text-sm font-medium text-[#FAFAFA]">
-                          {ep.name}
-                        </p>
-                      </div>
-                    </Link>
-
-                    <button
-                      type="button"
-                      onClick={() => handleToggleWatched(ep.episodeNumber)}
-                      aria-pressed={isWatched}
-                      aria-label={
-                        isWatched
-                          ? `Mark episode ${ep.episodeNumber} unwatched`
-                          : `Mark episode ${ep.episodeNumber} watched`
-                      }
-                      className={cn(
-                        "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
-                        isWatched
-                          ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-300"
-                          : "border-white/[0.08] bg-[#141418] text-[#A1A1AA] hover:text-[#FAFAFA]"
-                      )}
-                    >
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                    </button>
-                  </div>
+                    {active && (
+                      <motion.span
+                        layoutId="season-tab-indicator"
+                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                        className="absolute inset-0 -z-10 rounded-lg bg-[#F7F4EF]"
+                      />
+                    )}
+                    {season.name}
+                  </TabsTrigger>
                 );
               })}
+            </TabsList>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative flex-1 sm:w-52 sm:flex-none">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A1A1AA]"
+                  aria-hidden="true"
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder={
+                    locale === "id" ? "Cari episode..." : "Search episode..."
+                  }
+                  aria-label={
+                    locale === "id" ? "Cari episode" : "Search episodes"
+                  }
+                  className="h-9 w-full rounded-xl border border-white/[0.08] bg-[#09090B] pl-8 pr-3 text-xs text-[#FAFAFA] placeholder:text-[#71717A] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
+                />
+              </div>
+
+              <button
+                type="button"
+                aria-pressed={reversed}
+                onClick={() => setReversed((prev) => !prev)}
+                className={cn(
+                  "inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                  reversed
+                    ? "border-[#F7F4EF] bg-[#F7F4EF] text-[#09090B]"
+                    : "border-white/[0.08] bg-[#09090B] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                )}
+              >
+                <ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>
+                  {reversed
+                    ? locale === "id"
+                      ? "Terbaru"
+                      : "Newest"
+                    : locale === "id"
+                      ? "Urut"
+                      : "Oldest"}
+                </span>
+              </button>
+
+              <div
+                role="group"
+                aria-label="Episode view mode"
+                className="inline-flex rounded-xl border border-white/[0.08] bg-[#09090B] p-0.5"
+              >
+                <button
+                  type="button"
+                  aria-pressed={viewMode === "card"}
+                  aria-label="Card view"
+                  onClick={() => setViewMode("card")}
+                  className={cn(
+                    "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors",
+                    viewMode === "card"
+                      ? "bg-[#F7F4EF] text-[#09090B]"
+                      : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                  )}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={viewMode === "list"}
+                  aria-label="List view"
+                  onClick={() => setViewMode("list")}
+                  className={cn(
+                    "inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors",
+                    viewMode === "list"
+                      ? "bg-[#F7F4EF] text-[#09090B]"
+                      : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                  )}
+                >
+                  <List className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </div>
             </div>
+          </div>
+
+          <TabsContent value={String(props.currentSeason)}>
+            {visibleEpisodes.length === 0 ? (
+              <p className="rounded-xl border border-white/[0.06] bg-[#09090B]/60 p-6 text-center text-xs text-[#A1A1AA]">
+                {locale === "id"
+                  ? "Tidak ada episode yang cocok dengan pencarian."
+                  : "No episodes match your search."}
+              </p>
+            ) : (
+              <div
+                className={cn(
+                  viewMode === "card"
+                    ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
+                    : "space-y-2.5"
+                )}
+              >
+                {visibleEpisodes.map((ep) => {
+                  const isCurrent = ep.episodeNumber === props.currentEpisode;
+                  const isWatched = watchedEps.includes(ep.episodeNumber);
+                  return (
+                    <div
+                      key={ep.episodeNumber}
+                      className={cn(
+                        "group flex items-center gap-2 rounded-xl border p-2.5 transition-colors",
+                        isCurrent
+                          ? "border-[#F7F4EF]/60 bg-[#1E1E24]"
+                          : isWatched
+                            ? "border-emerald-500/25 bg-[#111715]"
+                            : "border-white/[0.06] bg-[#09090B]/60 hover:bg-[#1E1E24]/70"
+                      )}
+                    >
+                      <Link
+                        href={`/watch/tv/${props.tvId}/${props.currentSeason}/${ep.episodeNumber}`}
+                        prefetch={false}
+                        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+                      >
+                        <div
+                          className={cn(
+                            "relative shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]",
+                            viewMode === "list" ? "h-20 w-36" : "h-16 w-28"
+                          )}
+                        >
+                          {ep.stillUrl ? (
+                            <img
+                              src={ep.stillUrl}
+                              alt={ep.name}
+                              loading="lazy"
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center">
+                              <Film className="h-4 w-4 text-[#A1A1AA]" />
+                            </div>
+                          )}
+                          {isCurrent && (
+                            <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                              <Play className="h-4 w-4 fill-[#F7F4EF] text-[#F7F4EF]" />
+                            </div>
+                          )}
+                          {isCurrent && currentProgressPct > 0 && (
+                            <div className="absolute inset-x-0 bottom-0 h-1 bg-black/60">
+                              <div
+                                className="h-full bg-[#E11D48]"
+                                style={{ width: `${currentProgressPct}%` }}
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#A1A1AA] tabular-nums">
+                            <span>Episode {ep.episodeNumber}</span>
+                            {viewMode === "list" && ep.runtime && (
+                              <span>· {ep.runtime}m</span>
+                            )}
+                            {viewMode === "list" && ep.airDate && (
+                              <span>· {ep.airDate}</span>
+                            )}
+                          </div>
+                          <p className="truncate text-sm font-medium text-[#FAFAFA]">
+                            {ep.name}
+                          </p>
+                          {viewMode === "list" && ep.overview && (
+                            <p className="line-clamp-2 text-xs leading-relaxed text-[#A1A1AA]">
+                              {ep.overview}
+                            </p>
+                          )}
+                        </div>
+                      </Link>
+
+                      {props.onDownloadEpisode && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            props.onDownloadEpisode?.(
+                              props.currentSeason,
+                              ep.episodeNumber
+                            )
+                          }
+                          aria-label={`Download episode ${ep.episodeNumber}`}
+                          title={
+                            locale === "id"
+                              ? `Unduh Episode ${ep.episodeNumber}`
+                              : `Download Episode ${ep.episodeNumber}`
+                          }
+                          className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] bg-[#141418] text-[#A1A1AA] transition-colors hover:border-white/20 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+                        >
+                          <Download className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => handleToggleWatched(ep.episodeNumber)}
+                        aria-pressed={isWatched}
+                        aria-label={
+                          isWatched
+                            ? `Mark episode ${ep.episodeNumber} unwatched`
+                            : `Mark episode ${ep.episodeNumber} watched`
+                        }
+                        className={cn(
+                          "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                          isWatched
+                            ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-300"
+                            : "border-white/[0.08] bg-[#141418] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                        )}
+                      >
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </TabsContent>
         </Tabs>
       </section>
@@ -338,6 +501,29 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
             </button>
           )}
 
+          <button
+            type="button"
+            aria-pressed={reversed}
+            onClick={() => setReversed((prev) => !prev)}
+            className={cn(
+              "inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+              reversed
+                ? "border-[#F7F4EF] bg-[#F7F4EF] text-[#09090B]"
+                : "border-white/[0.1] bg-[#09090B] text-[#A1A1AA] hover:text-[#FAFAFA]"
+            )}
+          >
+            <ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {reversed
+                ? locale === "id"
+                  ? "Terbaru"
+                  : "Newest"
+                : locale === "id"
+                  ? "Urut"
+                  : "Oldest"}
+            </span>
+          </button>
+
           <form onSubmit={handleJump} className="flex items-center gap-2">
           <input
             type="number"
@@ -390,6 +576,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
             { length: end - start + 1 },
             (__, offset) => start + offset
           );
+          if (reversed) eps.reverse();
 
           return (
             <TabsContent key={idx} value={String(idx)}>

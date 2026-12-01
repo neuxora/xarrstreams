@@ -7,6 +7,7 @@ const discoverQuerySchema = z.object({
   mediaType: z.enum(["movie", "tv"]).default("movie"),
   genre: z.string().max(30).optional(),
   year: z.string().regex(/^(all|\d{4})$/).optional(),
+  country: z.string().regex(/^(all|[A-Z]{2})$/).optional(),
   minRating: z.coerce.number().min(0).max(10).optional(),
   sortBy: z
     .enum([
@@ -37,6 +38,7 @@ export async function GET(request: Request) {
     mediaType: searchParams.get("mediaType") ?? "movie",
     genre: searchParams.get("genre") ?? undefined,
     year: searchParams.get("year") ?? undefined,
+    country: searchParams.get("country") ?? undefined,
     minRating: searchParams.get("minRating") ?? undefined,
     sortBy: searchParams.get("sortBy") ?? "popularity.desc",
     page: searchParams.get("page") ?? 1,
@@ -56,6 +58,7 @@ export async function GET(request: Request) {
     mediaType: parsed.data.mediaType,
     genre: parsed.data.genre,
     year: parsed.data.year,
+    country: parsed.data.country,
     minRating: parsed.data.minRating,
     sortBy: parsed.data.sortBy,
     page: parsed.data.page,

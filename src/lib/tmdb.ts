@@ -200,6 +200,7 @@ export interface DiscoverOptions {
   mediaType: "movie" | "tv";
   genre?: string;
   year?: string;
+  country?: string;
   minRating?: number;
   sortBy?: string;
   page?: number;
@@ -225,6 +226,9 @@ export async function getDiscoverMedia(
     } else {
       params.first_air_date_year = options.year;
     }
+  }
+  if (options.country && options.country !== "all") {
+    params.with_origin_country = options.country;
   }
   if (options.minRating && options.minRating > 0) {
     params["vote_average.gte"] = options.minRating;

@@ -31,6 +31,7 @@ import { VidRiftPlayer } from "@/components/player/VidRiftPlayer";
 import { EpisodeSelector } from "@/components/player/EpisodeSelector";
 import { CastCarousel } from "@/components/player/CastCarousel";
 import { CollectionSagaCard } from "@/components/player/CollectionSagaCard";
+import { CommunityVotesWidget } from "@/components/player/CommunityVotesWidget";
 import { PersonalRatingCard } from "@/components/player/PersonalRatingCard";
 import { ReviewsSection } from "@/components/player/ReviewsSection";
 import { UpNextOverlay } from "@/components/player/UpNextOverlay";
@@ -153,6 +154,10 @@ export function WatchPageClient({
   const router = useRouter();
   const { locale, t } = useI18n();
   const [downloadOpen, setDownloadOpen] = React.useState(initialDownloadOpen);
+  const [downloadTarget, setDownloadTarget] = React.useState<{
+    season: number;
+    episode: number;
+  } | null>(null);
   const [trailerOpen, setTrailerOpen] = React.useState(false);
   const [playlistOpen, setPlaylistOpen] = React.useState(false);
   const [shareCardOpen, setShareCardOpen] = React.useState(false);
@@ -690,9 +695,12 @@ export function WatchPageClient({
             {resolvedStudio && <span>· {resolvedStudio}</span>}
           </div>
 
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA] sm:text-3xl">
-            {resolvedTitle}
-          </h1>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA] sm:text-3xl">
+              {resolvedTitle}
+            </h1>
+            <CommunityVotesWidget mediaKey={mediaKey} />
+          </div>
           {resolvedSubtitle && (
             <p className="text-xs text-[#A1A1AA]">{resolvedSubtitle}</p>
           )}
@@ -737,7 +745,10 @@ export function WatchPageClient({
           <Button
             type="button"
             variant="default"
-            onClick={() => setDownloadOpen(true)}
+            onClick={() => {
+              setDownloadTarget(null);
+              setDownloadOpen(true);
+            }}
           >
             <Download className="h-4 w-4" strokeWidth={1.75} />
             {t.watch.download}
@@ -845,6 +856,10 @@ export function WatchPageClient({
             currentSeason={activeSeason}
             currentEpisode={activeEpisode}
             episodes={tvEpisodes}
+            onDownloadEpisode={(sn, ep) => {
+              setDownloadTarget({ season: sn, episode: ep });
+              setDownloadOpen(true);
+            }}
           />
         </div>
       )}
@@ -938,12 +953,15 @@ export function WatchPageClient({
 
       <DownloadModal
         open={downloadOpen}
-        onOpenChange={setDownloadOpen}
+        onOpenChange={(open) => {
+          setDownloadOpen(open);
+          if (!open) setDownloadTarget(null);
+        }}
         mediaType={mediaType}
         id={id}
         title={resolvedTitle}
-        season={activeSeason}
-        episode={activeEpisode}
+        season={downloadTarget?.season ?? activeSeason}
+        episode={downloadTarget?.episode ?? activeEpisode}
       />
       <TrailerModal
         open={trailerOpen}

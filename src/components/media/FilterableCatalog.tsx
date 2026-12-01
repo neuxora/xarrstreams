@@ -50,6 +50,7 @@ export function FilterableCatalog({
     type: initialMediaType,
     genre: "all",
     year: "all",
+    country: "all",
     sort: "popularity.desc",
     rating: "0",
   });
@@ -62,6 +63,7 @@ export function FilterableCatalog({
       next.type === initialMediaType &&
       next.genre === "all" &&
       next.year === "all" &&
+      next.country === "all" &&
       next.sort === "popularity.desc" &&
       next.rating === "0",
     [initialMediaType]
@@ -89,6 +91,7 @@ export function FilterableCatalog({
         });
         if (next.genre !== "all") params.set("genre", next.genre);
         if (next.year !== "all") params.set("year", next.year);
+        if (next.country !== "all") params.set("country", next.country);
         if (next.rating !== "0") params.set("minRating", next.rating);
 
         const res = await fetch(`/api/discover?${params.toString()}`, {
@@ -123,6 +126,7 @@ export function FilterableCatalog({
       type: urlType,
       genre: sp.get("genre") || "all",
       year: sp.get("year") || "all",
+      country: sp.get("country") || "all",
       sort: normalizeSortForType(sp.get("sort") || "popularity.desc", urlType),
       rating: sp.get("rating") || "0",
     };
@@ -148,6 +152,9 @@ export function FilterableCatalog({
     if (showTypeToggle) params.set("type", next.type);
     if (next.genre && next.genre !== "all") params.set("genre", next.genre);
     if (next.year && next.year !== "all") params.set("year", next.year);
+    if (next.country && next.country !== "all") {
+      params.set("country", next.country);
+    }
     if (next.sort && next.sort !== "popularity.desc") {
       params.set("sort", next.sort);
     }
@@ -170,6 +177,7 @@ export function FilterableCatalog({
         genres={activeGenres}
         selectedGenre={filters.genre}
         selectedYear={filters.year}
+        selectedCountry={filters.country}
         selectedSort={filters.sort}
         selectedMinRating={filters.rating}
         onFilterChange={handleFilterChange}

@@ -16,9 +16,21 @@ export interface FilterBarValues {
   type: "movie" | "tv";
   genre: string;
   year: string;
+  country: string;
   sort: string;
   rating: string;
 }
+
+const COUNTRY_OPTIONS = [
+  { code: "ID", idLabel: "Indonesia", enLabel: "Indonesia" },
+  { code: "KR", idLabel: "Korea Selatan", enLabel: "South Korea" },
+  { code: "JP", idLabel: "Jepang", enLabel: "Japan" },
+  { code: "US", idLabel: "Amerika Serikat", enLabel: "United States" },
+  { code: "GB", idLabel: "Inggris", enLabel: "United Kingdom" },
+  { code: "TH", idLabel: "Thailand", enLabel: "Thailand" },
+  { code: "FR", idLabel: "Prancis", enLabel: "France" },
+  { code: "IN", idLabel: "India", enLabel: "India" },
+];
 
 interface FilterBarProps {
   mediaType: "movie" | "tv";
@@ -26,6 +38,7 @@ interface FilterBarProps {
   genres: { id: number; name: string }[];
   selectedGenre: string;
   selectedYear: string;
+  selectedCountry?: string;
   selectedSort: string;
   selectedMinRating: string;
   onFilterChange?: (next: FilterBarValues) => void;
@@ -37,19 +50,21 @@ export function FilterBar({
   genres,
   selectedGenre,
   selectedYear,
+  selectedCountry = "all",
   selectedSort,
   selectedMinRating,
   onFilterChange,
 }: FilterBarProps) {
   const router = useRouter();
   const pathname = usePathname();
-  const { t } = useI18n();
+  const { locale, t } = useI18n();
 
   const updateFilter = (patch: Partial<FilterBarValues>) => {
     const next: FilterBarValues = {
       type: mediaType,
       genre: selectedGenre,
       year: selectedYear,
+      country: selectedCountry,
       sort: selectedSort,
       rating: selectedMinRating,
       ...patch,
@@ -64,6 +79,9 @@ export function FilterBar({
     if (showTypeToggle) params.set("type", next.type);
     if (next.genre && next.genre !== "all") params.set("genre", next.genre);
     if (next.year && next.year !== "all") params.set("year", next.year);
+    if (next.country && next.country !== "all") {
+      params.set("country", next.country);
+    }
     if (next.sort && next.sort !== "popularity.desc") {
       params.set("sort", next.sort);
     }
@@ -95,7 +113,7 @@ export function FilterBar({
         </Tabs>
       )}
 
-      <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid flex-1 grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Select
           value={selectedGenre}
           onValueChange={(val) => updateFilter({ genre: val })}
@@ -125,6 +143,27 @@ export function FilterBar({
             {years.map((y) => (
               <SelectItem key={y} value={y}>
                 {y}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        <Select
+          value={selectedCountry}
+          onValueChange={(val) => updateFilter({ country: val })}
+        >
+          <SelectTrigger aria-label="Filter by country">
+            <SelectValue
+              placeholder={locale === "id" ? "Semua Negara" : "All Countries"}
+            />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              {locale === "id" ? "Semua Negara" : "All Countries"}
+            </SelectItem>
+            {COUNTRY_OPTIONS.map((c) => (
+              <SelectItem key={c.code} value={c.code}>
+                {locale === "id" ? c.idLabel : c.enLabel}
               </SelectItem>
             ))}
           </SelectContent>

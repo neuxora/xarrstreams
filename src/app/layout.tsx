@@ -4,6 +4,7 @@ import { Providers } from "@/components/layout/Providers";
 import { Navbar } from "@/components/layout/Navbar";
 import { CommandSearch } from "@/components/layout/CommandSearch";
 import { Footer } from "@/components/layout/Footer";
+import { BackToTopButton } from "@/components/layout/BackToTopButton";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -77,6 +78,7 @@ export default function RootLayout({
             {children}
           </main>
           <Footer />
+          <BackToTopButton />
         </Providers>
       </body>
     </html>

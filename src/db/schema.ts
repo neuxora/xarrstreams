@@ -138,3 +138,20 @@ export const customPlaylists = pgTable(
     index("cp_user_updated_idx").on(table.userId, table.updatedAt),
   ]
 );
+
+export const mediaVotes = pgTable(
+  "media_votes",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    mediaKey: text("media_key").notNull(),
+    vote: integer("vote").notNull(),
+    updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("mv_user_media_idx").on(table.userId, table.mediaKey),
+    index("mv_media_idx").on(table.mediaKey),
+  ]
+);
