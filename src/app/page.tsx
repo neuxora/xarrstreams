@@ -1,9 +1,7 @@
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { ContinueWatchingRow } from "@/components/home/ContinueWatchingRow";
 import { BecauseYouWatchedRow } from "@/components/home/BecauseYouWatchedRow";
-import { AiringTvStrip } from "@/components/home/AiringTvStrip";
 import { ComingSoonStrip } from "@/components/home/ComingSoonStrip";
-import { GenreShortcutsStrip } from "@/components/home/GenreShortcutsStrip";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { NetworkHubsStrip } from "@/components/home/NetworkHubsStrip";
 import { StreamingProviderShelf } from "@/components/home/StreamingProviderShelf";
@@ -16,7 +14,6 @@ import {
   getTrendingAll,
   getTrendingTv,
   getUpcomingMovies,
-  getUpcomingTv,
 } from "@/lib/tmdb";
 
 export const revalidate = 43200;
@@ -49,7 +46,6 @@ export default async function HomePage() {
     netflixCatalog,
     primeCatalog,
     upcomingMovies,
-    airingTv,
   ] = await Promise.all([
     getTrendingAll(),
     getTrendingTv(),
@@ -64,7 +60,6 @@ export default async function HomePage() {
     getDiscoverMedia({ mediaType: "movie", watchProvider: "8" }),
     getDiscoverMedia({ mediaType: "movie", watchProvider: "9|119" }),
     getUpcomingMovies(1),
-    getUpcomingTv(1),
   ]);
 
   const rawSpotlights =
@@ -103,11 +98,7 @@ export default async function HomePage() {
 
       <NetworkHubsStrip />
 
-      <AiringTvStrip items={trimCarouselItems(airingTv, 8)} />
-
       <ComingSoonStrip items={trimCarouselItems(upcomingMovies, 6)} />
-
-      <GenreShortcutsStrip />
 
       {trendingAll.length > 0 && (
         <MediaCarousel

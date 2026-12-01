@@ -6,6 +6,7 @@ import { ChevronLeft, Loader2 } from "lucide-react";
 import { NetworkHubLogo } from "@/components/home/NetworkHubLogo";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { CatalogGrid } from "@/components/media/CatalogGrid";
+import { InfiniteScrollSentinel } from "@/components/media/InfiniteScrollSentinel";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -382,7 +383,12 @@ export function NetworkHubClient({
       <CatalogGrid items={items} loading={loading} />
 
       {!loading && hasMore && page < MAX_PAGES && (
-        <div className="flex justify-center pt-2">
+        <InfiniteScrollSentinel
+          enabled={!loading && hasMore && page < MAX_PAGES}
+          loading={loadingMore}
+          onLoadMore={handleLoadMore}
+          className="flex justify-center pt-2"
+        >
           <Button
             type="button"
             variant="secondary"
@@ -395,7 +401,7 @@ export function NetworkHubClient({
             )}
             {loadingMore ? t.hub.loadingMore : t.hub.loadMore}
           </Button>
-        </div>
+        </InfiniteScrollSentinel>
       )}
     </div>
   );

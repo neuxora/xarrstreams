@@ -715,13 +715,18 @@ function mapUpcomingItem(
 }
 
 export async function getUpcomingMovies(page = 1): Promise<UpcomingMediaItem[]> {
-  const data = await fetchTmdb<RawTmdbListResponse>("/movie/upcoming", {
+  const today = new Date().toISOString().slice(0, 10);
+  const data = await fetchTmdb<RawTmdbListResponse>("/discover/movie", {
     page,
-    region: "US",
+    include_adult: "false",
+    sort_by: "popularity.desc",
+    "primary_release_date.gte": today,
+    with_release_type: "2|3",
   });
   if (!data?.results) return [];
   return data.results
     .map((r) => mapUpcomingItem(r, "movie"))
+    .filter((item) => Boolean(item.releaseDate) && item.releaseDate >= today)
     .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
 }
 

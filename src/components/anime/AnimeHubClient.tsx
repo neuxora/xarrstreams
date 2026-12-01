@@ -16,6 +16,7 @@ import { HeroBanner } from "@/components/home/HeroBanner";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { MediaCard } from "@/components/media/MediaCard";
+import { InfiniteScrollSentinel } from "@/components/media/InfiniteScrollSentinel";
 import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -570,7 +571,12 @@ export function AnimeHubClient({
                     </div>
 
                     {entry?.hasNextPage && (
-                      <div className="flex justify-center">
+                      <InfiniteScrollSentinel
+                        enabled={Boolean(entry?.hasNextPage) && (entry?.page ?? 1) < 3}
+                        loading={seasonalLoadingMore}
+                        onLoadMore={handleLoadMoreSeasonal}
+                        className="flex justify-center"
+                      >
                         <Button
                           type="button"
                           variant="secondary"
@@ -585,7 +591,7 @@ export function AnimeHubClient({
                             ? t.anime.loading
                             : `${t.anime.loadMore} (${seasonLabel} ${selectedYear})`}
                         </Button>
-                      </div>
+                      </InfiniteScrollSentinel>
                     )}
                   </div>
                 ) : (
@@ -688,7 +694,12 @@ export function AnimeHubClient({
             </div>
 
             {currentStudioEntry?.hasNextPage && (
-              <div className="flex justify-center">
+              <InfiniteScrollSentinel
+                enabled={Boolean(currentStudioEntry?.hasNextPage)}
+                loading={studioLoadingMore}
+                onLoadMore={handleLoadMoreStudio}
+                className="flex justify-center"
+              >
                 <Button
                   type="button"
                   variant="secondary"
@@ -703,7 +714,7 @@ export function AnimeHubClient({
                     ? t.anime.loading
                     : `${t.anime.loadMore} (${selectedStudio})`}
                 </Button>
-              </div>
+              </InfiniteScrollSentinel>
             )}
           </div>
         ) : (
