@@ -162,7 +162,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
       );
 
     return (
-      <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
+      <section className="min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121215] p-3.5 sm:p-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
             Episodes
@@ -298,7 +298,10 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
             </div>
           </div>
 
-          <TabsContent value={String(props.currentSeason)}>
+          <TabsContent
+            value={String(props.currentSeason)}
+            className="min-w-0 max-w-full"
+          >
             {visibleEpisodes.length === 0 ? (
               <p className="rounded-xl border border-white/[0.06] bg-[#09090B]/60 p-6 text-center text-xs text-[#A1A1AA]">
                 {locale === "id"
@@ -308,6 +311,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
             ) : (
               <div
                 className={cn(
+                  "min-w-0 max-w-full",
                   viewMode === "card"
                     ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-3"
                     : "space-y-2.5"
@@ -320,7 +324,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                     <div
                       key={ep.episodeNumber}
                       className={cn(
-                        "group flex items-center gap-2 rounded-xl border p-2.5 transition-colors",
+                        "group flex min-w-0 max-w-full items-center gap-1.5 overflow-hidden rounded-xl border p-2 transition-colors sm:gap-2 sm:p-2.5",
                         isCurrent
                           ? "border-[#F7F4EF]/60 bg-[#1E1E24]"
                           : isWatched
@@ -331,12 +335,14 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                       <Link
                         href={`/watch/tv/${props.tvId}/${props.currentSeason}/${ep.episodeNumber}`}
                         prefetch={false}
-                        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:gap-3"
                       >
                         <div
                           className={cn(
                             "relative shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]",
-                            viewMode === "list" ? "h-20 w-36" : "h-16 w-28"
+                            viewMode === "list"
+                              ? "h-16 w-24 sm:h-20 sm:w-36"
+                              : "h-14 w-24 sm:h-16 sm:w-28"
                           )}
                         >
                           {ep.stillUrl ? (
@@ -402,9 +408,9 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                               ? `Unduh Episode ${ep.episodeNumber}`
                               : `Download Episode ${ep.episodeNumber}`
                           }
-                          className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] bg-[#141418] text-[#A1A1AA] transition-colors hover:border-white/20 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+                          className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-white/[0.08] bg-[#141418] text-[#A1A1AA] transition-colors hover:border-white/20 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:h-9 sm:w-9"
                         >
-                          <Download className="h-4 w-4" aria-hidden="true" />
+                          <Download className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                         </button>
                       )}
 
@@ -418,13 +424,13 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                             : `Mark episode ${ep.episodeNumber} watched`
                         }
                         className={cn(
-                          "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                          "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:h-9 sm:w-9",
                           isWatched
                             ? "border-emerald-500/40 bg-emerald-500/20 text-emerald-300"
                             : "border-white/[0.08] bg-[#141418] text-[#A1A1AA] hover:text-[#FAFAFA]"
                         )}
                       >
-                        <Check className="h-4 w-4" aria-hidden="true" />
+                        <Check className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
                       </button>
                     </div>
                   );
@@ -454,7 +460,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
   };
 
   return (
-    <section className="space-y-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
+    <section className="min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121215] p-3.5 sm:p-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-1">
           <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">

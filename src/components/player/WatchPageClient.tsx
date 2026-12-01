@@ -487,7 +487,7 @@ export function WatchPageClient({
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 px-4 pb-24 pt-20 sm:px-8">
+    <div className="mx-auto max-w-7xl space-y-10 overflow-x-clip px-3 pb-28 pt-20 sm:px-8">
       {theaterMode && (
         <div
           aria-hidden="true"
@@ -848,7 +848,7 @@ export function WatchPageClient({
 
       {/* Episode Selector */}
       {mediaType === "tv" && (
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto w-full min-w-0 max-w-6xl">
           <EpisodeSelector
             mode="tv"
             tvId={id}
@@ -865,7 +865,7 @@ export function WatchPageClient({
       )}
 
       {mediaType === "anime" && !resolvedIsAnimeMovie && (
-        <div className="mx-auto max-w-6xl">
+        <div className="mx-auto w-full min-w-0 max-w-6xl">
           <EpisodeSelector
             mode="anime"
             animeId={id}
