@@ -618,6 +618,8 @@ const VALID_SERVERS = new Set<PlayerServerId>([
   "bingeapi",
   "vidly",
   "embed1337",
+  "anikoto_megaplay",
+  "anikoto_vidtube",
 ]);
 
 export function getPreferredServer(mediaType: MediaType): PlayerServerId | null {

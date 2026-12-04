@@ -13,7 +13,7 @@ test("getDefaultServerId uses VidRift for movies/tv and Vidly for anime", () => 
 });
 
 test("getAvailableServers exposes branded XarrStreams labels without leaking source names", () => {
-  const forbidden = /(vidrift|bingeapi|vidly|1337)/i;
+  const forbidden = /(vidrift|bingeapi|vidly|1337|anikoto|megaplay|vidtube)/i;
 
   const movieServers = getAvailableServers("movie");
   assert.deepEqual(
@@ -29,11 +29,23 @@ test("getAvailableServers exposes branded XarrStreams labels without leaking sou
   const animeServers = getAvailableServers("anime");
   assert.deepEqual(
     animeServers.map((s) => s.label),
-    ["XarrStreams 1", "XarrStreams 2", "XarrStreams 3"]
+    [
+      "XarrStreams 1",
+      "XarrStreams 2",
+      "XarrStreams 3",
+      "XarrStreams 4",
+      "XarrStreams 5",
+    ]
   );
   assert.deepEqual(
     animeServers.map((s) => s.id),
-    ["vidly", "vidrift", "embed1337"]
+    [
+      "vidly",
+      "vidrift",
+      "embed1337",
+      "anikoto_megaplay",
+      "anikoto_vidtube",
+    ]
   );
 
   for (const s of [...movieServers, ...animeServers]) {
@@ -81,4 +93,21 @@ test("buildServerEmbedUrl generates valid URLs for all four servers", () => {
     id: 438631,
   });
   assert.ok(movie1337.startsWith("https://1337embed.wtf/embed/movie/438631?"));
+
+  assert.equal(
+    buildServerEmbedUrl("anikoto_megaplay", {
+      mediaType: "anime",
+      id: 21234,
+      episode: 1,
+    }),
+    ""
+  );
+  assert.equal(
+    buildServerEmbedUrl("anikoto_vidtube", {
+      mediaType: "anime",
+      id: 21234,
+      episode: 1,
+    }),
+    ""
+  );
 });

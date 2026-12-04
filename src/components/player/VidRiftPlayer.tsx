@@ -1,13 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, RefreshCw } from "lucide-react";
+import { AlertTriangle, Loader2, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import type { AnikotoResolveResult } from "@/lib/anikoto";
 import {
   BINGEAPI_ORIGINS,
   buildServerEmbedUrl,
   EMBED_1337_ORIGIN,
   getDefaultServerId,
+  isAnikotoServer,
   VIDLY_ORIGIN,
   VIDRIFT_ORIGIN,
   type PlayerServerId,
@@ -23,11 +26,14 @@ import {
 import type { XpEventType } from "@/lib/gamification";
 import type { MediaType, VidRiftMessage } from "@/types/media";
 
+const anikotoResolveCache = new Map<string, AnikotoResolveResult>();
+
 interface VidRiftPlayerProps {
   mediaType: MediaType;
   id: number;
   malId?: number | null;
   title: string;
+  year?: string;
   backdropUrl: string | null;
   season?: number;
   episode?: number;
@@ -37,6 +43,7 @@ interface VidRiftPlayerProps {
   serverId?: PlayerServerId;
   popupShield?: boolean;
   theaterMode?: boolean;
+  onFallbackToDefaultServer?: () => void;
   onEpisodeChange?: (season: number | undefined, episode: number) => void;
   onEnded?: () => void;
 }
@@ -46,6 +53,7 @@ export function VidRiftPlayer({
   id,
   malId,
   title,
+  year,
   backdropUrl,
   season = 1,
   episode = 1,
@@ -54,6 +62,7 @@ export function VidRiftPlayer({
   serverId,
   popupShield = false,
   theaterMode = false,
+  onFallbackToDefaultServer,
   onEpisodeChange,
   onEnded,
 }: VidRiftPlayerProps) {
@@ -113,8 +122,16 @@ export function VidRiftPlayer({
   const [savedStartAt, setSavedStartAt] = React.useState(0);
   const [playerError, setPlayerError] = React.useState<string | null>(null);
   const [reloadNonce, setReloadNonce] = React.useState(0);
+  const [resolvedAsyncUrl, setResolvedAsyncUrl] = React.useState<string | null>(
+    null
+  );
+  const [isResolvingServer, setIsResolvingServer] = React.useState(false);
+  const notifiedDubFallbackRef = React.useRef<string>("");
 
   const effectiveServerId = serverId ?? getDefaultServerId(mediaType);
+  const isAsyncServer =
+    mediaType === "anime" && isAnikotoServer(effectiveServerId);
+  const anikotoCacheKey = `${id}:${malId ?? ""}:${episode}:${dub ? "dub" : "sub"}`;
   const targetSignature = `${mediaType}:${id}:${season}:${episode}:${dub}:${effectiveServerId}:${reloadNonce}`;
   const sandboxValue =
     effectiveServerId !== "vidrift" && popupShield
@@ -601,6 +618,115 @@ export function VidRiftPlayer({
     trackPlaybackXp,
   ]);
 
+  React.useEffect(() => {
+    if (!isAsyncServer) {
+      setResolvedAsyncUrl(null);
+      setIsResolvingServer(false);
+      return;
+    }
+
+    const applyResolvedData = (data: AnikotoResolveResult) => {
+      if (
+        data.fellBackToSub &&
+        notifiedDubFallbackRef.current !== anikotoCacheKey
+      ) {
+        notifiedDubFallbackRef.current = anikotoCacheKey;
+        toast.info("DUB tidak tersedia di server ini, beralih ke SUB.");
+      }
+
+      const rawUrl =
+        effectiveServerId === "anikoto_megaplay"
+          ? data.megaplayUrl
+          : data.vidtubeUrl;
+
+      if (!rawUrl) {
+        setResolvedAsyncUrl(null);
+        setPlayerError(
+          "Video source is currently unavailable on this mirror. Try another server."
+        );
+        return;
+      }
+
+      let finalUrl = rawUrl;
+      if (autoplay) {
+        try {
+          const parsed = new URL(rawUrl);
+          if (!parsed.searchParams.has("autostart")) {
+            parsed.searchParams.set("autostart", "true");
+          }
+          finalUrl = parsed.toString();
+        } catch {
+          finalUrl = rawUrl;
+        }
+      }
+      setPlayerError(null);
+      setResolvedAsyncUrl(finalUrl);
+    };
+
+    const cached = anikotoResolveCache.get(anikotoCacheKey);
+    if (cached) {
+      setIsResolvingServer(false);
+      applyResolvedData(cached);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsResolvingServer(true);
+    setResolvedAsyncUrl(null);
+    setPlayerError(null);
+
+    const query = new URLSearchParams({
+      title,
+      episode: String(episode),
+      dub: dub ? "1" : "0",
+    });
+    if (malId && malId > 0) {
+      query.set("malId", String(malId));
+    }
+    if (year && /^\d{4}$/.test(year)) {
+      query.set("year", year);
+    }
+
+    fetch(`/api/anime/anikoto?${query.toString()}`, {
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        return (await res.json()) as AnikotoResolveResult;
+      })
+      .then((data) => {
+        if (controller.signal.aborted) return;
+        anikotoResolveCache.set(anikotoCacheKey, data);
+        setIsResolvingServer(false);
+        applyResolvedData(data);
+      })
+      .catch((err) => {
+        if (controller.signal.aborted || err?.name === "AbortError") return;
+        setIsResolvingServer(false);
+        setResolvedAsyncUrl(null);
+        setPlayerError(
+          "Episode source could not be loaded from this server. Retry or switch server."
+        );
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    anikotoCacheKey,
+    autoplay,
+    dub,
+    effectiveServerId,
+    episode,
+    isAsyncServer,
+    malId,
+    reloadNonce,
+    title,
+    year,
+  ]);
+
   const handleIframeLoad = React.useCallback(() => {
     if (
       effectiveServerId === "vidrift" &&
@@ -638,18 +764,29 @@ export function VidRiftPlayer({
         ref={containerRef}
         className="relative aspect-video w-full overflow-hidden rounded-xl bg-black ring-1 ring-white/10 shadow-2xl"
       >
-        <iframe
-          key={`${reloadNonce}:${effectiveServerId}:${Boolean(sandboxValue)}`}
-          ref={iframeRef}
-          src={embedUrl}
-          title={`${title} video player`}
-          onLoad={handleIframeLoad}
-          sandbox={sandboxValue}
-          className="absolute inset-0 h-full w-full border-0"
-          allowFullScreen
-          allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
-          referrerPolicy="strict-origin-when-cross-origin"
-        />
+        {isAsyncServer && isResolvingServer && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#09090B]">
+            <Loader2 className="h-8 w-8 animate-spin text-[#E11D48]" />
+            <p className="text-xs font-medium text-[#A1A1AA]">
+              Memuat sumber video...
+            </p>
+          </div>
+        )}
+
+        {(isAsyncServer ? resolvedAsyncUrl : embedUrl) && (
+          <iframe
+            key={`${reloadNonce}:${effectiveServerId}:${Boolean(sandboxValue)}`}
+            ref={iframeRef}
+            src={(isAsyncServer ? resolvedAsyncUrl : embedUrl) || undefined}
+            title={`${title} video player`}
+            onLoad={handleIframeLoad}
+            sandbox={sandboxValue}
+            className="absolute inset-0 h-full w-full border-0"
+            allowFullScreen
+            allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+        )}
 
         {playerError && (
           <div className="absolute inset-x-4 bottom-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-white/10 bg-[#121215]/95 p-4 backdrop-blur-xl sm:flex-row sm:items-center">
@@ -657,18 +794,34 @@ export function VidRiftPlayer({
               <AlertTriangle className="h-4 w-4 shrink-0 text-[#FACC15]" />
               <span>{playerError}</span>
             </div>
-            <Button
-              type="button"
-              size="sm"
-              variant="secondary"
-              onClick={() => {
-                setPlayerError(null);
-                setReloadNonce((n) => n + 1);
-              }}
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              Retry
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => {
+                  if (isAsyncServer) {
+                    anikotoResolveCache.delete(anikotoCacheKey);
+                  }
+                  setPlayerError(null);
+                  setReloadNonce((n) => n + 1);
+                }}
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                Retry
+              </Button>
+              {onFallbackToDefaultServer &&
+                effectiveServerId !== getDefaultServerId(mediaType) && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={onFallbackToDefaultServer}
+                  >
+                    Switch to XarrStreams 1
+                  </Button>
+                )}
+            </div>
           </div>
         )}
       </div>

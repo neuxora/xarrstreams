@@ -503,6 +503,7 @@ export function WatchPageClient({
             id={id}
             malId={resolvedMalId}
             title={resolvedTitle}
+            year={resolvedYear}
             backdropUrl={resolvedBackdropUrl}
             season={activeSeason}
             episode={activeEpisode}
@@ -511,6 +512,12 @@ export function WatchPageClient({
             serverId={activeServer}
             popupShield={popupShield}
             theaterMode={theaterMode}
+            onFallbackToDefaultServer={() =>
+              handleSelectServer(
+                getDefaultServerId(mediaType),
+                availableServers[0]?.label
+              )
+            }
             onEpisodeChange={(sn, ep) => {
               if (sn) setActiveSeason(sn);
               setActiveEpisode(ep);

@@ -8,14 +8,27 @@ export const BINGEAPI_ORIGINS = new Set([
 ]);
 export const VIDLY_ORIGIN = "https://vidly.pro";
 export const EMBED_1337_ORIGIN = "https://1337embed.wtf";
+export const ANIKOTO_MEGAPLAY_ORIGIN = "https://megaplay.buzz";
+export const ANIKOTO_VIDTUBE_ORIGIN = "https://vidtube.site";
 
-export type PlayerServerId = "vidrift" | "bingeapi" | "vidly" | "embed1337";
+export type PlayerServerId =
+  | "vidrift"
+  | "bingeapi"
+  | "vidly"
+  | "embed1337"
+  | "anikoto_megaplay"
+  | "anikoto_vidtube";
 
 export interface PlayerServerConfig {
   id: PlayerServerId;
   label: string;
   supportsSandbox: boolean;
   supportsAnime: boolean;
+  isAsyncResolved?: boolean;
+}
+
+export function isAnikotoServer(serverId: PlayerServerId): boolean {
+  return serverId === "anikoto_megaplay" || serverId === "anikoto_vidtube";
 }
 
 const STANDARD_SERVERS: PlayerServerConfig[] = [
@@ -64,6 +77,20 @@ const ANIME_SERVERS: PlayerServerConfig[] = [
     supportsSandbox: true,
     supportsAnime: true,
   },
+  {
+    id: "anikoto_megaplay",
+    label: "XarrStreams 4",
+    supportsSandbox: true,
+    supportsAnime: true,
+    isAsyncResolved: true,
+  },
+  {
+    id: "anikoto_vidtube",
+    label: "XarrStreams 5",
+    supportsSandbox: true,
+    supportsAnime: true,
+    isAsyncResolved: true,
+  },
 ];
 
 export function getDefaultServerId(mediaType: MediaType): PlayerServerId {
@@ -103,6 +130,10 @@ export function buildServerEmbedUrl(
     serverId === "bingeapi" && target.mediaType === "anime"
       ? "vidly"
       : serverId;
+
+  if (isAnikotoServer(effectiveServer)) {
+    return "";
+  }
 
   if (effectiveServer === "vidrift") {
     const query = new URLSearchParams({
