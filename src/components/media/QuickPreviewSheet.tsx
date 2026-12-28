@@ -205,11 +205,11 @@ export function QuickPreviewSheet({
           {/* Dual cinema scrim at z-[1] seamlessly blending hero into the modal body */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-[#090C14] via-[#090C14]/50 to-black/25"
+            className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-[#090C14] via-[#090C14]/45 to-black/20"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#090C14]/92 via-[#090C14]/50 to-transparent"
+            className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#090C14]/80 via-[#090C14]/35 to-transparent"
           />
 
           {youtubeKey && (
@@ -325,7 +325,7 @@ export function QuickPreviewSheet({
 
         {/* Lower Details: Cast, Episodes, and More Like This */}
         {hasExtraSections && (
-          <div className="shrink-0 space-y-6 px-6 pb-8 pt-2 sm:px-8">
+          <div className="shrink-0 space-y-6 bg-gradient-to-b from-[#090C14] via-[#090C14]/75 to-transparent px-6 pb-10 pt-3 sm:px-8">
             {loadingDetail && (
               <div className="flex items-center gap-2 py-2 text-xs text-[#A1A1AA]">
                 <Loader2 className="h-4 w-4 animate-spin text-[#E11D48]" />
@@ -343,7 +343,7 @@ export function QuickPreviewSheet({
                 <h3 className="font-display text-sm font-semibold text-[#FAFAFA]">
                   {locale === "id" ? "Pemeran" : "Cast"}
                 </h3>
-                <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
+                <div className="no-scrollbar flex gap-3 overflow-x-auto pb-1 pr-6 [mask-image:linear-gradient(to_right,black_90%,transparent_100%)]">
                   {detail.cast.slice(0, 10).map((person) => (
                     <Link
                       key={person.id}
@@ -497,10 +497,14 @@ export function QuickPreviewSheet({
           </div>
         )}
         </div>
-        {/* Subtle top & bottom optical edge blend so scrolled content melts cleanly behind the glass rim */}
+        {/* Subtle top & bottom optical edge blend + continuous 45° glass rim frame */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-10 bg-gradient-to-t from-[#090C14]/85 to-transparent"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-30 rounded-3xl ring-1 ring-inset ring-white/20 shadow-[inset_1px_1px_0_rgba(255,255,255,0.38),inset_-1px_-1px_0_rgba(255,255,255,0.1)]"
         />
       </DialogContent>
     </Dialog>
