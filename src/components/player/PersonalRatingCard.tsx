@@ -104,7 +104,7 @@ export function PersonalRatingCard({
   return (
     <section
       aria-label="Personal rating and watch diary"
-      className="mx-auto max-w-6xl rounded-2xl border border-white/[0.08] bg-[#121215] p-5"
+      className="liquid-glass-subtle mx-auto max-w-6xl rounded-2xl p-5"
     >
       <form onSubmit={handleSave} className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

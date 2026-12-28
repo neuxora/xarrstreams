@@ -40,7 +40,7 @@ export function NetworkHubsStrip({ compact = false }: NetworkHubsStripProps) {
               type="button"
               onClick={() => setExpanded((prev) => !prev)}
               aria-expanded={expanded}
-              className="inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-full border border-white/10 bg-[#121215] px-3 py-1 text-xs font-medium text-[#D4D4D8] transition-colors hover:border-white/20 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+              className="liquid-glass-subtle inline-flex min-h-[32px] cursor-pointer items-center gap-1 rounded-full px-3 py-1 text-xs font-medium text-[#D4D4D8] transition-all hover:border-white/25 hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
             >
               {expanded
                 ? t.hub.showLess
@@ -69,7 +69,7 @@ export function NetworkHubsStrip({ compact = false }: NetworkHubsStripProps) {
             href={`/hub/${hub.slug}`}
             prefetch={false}
             aria-label={`${hub.name} — ${hub.badge}`}
-            className="group relative flex min-h-[108px] flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121215] p-4 transition-all duration-300 hover:border-white/[0.22] hover:bg-[#17171B] sm:min-h-[116px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+            className="liquid-glass-subtle group relative flex min-h-[108px] flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:border-white/[0.25] hover:brightness-110 sm:min-h-[116px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
           >
             <div
               aria-hidden="true"

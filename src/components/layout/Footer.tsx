@@ -7,7 +7,7 @@ export function Footer() {
   const { t } = useI18n();
 
   return (
-    <footer className="border-t border-white/[0.08] bg-[#09090B] pb-28 pt-10 text-xs text-[#A1A1AA]">
+    <footer className="border-t border-white/[0.1] bg-[#07080B]/60 pb-28 pt-10 text-xs text-[#A1A1AA] backdrop-blur-2xl">
       <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 sm:px-8 md:flex-row md:items-center md:justify-between">
         <div className="space-y-1.5">
           <div className="flex items-center gap-2">

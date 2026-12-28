@@ -16,14 +16,17 @@ const SelectTrigger = React.forwardRef<
   <SelectPrimitive.Trigger
     ref={ref}
     className={cn(
-      "flex h-11 w-full items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-[#1E1E24] px-3.5 py-2 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF] disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 cursor-pointer",
+      "group liquid-glass-subtle flex h-11 w-full items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA] transition-transform duration-150 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]/80 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1 cursor-pointer",
       className
     )}
     {...props}
   >
     {children}
     <SelectPrimitive.Icon asChild>
-      <ChevronDown className="h-4 w-4 opacity-70" strokeWidth={1.75} />
+      <ChevronDown
+        className="h-4 w-4 opacity-75 transition-transform duration-200 group-data-[state=open]:rotate-180"
+        strokeWidth={1.75}
+      />
     </SelectPrimitive.Icon>
   </SelectPrimitive.Trigger>
 ));
@@ -65,9 +68,9 @@ const SelectContent = React.forwardRef<
     <SelectPrimitive.Content
       ref={ref}
       className={cn(
-        "relative z-50 max-h-80 min-w-[8rem] overflow-hidden rounded-xl border border-white/[0.1] bg-[#121215] text-[#FAFAFA] shadow-2xl",
+        "liquid-glass lg-popover relative z-[110] max-h-80 min-w-[9rem] overflow-hidden rounded-2xl text-[#FAFAFA]",
         position === "popper" &&
-          "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
+          "data-[side=bottom]:translate-y-1.5 data-[side=left]:-translate-x-1.5 data-[side=right]:translate-x-1.5 data-[side=top]:-translate-y-1.5",
         className
       )}
       position={position}
@@ -76,7 +79,7 @@ const SelectContent = React.forwardRef<
       <SelectScrollUpButton />
       <SelectPrimitive.Viewport
         className={cn(
-          "p-1",
+          "space-y-0.5 p-1.5",
           position === "popper" &&
             "h-[var(--radix-select-trigger-height)] w-full min-w-[var(--radix-select-trigger-width)]"
         )}
@@ -96,14 +99,16 @@ const SelectItem = React.forwardRef<
   <SelectPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex w-full cursor-pointer select-none items-center rounded-lg py-2.5 pl-8 pr-3 text-sm text-[#FAFAFA] outline-none focus:bg-[#1E1E24] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
+      "relative flex w-full cursor-pointer select-none items-center rounded-xl py-2.5 pl-9 pr-3 text-sm text-[#E4E4E7] outline-none transition-all duration-150 active:scale-[0.98] data-[highlighted]:bg-white/[0.14] data-[highlighted]:text-[#FAFAFA] data-[highlighted]:shadow-[inset_1px_1px_0_rgba(255,255,255,0.28),inset_-1px_-1px_0_rgba(255,255,255,0.06)] data-[state=checked]:bg-[#F7F4EF]/15 data-[state=checked]:font-medium data-[state=checked]:text-[#FAFAFA] data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
       className
     )}
     {...props}
   >
-    <span className="absolute left-2.5 flex h-3.5 w-3.5 items-center justify-center">
+    <span className="absolute left-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#F7F4EF]/0 transition-colors">
       <SelectPrimitive.ItemIndicator>
-        <Check className="h-4 w-4 text-[#F7F4EF]" strokeWidth={1.75} />
+        <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[#F7F4EF] text-[#09090B] shadow-sm">
+          <Check className="h-3 w-3" strokeWidth={2.5} />
+        </span>
       </SelectPrimitive.ItemIndicator>
     </span>
     <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>

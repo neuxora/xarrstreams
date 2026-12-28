@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090B] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 cursor-pointer",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-medium transition-all duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]/80 focus-visible:ring-offset-2 focus-visible:ring-offset-[#09090B] disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 cursor-pointer",
   {
     variants: {
       variant: {
@@ -13,9 +13,9 @@ const buttonVariants = cva(
         accent:
           "bg-[#E11D48] text-white hover:bg-[#F43F5E] shadow-sm",
         secondary:
-          "bg-[#1E1E24] text-[#FAFAFA] border border-white/[0.08] hover:bg-[#27272F]",
+          "liquid-glass-subtle text-[#FAFAFA] hover:brightness-110",
         glass:
-          "bg-white/10 text-[#FAFAFA] backdrop-blur-md border border-white/[0.12] hover:bg-white/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]",
+          "liquid-glass text-[#FAFAFA] hover:brightness-110",
         ghost:
           "text-[#A1A1AA] hover:text-[#FAFAFA] hover:bg-white/[0.06]",
         outline:

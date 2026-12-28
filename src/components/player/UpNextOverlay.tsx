@@ -22,7 +22,7 @@ export function UpNextOverlay({
     <div
       role="dialog"
       aria-label="Up next episode countdown"
-      className="mx-auto mt-3 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E11D48]/35 bg-[#121215]/95 px-4 py-3 shadow-2xl"
+      className="liquid-glass mx-auto mt-3 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl border-[#E11D48]/35 px-4 py-3"
     >
       <div className="space-y-0.5">
         <p className="text-xs font-medium text-[#FDA4AF] tabular-nums">

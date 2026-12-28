@@ -45,7 +45,7 @@ export function BackupControls() {
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <div className="grid w-full grid-cols-2 gap-2.5 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
       <Button
         type="button"
         variant="secondary"

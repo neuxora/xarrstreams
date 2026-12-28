@@ -113,7 +113,7 @@ export function TastePickerRow() {
 
   return (
     <div className="space-y-6">
-      <section className="mx-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] sm:mx-8 sm:p-6">
+      <section className="liquid-glass-subtle mx-4 rounded-2xl p-5 sm:mx-8 sm:p-6">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-sm font-semibold text-[#FAFAFA]">

@@ -42,6 +42,7 @@ import { BackupControls } from "@/components/media/BackupControls";
 import { useAuth } from "@/components/layout/AuthProvider";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { AvatarWithBorder } from "@/components/profile/AvatarWithBorder";
+import { LiquidDock } from "@/components/layout/LiquidDock";
 import { getTierProgress } from "@/lib/gamification";
 import { MESSAGES } from "@/lib/i18n";
 import type { AppLocale, UserSettings } from "@/types/media";
@@ -133,7 +134,7 @@ export function Navbar() {
         <Link
           href="/"
           prefetch={false}
-          className="pointer-events-auto inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full border border-white/[0.1] bg-[#09090B]/70 px-3 py-1.5 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-[#121215]/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:min-h-[44px] sm:gap-2.5 sm:px-3.5"
+          className="liquid-glass pointer-events-auto inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full px-3 py-1.5 transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:min-h-[44px] sm:gap-2.5 sm:px-3.5"
           aria-label="XarrStreams Home"
         >
           <img
@@ -165,7 +166,7 @@ export function Navbar() {
             type="button"
             onClick={openSearch}
             aria-label={t.nav.openSearchLabel}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-white/[0.12] bg-[#09090B]/70 px-3 py-2 text-xs font-medium text-[#FAFAFA] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:gap-2.5 sm:px-4"
+            className="liquid-glass inline-flex min-h-[42px] items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-[#FAFAFA] transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:gap-2.5 sm:px-4"
           >
             <Search className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
             <span className="hidden text-[#A1A1AA] sm:inline">
@@ -180,7 +181,7 @@ export function Navbar() {
             href="/profile"
             prefetch={false}
             aria-label={t.profile.profileTitle}
-            className="inline-flex h-[42px] w-[42px] items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-[#09090B]/70 p-0 text-xs font-medium text-[#FAFAFA] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:h-auto sm:min-h-[44px] sm:w-auto sm:px-3 sm:py-1.5"
+            className="liquid-glass inline-flex h-[42px] w-[42px] items-center justify-center gap-2 rounded-full p-0 text-xs font-medium text-[#FAFAFA] transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:h-auto sm:min-h-[44px] sm:w-auto sm:px-3 sm:py-1.5"
           >
             <AvatarWithBorder
               src={authenticated ? user?.image : null}
@@ -202,10 +203,14 @@ export function Navbar() {
       {/* Floating Bottom Pill Dock (NO 3-line hamburger menu) */}
       <nav
         aria-label="Primary navigation"
-        className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 max-w-[calc(100vw-0.75rem)] -translate-x-1/2 sm:bottom-4"
+        className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 w-max max-w-[calc(100vw-0.75rem)] -translate-x-1/2 sm:bottom-4"
       >
-        <div className="flex items-center gap-0.5 rounded-full border border-white/[0.14] bg-[#0B0E14]/90 p-1 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_20px_40px_rgba(0,0,0,0.75)] sm:gap-1 sm:p-1.5">
-          {NAV_ITEMS.map((item) => {
+        <LiquidDock
+          activeIndex={NAV_ITEMS.findIndex((item) =>
+            item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
+          )}
+        >
+          {NAV_ITEMS.map((item, idx) => {
             const Icon = item.icon;
             const label = t.nav[item.key];
             const active =
@@ -218,13 +223,14 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 prefetch={false}
+                data-dock-index={idx}
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:min-h-[44px] sm:min-w-[44px] sm:px-3",
+                  "relative z-10 inline-flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:min-h-[44px] sm:min-w-[44px] sm:px-3",
                   active
-                    ? "bg-[#F7F4EF] text-[#09090B] shadow-sm"
-                    : "text-[#A1A1AA] hover:bg-white/[0.08] hover:text-[#FAFAFA]"
+                    ? "text-[#09090B]"
+                    : "text-[#A1A1AA] hover:text-[#FAFAFA]"
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
@@ -235,14 +241,14 @@ export function Navbar() {
 
           <div
             aria-hidden="true"
-            className="mx-0.5 h-4 w-px shrink-0 bg-white/15 sm:h-5"
+            className="relative z-10 mx-0.5 h-4 w-px shrink-0 bg-white/15 sm:h-5"
           />
 
           <button
             type="button"
             onClick={openSearch}
             aria-label={t.nav.openSearchLabel}
-            className="inline-flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-white/[0.08] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:min-w-[44px]"
+            className="relative z-10 inline-flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-white/[0.08] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:min-w-[44px]"
           >
             <Search className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -251,11 +257,11 @@ export function Navbar() {
             type="button"
             onClick={() => setSettingsOpen(true)}
             aria-label={t.nav.settingsLabel}
-            className="inline-flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-white/[0.08] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:min-w-[44px]"
+            className="relative z-10 inline-flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-white/[0.08] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:min-w-[44px]"
           >
             <Settings className="h-4 w-4" strokeWidth={1.75} />
           </button>
-        </div>
+        </LiquidDock>
       </nav>
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>

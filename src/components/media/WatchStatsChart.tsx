@@ -100,7 +100,7 @@ export function WatchStatsChart({
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
+        <div className="liquid-glass-subtle rounded-2xl p-5">
           <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
             <Clock className="h-3.5 w-3.5 text-[#E11D48]" aria-hidden="true" />
             <span>{t.stats.totalWatchTime}</span>
@@ -110,7 +110,7 @@ export function WatchStatsChart({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
+        <div className="liquid-glass-subtle rounded-2xl p-5">
           <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
             <Bookmark className="h-3.5 w-3.5 text-[#F7F4EF]" aria-hidden="true" />
             <span>{t.stats.savedTitles}</span>
@@ -120,7 +120,7 @@ export function WatchStatsChart({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
+        <div className="liquid-glass-subtle rounded-2xl p-5">
           <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
             <Film className="h-3.5 w-3.5 text-[#34D399]" aria-hidden="true" />
             <span>{t.stats.completedEpisodes}</span>
@@ -130,7 +130,7 @@ export function WatchStatsChart({
           </p>
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
+        <div className="liquid-glass-subtle rounded-2xl p-5">
           <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
             <Star className="h-3.5 w-3.5 text-[#FACC15]" aria-hidden="true" />
             <span>{t.stats.avgRating}</span>
@@ -142,7 +142,7 @@ export function WatchStatsChart({
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-6">
+        <div className="liquid-glass-subtle rounded-2xl p-6">
           <div className="mb-4 flex items-center justify-between">
             <h3 className="font-display text-base font-semibold text-[#FAFAFA]">
               {t.stats.collectionSplit}
@@ -191,7 +191,7 @@ export function WatchStatsChart({
           )}
         </div>
 
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-6">
+        <div className="liquid-glass-subtle rounded-2xl p-6">
           <h3 className="mb-4 font-display text-base font-semibold text-[#FAFAFA]">
             {t.stats.topGenres}
           </h3>

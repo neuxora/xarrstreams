@@ -131,7 +131,7 @@ export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#121215] p-10 text-center text-sm text-[#A1A1AA]">
+        <div className="liquid-glass-subtle rounded-2xl p-10 text-center text-sm text-[#A1A1AA]">
           {items.length === 0
             ? "No watch history yet."
             : "No matching titles in watch history."}
@@ -164,7 +164,7 @@ export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
                   return (
                     <div
                       key={item.key}
-                      className="group flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-[#121215] p-3"
+                      className="liquid-glass-subtle group flex items-center gap-3 rounded-2xl p-3"
                     >
                       <Link
                         href={buildWatchHref(item)}

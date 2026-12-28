@@ -495,7 +495,7 @@ export function WatchPageClient({
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 overflow-x-clip px-3 pb-32 pt-20 sm:px-8">
+    <div className="mx-auto max-w-7xl space-y-8 overflow-x-clip px-3 pb-36 pt-16 sm:px-8 sm:pt-20">
       {theaterMode && (
         <div
           aria-hidden="true"
@@ -572,12 +572,12 @@ export function WatchPageClient({
         <section
           aria-label="Player server and popup shield controls"
           className={cn(
-            "mx-auto space-y-2.5 rounded-2xl border border-white/[0.08] bg-[#121215] px-4 py-3 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-all duration-300",
+            "liquid-glass-subtle mx-auto space-y-2.5 rounded-2xl px-4 py-3 transition-all duration-300",
             theaterMode ? "max-w-7xl" : "max-w-6xl"
           )}
         >
           <div className="flex flex-col justify-between gap-2.5 lg:flex-row lg:items-center">
-            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0">
+            <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 pr-4 lg:flex-wrap lg:overflow-visible lg:pb-0 lg:pr-0 [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] lg:[mask-image:none]">
               <span className="inline-flex shrink-0 items-center gap-1.5 pr-1 text-xs font-medium text-[#A1A1AA]">
                 <Server className="h-3.5 w-3.5" strokeWidth={1.75} />
                 Server:
@@ -613,7 +613,7 @@ export function WatchPageClient({
               )}
             </div>
 
-            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 lg:flex-wrap lg:justify-end lg:overflow-visible lg:pb-0">
+            <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 lg:flex-wrap lg:justify-end lg:overflow-visible lg:pb-0">
               {prevEpHref && (
                 <Button asChild size="sm" variant="secondary" className="h-10">
                   <Link href={prevEpHref} prefetch={false}>
@@ -637,7 +637,7 @@ export function WatchPageClient({
                 aria-pressed={theaterMode}
                 onClick={() => setTheaterMode((prev) => !prev)}
                 className={cn(
-                  "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                  "inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
                   theaterMode
                     ? "border-[#F7F4EF] bg-[#F7F4EF] text-[#09090B]"
                     : "border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
@@ -658,7 +658,7 @@ export function WatchPageClient({
                     aria-pressed={subtitleStatus.active}
                     onClick={() => setSubtitleSheetOpen(true)}
                     className={cn(
-                      "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                      "inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
                       subtitleStatus.active
                         ? "border-[#E11D48]/50 bg-[#E11D48]/15 text-[#FDA4AF]"
                         : "border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
@@ -677,7 +677,7 @@ export function WatchPageClient({
                     type="button"
                     onClick={() => toggleFullscreenRef.current?.()}
                     title="Fullscreen XarrStreams agar subtitle overlay tetap terlihat"
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#1E1E24] px-3.5 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/[0.08] bg-[#1E1E24] px-3.5 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
                   >
                     <Fullscreen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
                     <span>Fullscreen</span>
@@ -699,7 +699,7 @@ export function WatchPageClient({
                     );
                   }}
                   className={cn(
-                    "inline-flex min-h-[40px] items-center gap-2 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                    "inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
                     popupShield
                       ? "border-[#10B981]/35 bg-[#10B981]/15 text-[#34D399]"
                       : "border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
@@ -716,7 +716,7 @@ export function WatchPageClient({
                   </span>
                 </button>
               ) : (
-                <div className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-white/[0.06] bg-[#09090B]/60 px-3.5 py-1.5 text-xs text-[#A1A1AA]">
+                <div className="inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-white/[0.06] bg-[#09090B]/60 px-3.5 py-1.5 text-xs text-[#A1A1AA]">
                   <ShieldOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                   <span>{t.watch.popupShieldAlternate}</span>
                 </div>
@@ -752,19 +752,20 @@ export function WatchPageClient({
         )}
 
         {!theaterMode && mediaType === "anime" && !resolvedIsAnimeMovie && (
-          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1">
+          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-20 lg:max-h-[560px] lg:overflow-y-auto lg:pr-1">
             <EpisodeSelector
               mode="anime"
               animeId={id}
               totalEpisodes={resolvedTotalAnimeEpisodes}
               currentEpisode={activeEpisode}
+              compact
             />
           </aside>
         )}
       </div>
 
       {/* Action Bar */}
-      <section className="mx-auto flex max-w-6xl flex-col justify-between gap-5 rounded-2xl border border-white/[0.08] bg-[#121215] p-5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] md:flex-row md:items-center">
+      <section className="liquid-glass-subtle mx-auto flex max-w-6xl flex-col justify-between gap-5 rounded-2xl p-5 md:flex-row md:items-center">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-2 text-xs text-[#A1A1AA] tabular-nums">
             <Badge variant="warm" className="uppercase">
@@ -931,7 +932,9 @@ export function WatchPageClient({
       {/* Synopsis + Genres */}
       <section className="mx-auto max-w-6xl space-y-3">
         <p className="max-w-4xl text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-          {resolvedOverview || t.watch.fallbackSynopsis}
+          {(resolvedOverview || t.watch.fallbackSynopsis)
+            .replace(/\*\*([^*]+)\*\*/g, "$1")
+            .replace(/\*([^*]+)\*/g, "$1")}
         </p>
         {resolvedGenres.length > 0 && (
           <div className="flex flex-wrap gap-2">

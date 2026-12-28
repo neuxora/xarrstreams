@@ -232,10 +232,10 @@ export function MediaCard({
             ref={refs.setFloating}
             style={floatingStyles}
             {...getFloatingProps()}
-            className="z-50 hidden w-72 rounded-2xl border border-white/[0.12] bg-[#121215]/95 p-4 text-[#FAFAFA] shadow-2xl backdrop-blur-xl md:block"
+            className="liquid-glass z-50 hidden w-72 rounded-2xl p-4 text-[#FAFAFA] md:block"
           >
             <div className="flex items-start justify-between gap-2">
-              <h4 className="font-display text-sm font-semibold leading-snug line-clamp-2">
+              <h4 className="font-display text-sm font-semibold leading-snug text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.7)] line-clamp-2">
                 {item.title}
               </h4>
               {item.rating > 0 && (
@@ -245,7 +245,7 @@ export function MediaCard({
                 </span>
               )}
             </div>
-            <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[#A1A1AA]">
+            <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-[#F4F4F5]/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.65)]">
               {item.overview || "Stream instantly in HD with multi-language subtitles."}
             </p>
             {item.genres.length > 0 && (
@@ -272,7 +272,7 @@ export function MediaCard({
                     setHoverOpen(false);
                     onQuickPreview(item);
                   }}
-                  className="inline-flex items-center justify-center rounded-lg border border-white/[0.1] bg-[#1E1E24] px-3 py-1.5 text-xs text-[#FAFAFA] hover:bg-[#27272F] cursor-pointer"
+                  className="liquid-glass-subtle inline-flex items-center justify-center rounded-lg px-3 py-1.5 text-xs text-[#FAFAFA] hover:brightness-110 cursor-pointer"
                 >
                   Details
                 </button>

@@ -922,7 +922,7 @@ export function VidRiftPlayer({
           ref={containerRef}
           className={
             showMini
-              ? "fixed bottom-6 right-6 z-40 aspect-video w-[360px] overflow-hidden rounded-xl bg-black ring-1 ring-white/20 shadow-[0_24px_64px_rgba(0,0,0,0.92)] transition-all duration-200"
+              ? "fixed bottom-24 right-6 z-40 aspect-video w-[320px] overflow-hidden rounded-xl bg-black ring-1 ring-white/20 shadow-[0_24px_64px_rgba(0,0,0,0.92)] transition-all duration-200"
               : "relative isolate z-0 aspect-video w-full overflow-hidden rounded-xl bg-black ring-1 ring-white/10 shadow-2xl"
           }
         >

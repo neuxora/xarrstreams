@@ -13,7 +13,7 @@ const Command = React.forwardRef<
   <CommandPrimitive
     ref={ref}
     className={cn(
-      "flex h-full w-full flex-col overflow-hidden rounded-2xl bg-[#121215] text-[#FAFAFA]",
+      "flex h-full w-full flex-col overflow-hidden rounded-2xl bg-transparent text-[#FAFAFA]",
       className
     )}
     {...props}
@@ -30,7 +30,7 @@ function CommandDialog({
     <Dialog {...props}>
       <DialogContent
         showCloseButton={false}
-        className="overflow-hidden p-0 max-w-2xl bg-[#121215] border-white/[0.1]"
+        className="overflow-hidden p-0 max-w-2xl"
       >
         <DialogTitle className="sr-only">{title}</DialogTitle>
         <Command

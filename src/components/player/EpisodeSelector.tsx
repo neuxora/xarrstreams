@@ -43,6 +43,7 @@ interface AnimeEpisodeSelectorProps {
   animeId: number;
   totalEpisodes: number;
   currentEpisode: number;
+  compact?: boolean;
 }
 
 type EpisodeSelectorProps = TvEpisodeSelectorProps | AnimeEpisodeSelectorProps;
@@ -162,7 +163,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
       );
 
     return (
-      <section className="min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121215] p-3.5 sm:p-5">
+      <section className="liquid-glass-subtle min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl p-3.5 sm:p-5">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
             Episodes
@@ -460,8 +461,13 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
   };
 
   return (
-    <section className="min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#121215] p-3.5 sm:p-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="liquid-glass-subtle min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl p-3.5 sm:p-5">
+      <div
+        className={cn(
+          "flex flex-col gap-3",
+          !props.compact && "sm:flex-row sm:items-center sm:justify-between"
+        )}
+      >
         <div className="space-y-1">
           <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
             Episodes ({total})
@@ -530,27 +536,41 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
             </span>
           </button>
 
-          <form onSubmit={handleJump} className="flex items-center gap-2">
-          <input
-            type="number"
-            min={1}
-            max={total}
-            value={jumpValue}
-            onChange={(e) => setJumpValue(e.target.value)}
-            placeholder="Jump to Ep..."
-            aria-label="Jump to episode number"
-            className="h-10 w-36 rounded-lg border border-white/[0.1] bg-[#09090B] px-3 text-xs text-[#FAFAFA] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
-          />
-          <Button type="submit" size="sm" variant="secondary">
-            Go
-          </Button>
-        </form>
+          <form
+            onSubmit={handleJump}
+            className={cn(
+              "flex items-center gap-2",
+              props.compact && "w-full min-w-0"
+            )}
+          >
+            <input
+              type="number"
+              min={1}
+              max={total}
+              value={jumpValue}
+              onChange={(e) => setJumpValue(e.target.value)}
+              placeholder="Jump to Ep..."
+              aria-label="Jump to episode number"
+              className={cn(
+                "h-10 rounded-lg border border-white/[0.1] bg-[#09090B] px-3 text-xs text-[#FAFAFA] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]",
+                props.compact ? "min-w-0 flex-1" : "w-36"
+              )}
+            />
+            <Button type="submit" size="sm" variant="secondary" className="shrink-0">
+              Go
+            </Button>
+          </form>
         </div>
       </div>
 
       <Tabs value={activeBlock} onValueChange={setActiveBlock}>
         {blockCount > 1 && (
-          <TabsList className="flex w-full max-w-full flex-nowrap justify-start overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <TabsList
+            className={cn(
+              "no-scrollbar flex w-full max-w-full flex-nowrap justify-start overflow-x-auto pb-1",
+              !props.compact && "sm:flex-wrap sm:overflow-visible sm:pb-0"
+            )}
+          >
             {Array.from({ length: blockCount }).map((_, idx) => {
               const start = idx * blockSize + 1;
               const end = Math.min(total, (idx + 1) * blockSize);
@@ -586,7 +606,12 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
 
           return (
             <TabsContent key={idx} value={String(idx)}>
-              <div className="grid grid-cols-5 gap-2 sm:grid-cols-8 md:grid-cols-10">
+              <div
+                className={cn(
+                  "grid grid-cols-5 gap-2",
+                  !props.compact && "sm:grid-cols-8 md:grid-cols-10"
+                )}
+              >
                 {eps.map((epNum) => {
                   const isCurrent = epNum === props.currentEpisode;
                   const isWatched = watchedEps.includes(epNum);

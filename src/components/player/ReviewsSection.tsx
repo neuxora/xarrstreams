@@ -54,7 +54,7 @@ export function ReviewsSection({ reviews }: ReviewsSectionProps) {
           return (
             <article
               key={rev.id}
-              className="flex flex-col justify-between gap-3 rounded-2xl border border-white/[0.08] bg-[#121215] p-4"
+              className="liquid-glass-subtle flex min-w-0 flex-col justify-between gap-3 overflow-hidden rounded-2xl p-4"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-3">
@@ -96,7 +96,7 @@ export function ReviewsSection({ reviews }: ReviewsSectionProps) {
 
                 <p
                   className={cn(
-                    "whitespace-pre-line text-xs leading-relaxed text-[#D4D4D8] sm:text-sm",
+                    "break-words whitespace-pre-line text-xs leading-relaxed text-[#D4D4D8] sm:text-sm",
                     needsCollapse && !isExpanded && "line-clamp-4",
                     mentionsSpoiler && !isExpanded && "blur-[3px] select-none"
                   )}

@@ -95,7 +95,7 @@ export function FilterBar({
   const years = Array.from({ length: 15 }, (_, i) => String(currentYear - i));
 
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border border-white/[0.08] bg-[#121215] p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+    <div className="liquid-glass-subtle flex flex-col gap-4 rounded-2xl p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
       {showTypeToggle && (
         <Tabs
           value={mediaType}
