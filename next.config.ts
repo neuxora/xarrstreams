@@ -36,6 +36,69 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/",
+        headers: [
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=43200, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/movies",
+        headers: [
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=43200, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/tv",
+        headers: [
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=43200, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/anime",
+        headers: [
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=43200, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/discover",
+        headers: [
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=43200, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/upcoming",
+        headers: [
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=43200, stale-while-revalidate=86400",
+          },
+        ],
+      },
+      {
+        source: "/hub/:slug",
+        headers: [
+          {
+            key: "Cloudflare-CDN-Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
     ];
   },
 };
