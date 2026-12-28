@@ -50,6 +50,7 @@ export function BackupControls() {
         type="button"
         variant="secondary"
         size="sm"
+        className="min-h-[44px] px-4 sm:min-h-[40px]"
         onClick={handleExport}
       >
         <Download className="h-4 w-4" strokeWidth={1.75} />
@@ -60,6 +61,7 @@ export function BackupControls() {
         type="button"
         variant="outline"
         size="sm"
+        className="min-h-[44px] px-4 sm:min-h-[40px]"
         onClick={() => fileInputRef.current?.click()}
       >
         <Upload className="h-4 w-4" strokeWidth={1.75} />

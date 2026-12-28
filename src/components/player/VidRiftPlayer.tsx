@@ -888,7 +888,7 @@ export function VidRiftPlayer({
 
       <div
         ref={containerRef}
-        className="relative aspect-video w-full overflow-hidden rounded-xl bg-black ring-1 ring-white/10 shadow-2xl"
+        className="relative isolate z-0 aspect-video w-full overflow-hidden rounded-xl bg-black ring-1 ring-white/10 shadow-2xl"
       >
         {isAsyncServer && isResolvingServer && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#09090B]">

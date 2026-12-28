@@ -128,8 +128,8 @@ export function Navbar() {
 
   return (
     <>
-      {/* Minimal floating top corners — zero full-width bar for full-bleed Hero */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-2 px-3 py-3 sm:px-8 sm:py-4">
+      {/* Minimal floating top corners with soft top scrim for scroll legibility */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-2 bg-gradient-to-b from-[#09090B]/80 via-[#09090B]/30 to-transparent px-3 py-3 sm:px-8 sm:py-4">
         <Link
           href="/"
           prefetch={false}
@@ -171,7 +171,7 @@ export function Navbar() {
             <span className="hidden text-[#A1A1AA] sm:inline">
               {t.nav.search}
             </span>
-            <kbd className="hidden rounded bg-white/10 px-1.5 py-0.5 font-mono text-[10px] text-[#FAFAFA] sm:inline-block">
+            <kbd className="hidden rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] tracking-[0.18em] text-[#FAFAFA] sm:inline-block">
               ⌘K
             </kbd>
           </button>
@@ -180,7 +180,7 @@ export function Navbar() {
             href="/profile"
             prefetch={false}
             aria-label={t.profile.profileTitle}
-            className="inline-flex min-h-[42px] items-center gap-2 rounded-full border border-white/[0.12] bg-[#09090B]/70 px-2.5 py-1.5 text-xs font-medium text-[#FAFAFA] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:min-h-[44px] sm:px-3"
+            className="inline-flex h-[42px] w-[42px] items-center justify-center gap-2 rounded-full border border-white/[0.12] bg-[#09090B]/70 p-0 text-xs font-medium text-[#FAFAFA] backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors hover:bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:h-auto sm:min-h-[44px] sm:w-auto sm:px-3 sm:py-1.5"
           >
             <AvatarWithBorder
               src={authenticated ? user?.image : null}
@@ -221,7 +221,7 @@ export function Navbar() {
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex min-h-[40px] min-w-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:min-h-[44px] sm:min-w-[44px] sm:px-3",
+                  "inline-flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:min-h-[44px] sm:min-w-[44px] sm:px-3",
                   active
                     ? "bg-[#F7F4EF] text-[#09090B] shadow-sm"
                     : "text-[#A1A1AA] hover:bg-white/[0.08] hover:text-[#FAFAFA]"
@@ -242,7 +242,7 @@ export function Navbar() {
             type="button"
             onClick={openSearch}
             aria-label={t.nav.openSearchLabel}
-            className="inline-flex min-h-[40px] min-w-[38px] shrink-0 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-white/[0.08] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:min-w-[44px]"
+            className="inline-flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-white/[0.08] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:min-w-[44px]"
           >
             <Search className="h-4 w-4" strokeWidth={1.75} />
           </button>
@@ -251,7 +251,7 @@ export function Navbar() {
             type="button"
             onClick={() => setSettingsOpen(true)}
             aria-label={t.nav.settingsLabel}
-            className="inline-flex min-h-[40px] min-w-[38px] shrink-0 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-white/[0.08] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:min-w-[44px]"
+            className="inline-flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-white/[0.08] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:min-w-[44px]"
           >
             <Settings className="h-4 w-4" strokeWidth={1.75} />
           </button>

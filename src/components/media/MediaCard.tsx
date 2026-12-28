@@ -138,7 +138,13 @@ export function MediaCard({
               </div>
             )}
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-80" />
+            <div
+              className={
+                typeof rank === "number"
+                  ? "pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/95 via-black/55 to-transparent"
+                  : "pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/75 via-black/20 to-transparent opacity-80"
+              }
+            />
           </Link>
 
           {item.badge && (
@@ -152,7 +158,7 @@ export function MediaCard({
           {typeof rank === "number" && (
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-2 left-2 font-display text-5xl font-bold leading-none tracking-tighter text-[#FAFAFA]/90 drop-shadow-[0_4px_12px_rgba(0,0,0,0.95)] tabular-nums"
+              className="pointer-events-none absolute -bottom-1 left-2 font-display text-5xl font-bold leading-none tracking-tighter text-white [text-shadow:0_2px_14px_rgba(0,0,0,0.98),0_0_3px_rgba(0,0,0,1)] tabular-nums"
             >
               {String(rank).padStart(2, "0")}
             </span>

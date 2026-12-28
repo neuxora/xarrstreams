@@ -174,11 +174,11 @@ export function HeroBanner({
                 <span className="text-[#A1A1AA]">{activeItem.year}</span>
               )}
               {activeItem.studio && (
-                <span className="text-[#A1A1AA]">· {activeItem.studio}</span>
+                <span className="text-[#A1A1AA]">{activeItem.studio}</span>
               )}
               {activeItem.genres.slice(0, 2).map((genre) => (
                 <span key={genre} className="text-[#A1A1AA]">
-                  · {genre}
+                  {genre}
                 </span>
               ))}
             </div>

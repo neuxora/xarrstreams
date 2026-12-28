@@ -495,7 +495,7 @@ export function WatchPageClient({
   };
 
   return (
-    <div className="mx-auto max-w-7xl space-y-10 overflow-x-clip px-3 pb-28 pt-20 sm:px-8">
+    <div className="mx-auto max-w-7xl space-y-10 overflow-x-clip px-3 pb-32 pt-20 sm:px-8">
       {theaterMode && (
         <div
           aria-hidden="true"
@@ -565,9 +565,9 @@ export function WatchPageClient({
             theaterMode ? "max-w-7xl" : "max-w-6xl"
           )}
         >
-          <div className="flex flex-col justify-between gap-3 lg:flex-row lg:items-center">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 pr-1 text-xs font-medium text-[#A1A1AA]">
+          <div className="flex flex-col justify-between gap-2.5 lg:flex-row lg:items-center">
+            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 lg:flex-wrap lg:overflow-visible lg:pb-0">
+              <span className="inline-flex shrink-0 items-center gap-1.5 pr-1 text-xs font-medium text-[#A1A1AA]">
                 <Server className="h-3.5 w-3.5" strokeWidth={1.75} />
                 Server:
               </span>
@@ -580,7 +580,7 @@ export function WatchPageClient({
                     aria-pressed={active}
                     onClick={() => handleSelectServer(server.id, server.label)}
                     className={cn(
-                      "min-h-[40px] rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                      "min-h-[40px] shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
                       active
                         ? "bg-[#F7F4EF] text-[#09090B]"
                         : "border border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
@@ -594,7 +594,7 @@ export function WatchPageClient({
                 <button
                   type="button"
                   onClick={handleCycleServer}
-                  className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:border-white/20 hover:text-[#FAFAFA] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:border-white/20 hover:text-[#FAFAFA] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
                 >
                   <RefreshCw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
                   <span>{t.watch.tryNextServer}</span>
@@ -602,7 +602,7 @@ export function WatchPageClient({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 lg:flex-wrap lg:justify-end lg:overflow-visible lg:pb-0">
               {prevEpHref && (
                 <Button asChild size="sm" variant="secondary" className="h-10">
                   <Link href={prevEpHref} prefetch={false}>
@@ -747,7 +747,7 @@ export function WatchPageClient({
                 {resolvedRating}
               </span>
             )}
-            {resolvedStudio && <span>· {resolvedStudio}</span>}
+            {resolvedStudio && <span>{resolvedStudio}</span>}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -756,9 +756,11 @@ export function WatchPageClient({
             </h1>
             <CommunityVotesWidget mediaKey={mediaKey} />
           </div>
-          {resolvedSubtitle && (
-            <p className="text-xs text-[#A1A1AA]">{resolvedSubtitle}</p>
-          )}
+          {resolvedSubtitle &&
+            resolvedSubtitle.trim().toLowerCase() !==
+              resolvedTitle.trim().toLowerCase() && (
+              <p className="text-xs text-[#A1A1AA]">{resolvedSubtitle}</p>
+            )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">

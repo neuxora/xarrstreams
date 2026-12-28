@@ -64,7 +64,7 @@ const SIZE_OPTIONS: Array<{ value: SubtitleSize; label: string }> = [
   { value: "sm", label: "Kecil" },
   { value: "md", label: "Normal" },
   { value: "lg", label: "Besar" },
-  { value: "xl", label: "Sangat Besar" },
+  { value: "xl", label: "Ekstra" },
 ];
 
 export function SubtitleSyncSheet({
@@ -287,7 +287,7 @@ export function SubtitleSyncSheet({
                 type="button"
                 size="sm"
                 variant="secondary"
-                className="h-9 flex-1"
+                className="h-11 flex-1"
                 onClick={() =>
                   onOffsetChange(Math.round((offsetSec - 0.5) * 10) / 10)
                 }
@@ -307,13 +307,13 @@ export function SubtitleSyncSheet({
                     applyOffsetInput();
                   }
                 }}
-                className="h-9 w-20 rounded-lg border border-white/10 bg-[#09090B] px-2 text-center font-mono text-xs text-[#FAFAFA] focus:border-[#F7F4EF] focus:outline-none"
+                className="h-11 w-20 rounded-lg border border-white/10 bg-[#09090B] px-2 text-center font-mono text-xs text-[#FAFAFA] focus:border-[#F7F4EF] focus:outline-none"
               />
               <Button
                 type="button"
                 size="sm"
                 variant="secondary"
-                className="h-9 flex-1"
+                className="h-11 flex-1"
                 onClick={() =>
                   onOffsetChange(Math.round((offsetSec + 0.5) * 10) / 10)
                 }
@@ -325,7 +325,7 @@ export function SubtitleSyncSheet({
                 type="button"
                 size="icon"
                 variant="outline"
-                className="h-9 w-9 shrink-0"
+                className="h-11 w-11 shrink-0"
                 onClick={() => onOffsetChange(0)}
                 aria-label="Reset offset ke 0"
                 title="Reset 0.0s"
@@ -352,7 +352,7 @@ export function SubtitleSyncSheet({
                   aria-pressed={size === opt.value}
                   onClick={() => onSizeChange(opt.value)}
                   className={cn(
-                    "min-h-[36px] rounded-lg border px-2 py-1 text-xs font-medium transition-colors cursor-pointer",
+                    "min-h-[44px] whitespace-nowrap rounded-lg border px-2 py-1 text-xs font-medium transition-colors cursor-pointer",
                     size === opt.value
                       ? "border-[#F7F4EF] bg-[#F7F4EF] text-[#09090B]"
                       : "border-white/[0.08] bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]"

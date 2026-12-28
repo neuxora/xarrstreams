@@ -85,7 +85,7 @@ export default function MyListPage() {
       </div>
 
       <Tabs defaultValue="queue">
-        <TabsList className="flex-wrap">
+        <TabsList className="flex w-full max-w-full flex-nowrap justify-start overflow-x-auto pb-1 sm:inline-flex sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
           <TabsTrigger value="queue">{t.myList.tabQueue}</TabsTrigger>
           <TabsTrigger value="airing">{t.myList.tabAiring}</TabsTrigger>
           <TabsTrigger value="playlists">{t.myList.tabPlaylists}</TabsTrigger>
@@ -147,7 +147,17 @@ export default function MyListPage() {
               watchedEpisodeCount={watchedEpisodeCount}
             />
           ) : (
-            <div className="h-72 rounded-2xl border border-white/[0.08] bg-[#121215]" />
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                  <div
+                    key={idx}
+                    className="h-24 animate-pulse rounded-2xl border border-white/[0.08] bg-[#121215]"
+                  />
+                ))}
+              </div>
+              <div className="h-64 animate-pulse rounded-2xl border border-white/[0.08] bg-[#121215]" />
+            </div>
           )}
         </TabsContent>
       </Tabs>

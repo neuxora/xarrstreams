@@ -550,7 +550,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
 
       <Tabs value={activeBlock} onValueChange={setActiveBlock}>
         {blockCount > 1 && (
-          <TabsList className="flex-wrap">
+          <TabsList className="flex w-full max-w-full flex-nowrap justify-start overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {Array.from({ length: blockCount }).map((_, idx) => {
               const start = idx * blockSize + 1;
               const end = Math.min(total, (idx + 1) * blockSize);

@@ -98,7 +98,10 @@ export function ReviewsSection({ reviews }: ReviewsSectionProps) {
                     mentionsSpoiler && !isExpanded && "blur-[3px] select-none"
                   )}
                 >
-                  {rev.content}
+                  {rev.content
+                    .replace(/\*\*([^*]+)\*\*/g, "$1")
+                    .replace(/\*([^*]+)\*/g, "$1")
+                    .replace(/_([^_]+)_/g, "$1")}
                 </p>
               </div>
 
