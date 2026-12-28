@@ -288,7 +288,14 @@ function pickMirrorLinks(links: AnikotoServerLink[]): {
     nonVidplay[0] ||
     null;
 
-  const vidtube = links.find((l) => /vidplay/i.test(l.name)) || null;
+  const remaining = nonVidplay.filter((l) => l.linkId !== megaplay?.linkId);
+  const vidtube =
+    links.find((l) => /vidplay/i.test(l.name)) ||
+    remaining.find((l) => /^vidstream-2$/i.test(l.name)) ||
+    remaining.find((l) => /^vidstream-1$/i.test(l.name)) ||
+    remaining.find((l) => /^hd-2$/i.test(l.name)) ||
+    remaining[0] ||
+    null;
 
   return {
     megaplayLinkId: megaplay?.linkId ?? null,
