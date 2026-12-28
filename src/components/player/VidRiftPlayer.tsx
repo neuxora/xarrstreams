@@ -18,11 +18,22 @@ import {
 import {
   awardLocalXp,
   getProgressForKey,
+  getSubtitleOffsetForKey,
+  getSubtitlePrefs,
   getUserSettings,
   markEpisodeWatched,
   saveContinueWatchingItem,
+  saveSubtitleOffsetForKey,
+  saveSubtitlePrefs,
   STORAGE_SYNC_EVENT,
 } from "@/lib/storage";
+import { SubtitleOverlay } from "@/components/player/SubtitleOverlay";
+import { SubtitleSyncSheet } from "@/components/player/SubtitleSyncSheet";
+import {
+  formatOffsetSec,
+  type SubtitleCue,
+  type SubtitleSize,
+} from "@/lib/subtitles";
 import type { XpEventType } from "@/lib/gamification";
 import type { MediaType, VidRiftMessage } from "@/types/media";
 
@@ -46,6 +57,10 @@ interface VidRiftPlayerProps {
   onFallbackToDefaultServer?: () => void;
   onEpisodeChange?: (season: number | undefined, episode: number) => void;
   onEnded?: () => void;
+  subtitleSheetOpen?: boolean;
+  onSubtitleSheetOpenChange?: (open: boolean) => void;
+  onSubtitleStatusChange?: (status: { active: boolean; offsetSec: number }) => void;
+  onRegisterFullscreen?: (toggle: () => void) => void;
 }
 
 export function VidRiftPlayer({
@@ -65,6 +80,10 @@ export function VidRiftPlayer({
   onFallbackToDefaultServer,
   onEpisodeChange,
   onEnded,
+  subtitleSheetOpen = false,
+  onSubtitleSheetOpenChange,
+  onSubtitleStatusChange,
+  onRegisterFullscreen,
 }: VidRiftPlayerProps) {
   const containerRef = React.useRef<HTMLDivElement>(null);
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
@@ -127,6 +146,109 @@ export function VidRiftPlayer({
   );
   const [isResolvingServer, setIsResolvingServer] = React.useState(false);
   const notifiedDubFallbackRef = React.useRef<string>("");
+
+  const supportsSubtitleSync = mediaType === "movie" || mediaType === "tv";
+  const subtitleOffsetKey =
+    mediaType === "movie" ? mediaKey : `${mediaKey}:s${season}:e${episode}`;
+  const [liveTimeSec, setLiveTimeSec] = React.useState(0);
+  const [subtitleCues, setSubtitleCues] = React.useState<SubtitleCue[]>([]);
+  const [subtitleLabel, setSubtitleLabel] = React.useState<string | null>(null);
+  const [subtitleEnabled, setSubtitleEnabled] = React.useState(true);
+  const [subtitleOffset, setSubtitleOffset] = React.useState(0);
+  const [subtitleSize, setSubtitleSize] = React.useState<SubtitleSize>("md");
+  const [subtitleLang, setSubtitleLang] = React.useState("id");
+
+  React.useEffect(() => {
+    if (!supportsSubtitleSync) return;
+    const prefs = getSubtitlePrefs();
+    setSubtitleSize(prefs.size);
+    setSubtitleLang(prefs.lang);
+    setSubtitleOffset(getSubtitleOffsetForKey(subtitleOffsetKey));
+  }, [supportsSubtitleSync, subtitleOffsetKey]);
+
+  React.useEffect(() => {
+    setSubtitleCues([]);
+    setSubtitleLabel(null);
+    setLiveTimeSec(0);
+  }, [subtitleOffsetKey]);
+
+  React.useEffect(() => {
+    onSubtitleStatusChange?.({
+      active: subtitleEnabled && subtitleCues.length > 0,
+      offsetSec: subtitleOffset,
+    });
+  }, [onSubtitleStatusChange, subtitleCues.length, subtitleEnabled, subtitleOffset]);
+
+  const handleSubtitleOffsetChange = React.useCallback(
+    (nextOffset: number) => {
+      const clamped = Math.max(-300, Math.min(300, Math.round(nextOffset * 10) / 10));
+      setSubtitleOffset(clamped);
+      saveSubtitleOffsetForKey(subtitleOffsetKey, clamped);
+    },
+    [subtitleOffsetKey]
+  );
+
+  const handleSubtitleSizeChange = React.useCallback(
+    (nextSize: SubtitleSize) => {
+      setSubtitleSize(nextSize);
+      saveSubtitlePrefs({ size: nextSize, lang: subtitleLang });
+    },
+    [subtitleLang]
+  );
+
+  const handleSubtitleLangChange = React.useCallback(
+    (nextLang: string) => {
+      setSubtitleLang(nextLang);
+      saveSubtitlePrefs({ size: subtitleSize, lang: nextLang });
+    },
+    [subtitleSize]
+  );
+
+  const handleToggleContainerFullscreen = React.useCallback(() => {
+    if (document.fullscreenElement) {
+      void document.exitFullscreen?.().catch(() => {});
+    } else {
+      void containerRef.current?.requestFullscreen?.().catch(() => {});
+    }
+  }, []);
+
+  React.useEffect(() => {
+    onRegisterFullscreen?.(handleToggleContainerFullscreen);
+  }, [handleToggleContainerFullscreen, onRegisterFullscreen]);
+
+  React.useEffect(() => {
+    if (!supportsSubtitleSync || subtitleCues.length === 0) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      if (
+        tag === "input" ||
+        tag === "textarea" ||
+        tag === "select" ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const lower = e.key.toLowerCase();
+      if (lower === "g") {
+        const next = Math.round((subtitleOffset - 0.5) * 10) / 10;
+        handleSubtitleOffsetChange(next);
+        toast.info(`Subtitle offset: ${formatOffsetSec(next)}`);
+      } else if (lower === "h") {
+        const next = Math.round((subtitleOffset + 0.5) * 10) / 10;
+        handleSubtitleOffsetChange(next);
+        toast.info(`Subtitle offset: ${formatOffsetSec(next)}`);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [
+    handleSubtitleOffsetChange,
+    subtitleCues.length,
+    subtitleOffset,
+    supportsSubtitleSync,
+  ]);
 
   const effectiveServerId = serverId ?? getDefaultServerId(mediaType);
   const isAsyncServer =
@@ -286,6 +408,7 @@ export function VidRiftPlayer({
         if (data.type === "vidrift:progress") {
           const ct = Number(data.currentTime || 0);
           const dur = Number(data.duration || 0);
+          if (ct > 0) setLiveTimeSec(ct);
           const sn = data.season ?? season;
           const ep = data.episode ?? data.anilist?.episode ?? episode;
           if (ct > 0 || dur > 0) {
@@ -428,6 +551,7 @@ export function VidRiftPlayer({
         }
         const ct = Number(raw.time || 0);
         const dur = Number(raw.duration || 0);
+        if (ct > 0) setLiveTimeSec(ct);
         if (ct > 0 || dur > 0) {
           saveContinueWatchingItem({
             key: mediaKey,
@@ -496,6 +620,7 @@ export function VidRiftPlayer({
         if (ev) {
           const ct = Number(ev.currentTime || 0);
           const dur = Number(ev.duration || 0);
+          if (ct > 0) setLiveTimeSec(ct);
           if (ct > 0 || dur > 0) {
             saveContinueWatchingItem({
               key: mediaKey,
@@ -562,6 +687,7 @@ export function VidRiftPlayer({
           const latest = entries[0];
           const watched = Number(latest?.progress?.watched || 0);
           const dur = Number(latest?.progress?.duration || 0);
+          if (watched > 0) setLiveTimeSec(watched);
           if (watched > 0 || dur > 0) {
             const sn = Number(latest?.last_season_watched || season);
             const ep = Number(latest?.last_episode_watched || episode);
@@ -788,6 +914,16 @@ export function VidRiftPlayer({
           />
         )}
 
+        {supportsSubtitleSync && (
+          <SubtitleOverlay
+            cues={subtitleCues}
+            currentTimeSec={liveTimeSec}
+            offsetSec={subtitleOffset}
+            size={subtitleSize}
+            enabled={subtitleEnabled}
+          />
+        )}
+
         {playerError && (
           <div className="absolute inset-x-4 bottom-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-white/10 bg-[#121215]/95 p-4 backdrop-blur-xl sm:flex-row sm:items-center">
             <div className="flex items-center gap-2.5 text-sm text-[#FAFAFA]">
@@ -825,6 +961,37 @@ export function VidRiftPlayer({
           </div>
         )}
       </div>
+
+      {supportsSubtitleSync && onSubtitleSheetOpenChange && (
+        <SubtitleSyncSheet
+          open={subtitleSheetOpen}
+          onOpenChange={onSubtitleSheetOpenChange}
+          mediaType={mediaType}
+          id={id}
+          season={season}
+          episode={episode}
+          activeLabel={subtitleLabel}
+          cueCount={subtitleCues.length}
+          enabled={subtitleEnabled}
+          onEnabledChange={setSubtitleEnabled}
+          offsetSec={subtitleOffset}
+          onOffsetChange={handleSubtitleOffsetChange}
+          size={subtitleSize}
+          onSizeChange={handleSubtitleSizeChange}
+          lang={subtitleLang}
+          onLangChange={handleSubtitleLangChange}
+          onLoadCues={(cues, label) => {
+            setSubtitleCues(cues);
+            setSubtitleLabel(label);
+          }}
+          onClearCues={() => {
+            setSubtitleCues([]);
+            setSubtitleLabel(null);
+            toast.info("Subtitle overlay dihapus.");
+          }}
+          currentTimeSec={liveTimeSec}
+        />
+      )}
     </div>
   );
 }

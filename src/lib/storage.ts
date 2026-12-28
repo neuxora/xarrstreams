@@ -868,3 +868,73 @@ export function awardLocalXp(
     newlyUnlocked,
   };
 }
+
+const SUBTITLE_PREFS_KEY = "xarrstreams_subtitle_prefs";
+const SUBTITLE_OFFSETS_KEY = "xarrstreams_subtitle_offsets";
+
+export interface StoredSubtitlePrefs {
+  size: "sm" | "md" | "lg" | "xl";
+  lang: string;
+}
+
+const DEFAULT_STORED_SUBTITLE_PREFS: StoredSubtitlePrefs = {
+  size: "md",
+  lang: "id",
+};
+
+export function getSubtitlePrefs(): StoredSubtitlePrefs {
+  if (!isBrowser()) return DEFAULT_STORED_SUBTITLE_PREFS;
+  const parsed = safeParse<Partial<StoredSubtitlePrefs>>(
+    window.localStorage.getItem(SUBTITLE_PREFS_KEY),
+    {}
+  );
+  const validSizes = new Set(["sm", "md", "lg", "xl"]);
+  return {
+    size:
+      parsed.size && validSizes.has(parsed.size)
+        ? parsed.size
+        : DEFAULT_STORED_SUBTITLE_PREFS.size,
+    lang:
+      typeof parsed.lang === "string" && parsed.lang.trim()
+        ? parsed.lang.trim().toLowerCase()
+        : DEFAULT_STORED_SUBTITLE_PREFS.lang,
+  };
+}
+
+export function saveSubtitlePrefs(prefs: StoredSubtitlePrefs): void {
+  if (!isBrowser()) return;
+  window.localStorage.setItem(SUBTITLE_PREFS_KEY, JSON.stringify(prefs));
+  emitSync();
+}
+
+export function getSubtitleOffsetForKey(key: string): number {
+  if (!isBrowser()) return 0;
+  const map = safeParse<Record<string, number>>(
+    window.localStorage.getItem(SUBTITLE_OFFSETS_KEY),
+    {}
+  );
+  const val = Number(map[key]);
+  return Number.isFinite(val) ? val : 0;
+}
+
+export function saveSubtitleOffsetForKey(key: string, offsetSec: number): void {
+  if (!isBrowser()) return;
+  const map = safeParse<Record<string, number>>(
+    window.localStorage.getItem(SUBTITLE_OFFSETS_KEY),
+    {}
+  );
+  const rounded = Math.round(offsetSec * 10) / 10;
+  if (rounded === 0) {
+    delete map[key];
+  } else {
+    map[key] = rounded;
+  }
+  const keys = Object.keys(map);
+  if (keys.length > 60) {
+    for (const oldKey of keys.slice(0, keys.length - 60)) {
+      delete map[oldKey];
+    }
+  }
+  window.localStorage.setItem(SUBTITLE_OFFSETS_KEY, JSON.stringify(map));
+  emitSync();
+}

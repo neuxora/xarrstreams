@@ -6,12 +6,14 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import {
   Bookmark,
+  Captions,
   Check,
   ChevronLeft,
   ChevronRight,
   Clapperboard,
   Clock,
   Download,
+  Fullscreen,
   ImageDown,
   Keyboard,
   ListPlus,
@@ -162,6 +164,12 @@ export function WatchPageClient({
   const [playlistOpen, setPlaylistOpen] = React.useState(false);
   const [shareCardOpen, setShareCardOpen] = React.useState(false);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
+  const [subtitleSheetOpen, setSubtitleSheetOpen] = React.useState(false);
+  const [subtitleStatus, setSubtitleStatus] = React.useState<{
+    active: boolean;
+    offsetSec: number;
+  }>({ active: false, offsetSec: 0 });
+  const toggleFullscreenRef = React.useRef<(() => void) | null>(null);
   const [playlists, setPlaylists] = React.useState<CustomPlaylist[]>([]);
   const [autoNextSec, setAutoNextSec] = React.useState<number | null>(null);
   const [theaterMode, setTheaterMode] = React.useState(false);
@@ -527,6 +535,12 @@ export function WatchPageClient({
                 setAutoNextSec(10);
               }
             }}
+            subtitleSheetOpen={subtitleSheetOpen}
+            onSubtitleSheetOpenChange={setSubtitleSheetOpen}
+            onSubtitleStatusChange={setSubtitleStatus}
+            onRegisterFullscreen={(fn) => {
+              toggleFullscreenRef.current = fn;
+            }}
           />
 
           {autoNextSec !== null && nextEpHref && (
@@ -625,6 +639,40 @@ export function WatchPageClient({
                 )}
                 <span>{t.watch.theater}</span>
               </button>
+
+              {(mediaType === "movie" || mediaType === "tv") && (
+                <>
+                  <button
+                    type="button"
+                    aria-pressed={subtitleStatus.active}
+                    onClick={() => setSubtitleSheetOpen(true)}
+                    className={cn(
+                      "inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
+                      subtitleStatus.active
+                        ? "border-[#E11D48]/50 bg-[#E11D48]/15 text-[#FDA4AF]"
+                        : "border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                    )}
+                  >
+                    <Captions className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <span>
+                      Subtitle
+                      {subtitleStatus.active && subtitleStatus.offsetSec !== 0
+                        ? ` (${subtitleStatus.offsetSec > 0 ? "+" : ""}${subtitleStatus.offsetSec.toFixed(1)}s)`
+                        : ""}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => toggleFullscreenRef.current?.()}
+                    title="Fullscreen XarrStreams agar subtitle overlay tetap terlihat"
+                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-white/[0.08] bg-[#1E1E24] px-3.5 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+                  >
+                    <Fullscreen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <span>Fullscreen</span>
+                  </button>
+                </>
+              )}
 
               {currentServerConfig.supportsSandbox ? (
                 <button

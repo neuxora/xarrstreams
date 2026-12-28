@@ -739,3 +739,17 @@ export async function getUpcomingTv(page = 1): Promise<UpcomingMediaItem[]> {
     .map((r) => mapUpcomingItem(r, "tv"))
     .sort((a, b) => a.releaseDate.localeCompare(b.releaseDate));
 }
+
+export async function getTmdbImdbId(
+  mediaType: "movie" | "tv",
+  id: number
+): Promise<string | null> {
+  const data = await fetchTmdb<{ imdb_id?: string | null }>(
+    `/${mediaType}/${id}/external_ids`,
+    {},
+    86400
+  );
+  const imdbId = data?.imdb_id?.trim();
+  if (!imdbId || !/^tt\d+$/.test(imdbId)) return null;
+  return imdbId;
+}
