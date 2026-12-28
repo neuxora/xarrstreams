@@ -735,7 +735,7 @@ export function WatchPageClient({
 
         {/* Desktop Split-Pane Sticky Episode Selector (TV & Anime) */}
         {!theaterMode && mediaType === "tv" && (
-          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1">
+          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-20 lg:max-h-[560px] lg:overflow-y-auto lg:pr-1">
             <EpisodeSelector
               mode="tv"
               tvId={id}
@@ -747,6 +747,7 @@ export function WatchPageClient({
                 setDownloadTarget({ season: sn, episode: ep });
                 setDownloadOpen(true);
               }}
+              compact
             />
           </aside>
         )}

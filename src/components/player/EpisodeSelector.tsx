@@ -36,6 +36,7 @@ interface TvEpisodeSelectorProps {
   currentEpisode: number;
   episodes: TvEpisode[];
   onDownloadEpisode?: (season: number, episode: number) => void;
+  compact?: boolean;
 }
 
 interface AnimeEpisodeSelectorProps {
@@ -56,7 +57,9 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
   const [jumpValue, setJumpValue] = React.useState("");
   const [searchQuery, setSearchQuery] = React.useState("");
   const [reversed, setReversed] = React.useState(false);
-  const [viewMode, setViewMode] = React.useState<"card" | "list">("card");
+  const [viewMode, setViewMode] = React.useState<"card" | "list">(
+    props.compact ? "list" : "card"
+  );
   const blockSize = 50;
   const [activeBlock, setActiveBlock] = React.useState(
     String(Math.floor((props.currentEpisode - 1) / blockSize))
@@ -164,7 +167,12 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
 
     return (
       <section className="liquid-glass-subtle min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl p-3.5 sm:p-5">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div
+          className={cn(
+            "flex flex-col gap-2",
+            !props.compact && "sm:flex-row sm:items-center sm:justify-between"
+          )}
+        >
           <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
             Episodes
           </h2>
@@ -196,8 +204,18 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
             router.push(`/watch/tv/${props.tvId}/${val}/1`);
           }}
         >
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <TabsList className="flex-wrap">
+          <div
+            className={cn(
+              "flex flex-col gap-2.5",
+              !props.compact && "lg:flex-row lg:items-center lg:justify-between"
+            )}
+          >
+            <TabsList
+              className={cn(
+                "no-scrollbar flex w-full max-w-full flex-nowrap justify-start overflow-x-auto pb-1",
+                !props.compact && "sm:inline-flex sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0"
+              )}
+            >
               {seasons.map((season) => {
                 const active = season.seasonNumber === props.currentSeason;
                 return (
@@ -219,8 +237,13 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
               })}
             </TabsList>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative flex-1 sm:w-52 sm:flex-none">
+            <div className="flex items-center gap-2">
+              <div
+                className={cn(
+                  "relative min-w-0 flex-1",
+                  !props.compact && "sm:w-52 sm:flex-none"
+                )}
+              >
                 <Search
                   className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#A1A1AA]"
                   aria-hidden="true"
@@ -262,6 +285,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                 </span>
               </button>
 
+              {!props.compact && (
               <div
                 role="group"
                 aria-label="Episode view mode"
@@ -296,6 +320,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                   <List className="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
+              )}
             </div>
           </div>
 
