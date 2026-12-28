@@ -184,7 +184,7 @@ export function QuickPreviewSheet({
             {youtubeKey && (
               <iframe
                 key={`${youtubeKey}:${muted ? "m" : "u"}`}
-                src={`https://www.youtube-nocookie.com/embed/${youtubeKey}?autoplay=1&mute=${muted ? "1" : "0"}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&loop=1&playlist=${youtubeKey}&playsinline=1`}
+                src={`https://www.youtube-nocookie.com/embed/${youtubeKey}?autoplay=1&mute=${muted ? "1" : "0"}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&playsinline=1`}
                 title={`${activeItem.title} trailer`}
                 allow="autoplay; encrypted-media; picture-in-picture"
                 onLoad={() => {
@@ -193,7 +193,7 @@ export function QuickPreviewSheet({
                   }
                   trailerTimerRef.current = window.setTimeout(() => {
                     setTrailerReady(true);
-                  }, 1800);
+                  }, 3400);
                 }}
                 className={`pointer-events-none absolute left-1/2 top-1/2 h-[145%] w-[145%] -translate-x-1/2 -translate-y-1/2 border-0 transition-opacity duration-700 ${
                   trailerReady ? "opacity-100" : "opacity-0"
