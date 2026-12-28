@@ -143,16 +143,16 @@ export function QuickPreviewSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] max-w-3xl overflow-y-auto overflow-x-hidden rounded-3xl p-0 gap-0">
+      <DialogContent className="flex max-h-[90dvh] max-w-3xl flex-col gap-0 overflow-y-auto overflow-x-hidden rounded-3xl p-0">
         {/* Netflix-style 16:9 Hero with Auto-play Muted YouTube Trailer */}
-        <div className="relative aspect-[16/9] max-h-[380px] w-full overflow-hidden bg-[#07080B]">
+        <div className="relative aspect-[16/9] w-full shrink-0 overflow-hidden bg-[#07080B]">
           {showYoutube ? (
             <iframe
               key={`${youtubeKey}:${muted ? "m" : "u"}`}
-              src={`https://www.youtube-nocookie.com/embed/${youtubeKey}?autoplay=1&mute=${muted ? "1" : "0"}&controls=0&rel=0&modestbranding=1&loop=1&playlist=${youtubeKey}&playsinline=1`}
+              src={`https://www.youtube-nocookie.com/embed/${youtubeKey}?autoplay=1&mute=${muted ? "1" : "0"}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&loop=1&playlist=${youtubeKey}&playsinline=1`}
               title={`${activeItem.title} trailer`}
               allow="autoplay; encrypted-media; picture-in-picture"
-              className="pointer-events-none h-full w-full scale-[1.12] border-0 object-cover"
+              className="pointer-events-none h-full w-full scale-[1.35] border-0 object-cover"
             />
           ) : activeItem.backdropUrl || activeItem.posterUrl ? (
             <img
@@ -257,7 +257,7 @@ export function QuickPreviewSheet({
         </div>
 
         {/* Netflix 2-Column Info Section */}
-        <div className="space-y-6 px-6 pb-6 pt-5">
+        <div className="shrink-0 space-y-6 px-6 pb-6 pt-5">
           <div className="grid gap-5 md:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
             <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-xs text-[#D4D4D8] tabular-nums">
@@ -426,7 +426,7 @@ export function QuickPreviewSheet({
                           <Play className="h-4 w-4" />
                         </div>
                       )}
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 pr-1">
                         <div className="flex items-center justify-between gap-2">
                           <p className="truncate text-xs font-semibold text-[#FAFAFA]">
                             {ep.name}
@@ -438,7 +438,7 @@ export function QuickPreviewSheet({
                           )}
                         </div>
                         {ep.overview && (
-                          <p className="mt-0.5 line-clamp-2 text-[11px] text-[#A1A1AA]">
+                          <p className="mt-0.5 line-clamp-2 break-words text-[11px] text-[#A1A1AA]">
                             {ep.overview}
                           </p>
                         )}

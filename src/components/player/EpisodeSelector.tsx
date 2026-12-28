@@ -366,9 +366,11 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                         <div
                           className={cn(
                             "relative shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]",
-                            viewMode === "list"
-                              ? "h-16 w-24 sm:h-20 sm:w-36"
-                              : "h-14 w-24 sm:h-16 sm:w-28"
+                            props.compact
+                              ? "h-12 w-20"
+                              : viewMode === "list"
+                                ? "h-16 w-24 sm:h-20 sm:w-36"
+                                : "h-14 w-24 sm:h-16 sm:w-28"
                           )}
                         >
                           {ep.stillUrl ? (
@@ -399,19 +401,24 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                         </div>
 
                         <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#A1A1AA] tabular-nums">
-                            <span>Episode {ep.episodeNumber}</span>
-                            {viewMode === "list" && ep.runtime && (
-                              <span>· {ep.runtime}m</span>
+                          <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#A1A1AA] tabular-nums">
+                            <span className="shrink-0">Ep {ep.episodeNumber}</span>
+                            {ep.runtime && (
+                              <span className="shrink-0">· {ep.runtime}m</span>
                             )}
-                            {viewMode === "list" && ep.airDate && (
-                              <span>· {ep.airDate}</span>
+                            {!props.compact && viewMode === "list" && ep.airDate && (
+                              <span className="truncate">· {ep.airDate}</span>
                             )}
                           </div>
-                          <p className="truncate text-sm font-medium text-[#FAFAFA]">
+                          <p
+                            className={cn(
+                              "truncate font-medium text-[#FAFAFA]",
+                              props.compact ? "text-xs" : "text-sm"
+                            )}
+                          >
                             {ep.name}
                           </p>
-                          {viewMode === "list" && ep.overview && (
+                          {!props.compact && viewMode === "list" && ep.overview && (
                             <p className="line-clamp-2 text-xs leading-relaxed text-[#A1A1AA]">
                               {ep.overview}
                             </p>
@@ -419,7 +426,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                         </div>
                       </Link>
 
-                      {props.onDownloadEpisode && (
+                      {!props.compact && props.onDownloadEpisode && (
                         <button
                           type="button"
                           onClick={() =>
