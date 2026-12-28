@@ -57,8 +57,8 @@
 }
 
 /* Liquid Glass optical surface inspired by Kyant0/AndroidLiquidGlass */
+@layer components {
 .liquid-glass {
-  position: relative;
   background: linear-gradient(
     145deg,
     rgba(255, 255, 255, 0.11) 0%,
@@ -139,7 +139,6 @@
 }
 
 .liquid-glass-subtle {
-  position: relative;
   background: linear-gradient(
     155deg,
     rgba(255, 255, 255, 0.08) 0%,
@@ -161,6 +160,7 @@
 
 .liquid-glass-subtle:hover {
   border-color: rgba(255, 255, 255, 0.22);
+}
 }
 
 /* Smoked Dark Liquid Glass spring animations for Radix primitives */

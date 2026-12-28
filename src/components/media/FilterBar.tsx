@@ -95,7 +95,44 @@ export function FilterBar({
   const years = Array.from({ length: 15 }, (_, i) => String(currentYear - i));
 
   return (
-    <div className="liquid-glass-subtle flex flex-col gap-4 rounded-2xl p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
+    <div className="liquid-glass-subtle flex flex-col gap-4 rounded-2xl p-4 sm:p-5">
+      {/* Quick-tap Liquid Glass Genre Pills (like Anime Hub) */}
+      {genres.length > 0 && (
+        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5">
+          <button
+            type="button"
+            onClick={() => updateFilter({ genre: "all" })}
+            aria-pressed={selectedGenre === "all"}
+            className={`min-h-[36px] shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-all active:scale-[0.96] ${
+              selectedGenre === "all"
+                ? "bg-[#F7F4EF] text-[#09090B] shadow-sm"
+                : "border border-white/[0.12] bg-white/[0.06] text-[#D4D4D8] hover:bg-white/[0.12] hover:text-[#FAFAFA]"
+            }`}
+          >
+            {t.catalog.allGenres}
+          </button>
+          {genres.slice(0, 12).map((g) => {
+            const active = selectedGenre === String(g.id);
+            return (
+              <button
+                key={g.id}
+                type="button"
+                onClick={() => updateFilter({ genre: String(g.id) })}
+                aria-pressed={active}
+                className={`min-h-[36px] shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 text-xs font-medium transition-all active:scale-[0.96] ${
+                  active
+                    ? "bg-[#F7F4EF] text-[#09090B] shadow-sm"
+                    : "border border-white/[0.12] bg-white/[0.06] text-[#D4D4D8] hover:bg-white/[0.12] hover:text-[#FAFAFA]"
+                }`}
+              >
+                {g.name}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
       {showTypeToggle && (
         <Tabs
           value={mediaType}
@@ -209,6 +246,7 @@ export function FilterBar({
             </SelectItem>
           </SelectContent>
         </Select>
+      </div>
       </div>
     </div>
   );

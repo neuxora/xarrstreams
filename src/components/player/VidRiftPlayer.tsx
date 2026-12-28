@@ -103,6 +103,10 @@ export function VidRiftPlayer({
     const slot = slotRef.current;
     if (!slot) return;
     const mq = window.matchMedia("(min-width: 1024px)");
+    const onMqChange = () => {
+      if (!mq.matches) setIsMiniActive(false);
+    };
+    mq.addEventListener("change", onMqChange);
     const observer = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
@@ -114,7 +118,10 @@ export function VidRiftPlayer({
       { threshold: [0] }
     );
     observer.observe(slot);
-    return () => observer.disconnect();
+    return () => {
+      mq.removeEventListener("change", onMqChange);
+      observer.disconnect();
+    };
   }, [theaterMode]);
 
   const showMini = isMiniActive && !miniDismissed && !theaterMode;
