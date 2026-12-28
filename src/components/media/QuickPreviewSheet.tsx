@@ -52,6 +52,8 @@ export function QuickPreviewSheet({
   const [detail, setDetail] = React.useState<PreviewDetailResponse | null>(null);
   const [loadingDetail, setLoadingDetail] = React.useState(false);
   const [muted, setMuted] = React.useState(true);
+  const [trailerReady, setTrailerReady] = React.useState(false);
+  const trailerTimerRef = React.useRef<number | null>(null);
 
   React.useEffect(() => {
     setActiveItem(item);
@@ -68,6 +70,11 @@ export function QuickPreviewSheet({
   React.useEffect(() => {
     if (!open || !activeItem) return;
     setMuted(true);
+    setTrailerReady(false);
+    if (trailerTimerRef.current) {
+      window.clearTimeout(trailerTimerRef.current);
+      trailerTimerRef.current = null;
+    }
 
     const cacheKey = `${activeItem.mediaType}:${activeItem.id}`;
     const cached = previewCache.get(cacheKey);
@@ -102,6 +109,14 @@ export function QuickPreviewSheet({
 
     return () => controller.abort();
   }, [open, activeItem]);
+
+  React.useEffect(() => {
+    return () => {
+      if (trailerTimerRef.current) {
+        window.clearTimeout(trailerTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!activeItem) return null;
 
@@ -146,50 +161,58 @@ export function QuickPreviewSheet({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[90dvh] max-w-3xl flex-col gap-0 overflow-y-auto overflow-x-hidden rounded-3xl p-0">
-        {/* Cinematic Hero Banner (Ebenezer layout with live auto-play YouTube trailer behind scrim) */}
-        <div className="relative min-h-[360px] w-full shrink-0 overflow-hidden bg-[#07080B] sm:min-h-[420px]">
-          {activeItem.backdropUrl || activeItem.posterUrl ? (
-            <img
-              src={activeItem.backdropUrl || activeItem.posterUrl || ""}
-              alt={activeItem.title}
-              className="absolute inset-0 h-full w-full object-cover object-center"
-            />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center bg-[#121215]">
-              <Film className="h-12 w-12 text-[#A1A1AA]" strokeWidth={1.5} />
-            </div>
-          )}
+      <DialogContent className="flex max-h-[90dvh] max-w-3xl flex-col gap-0 overflow-hidden rounded-3xl p-0">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+        {/* Cinematic Hero Banner (Ebenezer layout with live auto-play YouTube trailer melting seamlessly into Liquid Glass) */}
+        <div className="relative min-h-[360px] w-full shrink-0 overflow-hidden sm:min-h-[420px]">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent_100%)]"
+          >
+            {activeItem.backdropUrl || activeItem.posterUrl ? (
+              <img
+                src={activeItem.backdropUrl || activeItem.posterUrl || ""}
+                alt={activeItem.title}
+                className="absolute inset-0 h-full w-full object-cover object-center"
+              />
+            ) : (
+              <div className="absolute inset-0 flex items-center justify-center bg-[#121215]/70">
+                <Film className="h-12 w-12 text-[#A1A1AA]" strokeWidth={1.5} />
+              </div>
+            )}
 
-          {youtubeKey && (
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden"
-            >
+            {youtubeKey && (
               <iframe
                 key={`${youtubeKey}:${muted ? "m" : "u"}`}
                 src={`https://www.youtube-nocookie.com/embed/${youtubeKey}?autoplay=1&mute=${muted ? "1" : "0"}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&loop=1&playlist=${youtubeKey}&playsinline=1`}
                 title={`${activeItem.title} trailer`}
                 allow="autoplay; encrypted-media; picture-in-picture"
-                className="pointer-events-none absolute left-1/2 top-1/2 h-[145%] w-[145%] -translate-x-1/2 -translate-y-1/2 border-0"
+                onLoad={() => {
+                  if (trailerTimerRef.current) {
+                    window.clearTimeout(trailerTimerRef.current);
+                  }
+                  trailerTimerRef.current = window.setTimeout(() => {
+                    setTrailerReady(true);
+                  }, 1800);
+                }}
+                className={`pointer-events-none absolute left-1/2 top-1/2 h-[145%] w-[145%] -translate-x-1/2 -translate-y-1/2 border-0 transition-opacity duration-700 ${
+                  trailerReady ? "opacity-100" : "opacity-0"
+                }`}
               />
-            </div>
-          )}
+            )}
 
-          {/* Dual cinema scrim: bottom + left so logo, synopsis, and buttons pop cleanly over moving video */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090C14] via-[#090C14]/55 to-black/25"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#090C14]/95 via-[#090C14]/60 to-transparent"
-          />
+            {/* Soft left scrim inside the bottom-fade mask so ZERO horizontal seam appears above Pemeran */}
+            <div className="absolute inset-0 bg-gradient-to-r from-[#090C14]/90 via-[#090C14]/45 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/45 to-transparent" />
+          </div>
 
           {youtubeKey && (
             <button
               type="button"
-              onClick={() => setMuted((prev) => !prev)}
+              onClick={() => {
+                setTrailerReady(false);
+                setMuted((prev) => !prev);
+              }}
               aria-label={muted ? "Unmute trailer" : "Mute trailer"}
               title={muted ? "Unmute" : "Mute"}
               className="absolute bottom-6 right-6 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-md transition-colors hover:bg-black/85"
@@ -296,7 +319,7 @@ export function QuickPreviewSheet({
 
         {/* Lower Details: Cast, Episodes, and More Like This */}
         {hasExtraSections && (
-          <div className="shrink-0 space-y-6 px-6 pb-6 pt-5 sm:px-8">
+          <div className="shrink-0 space-y-6 px-6 pb-8 pt-2 sm:px-8">
             {loadingDetail && (
               <div className="flex items-center gap-2 py-2 text-xs text-[#A1A1AA]">
                 <Loader2 className="h-4 w-4 animate-spin text-[#E11D48]" />
@@ -467,6 +490,12 @@ export function QuickPreviewSheet({
             )}
           </div>
         )}
+        </div>
+        {/* Subtle top & bottom optical edge blend so scrolled content melts cleanly behind the glass rim */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-10 bg-gradient-to-t from-[#090C14]/85 to-transparent"
+        />
       </DialogContent>
     </Dialog>
   );
