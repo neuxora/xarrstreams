@@ -10,7 +10,7 @@ export interface SubtitleTrack {
   lang: string;
   langLabel: string;
   url: string;
-  source: "opensubtitles" | "local";
+  source: "opensubtitles" | "wyzie" | "local";
 }
 
 export type SubtitleSize = "sm" | "md" | "lg" | "xl";

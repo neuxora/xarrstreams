@@ -150,7 +150,9 @@ export function SubtitleSyncSheet({
           toast.error("File subtitle kosong atau format tidak didukung.");
           return;
         }
-        const label = `${track.langLabel} #${index + 1} (OpenSubtitles)`;
+        const providerName =
+          track.source === "wyzie" ? "Wyzie Subs" : "OpenSubtitles";
+        const label = `${track.langLabel} #${index + 1} (${providerName})`;
         onLoadCues(cues, label);
         onEnabledChange(true);
         toast.success(`Subtitle dimuat: ${label}`);
@@ -388,7 +390,7 @@ export function SubtitleSyncSheet({
           {/* Online Search */}
           <div className="space-y-3">
             <span className="text-xs font-medium text-[#FAFAFA]">
-              Cari Otomatis (OpenSubtitles)
+              Cari Otomatis (Wyzie Subs & OpenSubtitles)
             </span>
             <div className="flex items-center gap-2">
               <Select value={lang} onValueChange={onLangChange}>
@@ -446,7 +448,8 @@ export function SubtitleSyncSheet({
                           {track.langLabel} #{idx + 1}
                         </p>
                         <p className="text-[11px] text-[#A1A1AA]">
-                          {track.lang.toUpperCase()} • OpenSubtitles
+                          {track.lang.toUpperCase()} •{" "}
+                          {track.source === "wyzie" ? "Wyzie Subs" : "OpenSubtitles"}
                         </p>
                       </div>
                       {isLoading ? (
