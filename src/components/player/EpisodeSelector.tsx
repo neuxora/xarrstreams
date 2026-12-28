@@ -166,7 +166,12 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
       );
 
     return (
-      <section className="liquid-glass-subtle min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl p-3.5 sm:p-5">
+      <section
+        className={cn(
+          "liquid-glass-subtle min-w-0 max-w-full overflow-hidden rounded-2xl p-3.5 sm:p-5",
+          props.compact ? "flex max-h-[560px] flex-col gap-3" : "space-y-4"
+        )}
+      >
         <div
           className={cn(
             "flex flex-col gap-2",
@@ -203,6 +208,7 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
           onValueChange={(val) => {
             router.push(`/watch/tv/${props.tvId}/${val}/1`);
           }}
+          className={cn(props.compact && "flex min-h-0 flex-1 flex-col")}
         >
           <div
             className={cn(
@@ -326,7 +332,10 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
 
           <TabsContent
             value={String(props.currentSeason)}
-            className="min-w-0 max-w-full"
+            className={cn(
+              "min-w-0 max-w-full",
+              props.compact && "mt-3 min-h-0 flex-1 overflow-y-auto pb-1"
+            )}
           >
             {visibleEpisodes.length === 0 ? (
               <p className="rounded-xl border border-white/[0.06] bg-[#09090B]/60 p-6 text-center text-xs text-[#A1A1AA]">
@@ -493,7 +502,12 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
   };
 
   return (
-    <section className="liquid-glass-subtle min-w-0 max-w-full space-y-4 overflow-hidden rounded-2xl p-3.5 sm:p-5">
+    <section
+      className={cn(
+        "liquid-glass-subtle min-w-0 max-w-full overflow-hidden rounded-2xl p-3.5 sm:p-5",
+        props.compact ? "flex max-h-[560px] flex-col gap-3" : "space-y-4"
+      )}
+    >
       <div
         className={cn(
           "flex flex-col gap-3",
@@ -595,7 +609,11 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
         </div>
       </div>
 
-      <Tabs value={activeBlock} onValueChange={setActiveBlock}>
+      <Tabs
+        value={activeBlock}
+        onValueChange={setActiveBlock}
+        className={cn(props.compact && "flex min-h-0 flex-1 flex-col")}
+      >
         {blockCount > 1 && (
           <TabsList
             className={cn(
@@ -637,7 +655,13 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
           if (reversed) eps.reverse();
 
           return (
-            <TabsContent key={idx} value={String(idx)}>
+            <TabsContent
+              key={idx}
+              value={String(idx)}
+              className={cn(
+                props.compact && "mt-3 min-h-0 flex-1 overflow-y-auto pb-1"
+              )}
+            >
               <div
                 className={cn(
                   "grid grid-cols-5 gap-2",

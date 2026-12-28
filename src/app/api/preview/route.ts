@@ -17,6 +17,7 @@ const previewQuerySchema = z.object({
 
 export interface PreviewDetailResponse {
   youtubeKey: string | null;
+  logoUrl: string | null;
   overview: string;
   runtimeLabel: string | null;
   studio: string | null;
@@ -71,6 +72,7 @@ export async function GET(request: Request) {
 
       const payload: PreviewDetailResponse = {
         youtubeKey,
+        logoUrl: detail?.logoUrl || null,
         overview: detail?.overview || "",
         runtimeLabel,
         studio: null,
@@ -108,6 +110,7 @@ export async function GET(request: Request) {
 
       const payload: PreviewDetailResponse = {
         youtubeKey,
+        logoUrl: detail?.logoUrl || null,
         overview: detail?.overview || "",
         runtimeLabel,
         studio: null,
@@ -155,6 +158,7 @@ export async function GET(request: Request) {
 
     const payload: PreviewDetailResponse = {
       youtubeKey,
+      logoUrl: null,
       overview: detail?.overview || "",
       runtimeLabel,
       studio: detail?.studio || null,
