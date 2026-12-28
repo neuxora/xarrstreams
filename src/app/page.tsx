@@ -1,4 +1,5 @@
 import { HeroBanner } from "@/components/home/HeroBanner";
+import { BentoSpotlight } from "@/components/home/BentoSpotlight";
 import { ContinueWatchingRow } from "@/components/home/ContinueWatchingRow";
 import { BecauseYouWatchedRow } from "@/components/home/BecauseYouWatchedRow";
 import { ComingSoonStrip } from "@/components/home/ComingSoonStrip";
@@ -93,6 +94,10 @@ export default async function HomePage() {
         items={top10Items}
         variant="top10"
       />
+
+      {trendingAll.length >= 8 && (
+        <BentoSpotlight items={trimCarouselItems(trendingAll.slice(5, 10), 5)} />
+      )}
 
       <TastePickerRow />
 

@@ -117,7 +117,14 @@ export function MediaCard({
         transition={{ type: "spring", stiffness: 380, damping: 30 }}
         className="group relative flex flex-col"
       >
-        <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#121215]">
+        <div
+          onMouseMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+            e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+          }}
+          className="card-spotlight relative aspect-[2/3] w-full overflow-hidden rounded-xl border border-white/[0.08] bg-[#121215]"
+        >
           <Link
             href={href}
             prefetch={false}

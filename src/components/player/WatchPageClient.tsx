@@ -504,7 +504,18 @@ export function WatchPageClient({
         />
       )}
 
-      <div className={cn("space-y-4", theaterMode && "relative z-40")}>
+      <div
+        className={cn(
+          "mx-auto space-y-4",
+          theaterMode
+            ? "relative z-40 max-w-7xl"
+            : (mediaType === "tv" ||
+                (mediaType === "anime" && !resolvedIsAnimeMovie))
+              ? "max-w-7xl lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-5 lg:space-y-0"
+              : "max-w-6xl"
+        )}
+      >
+        <div className="min-w-0 space-y-4">
         <div className="relative">
           <VidRiftPlayer
             mediaType={mediaType}
@@ -720,6 +731,36 @@ export function WatchPageClient({
             {t.watch.shortcutsHint}
           </p>
         </section>
+        </div>
+
+        {/* Desktop Split-Pane Sticky Episode Selector (TV & Anime) */}
+        {!theaterMode && mediaType === "tv" && (
+          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1">
+            <EpisodeSelector
+              mode="tv"
+              tvId={id}
+              seasons={tvSeasons}
+              currentSeason={activeSeason}
+              currentEpisode={activeEpisode}
+              episodes={tvEpisodes}
+              onDownloadEpisode={(sn, ep) => {
+                setDownloadTarget({ season: sn, episode: ep });
+                setDownloadOpen(true);
+              }}
+            />
+          </aside>
+        )}
+
+        {!theaterMode && mediaType === "anime" && !resolvedIsAnimeMovie && (
+          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1">
+            <EpisodeSelector
+              mode="anime"
+              animeId={id}
+              totalEpisodes={resolvedTotalAnimeEpisodes}
+              currentEpisode={activeEpisode}
+            />
+          </aside>
+        )}
       </div>
 
       {/* Action Bar */}
@@ -903,9 +944,14 @@ export function WatchPageClient({
         )}
       </section>
 
-      {/* Episode Selector */}
+      {/* Episode Selector (Mobile/Tablet or Theater Mode) */}
       {mediaType === "tv" && (
-        <div className="mx-auto w-full min-w-0 max-w-6xl">
+        <div
+          className={cn(
+            "mx-auto w-full min-w-0 max-w-6xl",
+            !theaterMode && "lg:hidden"
+          )}
+        >
           <EpisodeSelector
             mode="tv"
             tvId={id}
@@ -922,7 +968,12 @@ export function WatchPageClient({
       )}
 
       {mediaType === "anime" && !resolvedIsAnimeMovie && (
-        <div className="mx-auto w-full min-w-0 max-w-6xl">
+        <div
+          className={cn(
+            "mx-auto w-full min-w-0 max-w-6xl",
+            !theaterMode && "lg:hidden"
+          )}
+        >
           <EpisodeSelector
             mode="anime"
             animeId={id}

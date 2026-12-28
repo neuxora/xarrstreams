@@ -162,6 +162,20 @@ export interface Messages {
     shareTimestamp: string;
     timestampCopied: string;
     shortcutsHint: string;
+    personalRatingTitle: string;
+    personalRatingPlaceholder: string;
+    personalRatingSave: string;
+    personalRatingUpdate: string;
+    personalRatingClear: string;
+    personalRatingError: string;
+    communityReviewsTitle: string;
+    reviewSingular: string;
+    reviewPlural: string;
+    readFullReview: string;
+    hideFullReview: string;
+    revealSpoilerReview: string;
+    reviewSource: string;
+    miniPlayerClose: string;
   };
   preview: {
     playNow: string;
@@ -524,6 +538,20 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       timestampCopied: "Tautan dengan waktu putar disalin",
       shortcutsHint:
         "Pintasan: T Teater · N/P Episode · S Pelindung Popup · D Unduh · C Kartu · 1-4 Server · ? Bantuan",
+      personalRatingTitle: "Penilaian Pribadi & Catatan",
+      personalRatingPlaceholder: "Tulis catatan tonton pribadi singkat (opsional)...",
+      personalRatingSave: "Simpan Catatan",
+      personalRatingUpdate: "Perbarui Catatan",
+      personalRatingClear: "Hapus",
+      personalRatingError: "Pilih rating bintang 1 sampai 5 terlebih dahulu.",
+      communityReviewsTitle: "Ulasan Komunitas",
+      reviewSingular: "ulasan",
+      reviewPlural: "ulasan",
+      readFullReview: "Baca ulasan lengkap",
+      hideFullReview: "Sembunyikan ulasan",
+      revealSpoilerReview: "Lihat ulasan spoiler",
+      reviewSource: "Sumber",
+      miniPlayerClose: "Tutup mini player",
     },
     preview: {
       playNow: "Tonton Sekarang",
@@ -890,6 +918,20 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       timestampCopied: "Timestamped watch link copied",
       shortcutsHint:
         "Shortcuts: T Theater · N/P Episode · S Popup Shield · D Download · C Card · 1-4 Server · ? Help",
+      personalRatingTitle: "Personal Rating & Diary",
+      personalRatingPlaceholder: "Write a short private watch note (optional)...",
+      personalRatingSave: "Save Entry",
+      personalRatingUpdate: "Update Diary",
+      personalRatingClear: "Clear",
+      personalRatingError: "Select a star rating between 1 and 5 first.",
+      communityReviewsTitle: "Community Reviews",
+      reviewSingular: "review",
+      reviewPlural: "reviews",
+      readFullReview: "Read full review",
+      hideFullReview: "Hide full review",
+      revealSpoilerReview: "Reveal spoiler review",
+      reviewSource: "Source",
+      miniPlayerClose: "Close mini player",
     },
     preview: {
       playNow: "Play Now",

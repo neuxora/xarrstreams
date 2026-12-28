@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { AlertTriangle, Loader2, RefreshCw } from "lucide-react";
+import { AlertTriangle, Loader2, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { AnikotoResolveResult } from "@/lib/anikoto";
@@ -85,8 +85,39 @@ export function VidRiftPlayer({
   onSubtitleStatusChange,
   onRegisterFullscreen,
 }: VidRiftPlayerProps) {
+  const slotRef = React.useRef<HTMLDivElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
+  const [isMiniActive, setIsMiniActive] = React.useState(false);
+  const [miniDismissed, setMiniDismissed] = React.useState(false);
+
+  React.useEffect(() => {
+    setMiniDismissed(false);
+  }, [mediaType, id, season, episode]);
+
+  React.useEffect(() => {
+    if (typeof window === "undefined" || theaterMode) {
+      setIsMiniActive(false);
+      return;
+    }
+    const slot = slotRef.current;
+    if (!slot) return;
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const scrolledPastTop =
+          !entry.isIntersecting && entry.boundingClientRect.bottom < 80;
+        setIsMiniActive(mq.matches && scrolledPastTop);
+      },
+      { threshold: [0] }
+    );
+    observer.observe(slot);
+    return () => observer.disconnect();
+  }, [theaterMode]);
+
+  const showMini = isMiniActive && !miniDismissed && !theaterMode;
   const sentResumeKeyRef = React.useRef<string>("");
   const lastRemoteSyncRef = React.useRef<number>(0);
   const lastSyncedTimeRef = React.useRef<number>(-1);
@@ -886,10 +917,25 @@ export function VidRiftPlayer({
         />
       )}
 
-      <div
-        ref={containerRef}
-        className="relative isolate z-0 aspect-video w-full overflow-hidden rounded-xl bg-black ring-1 ring-white/10 shadow-2xl"
-      >
+      <div ref={slotRef} className="relative aspect-video w-full">
+        <div
+          ref={containerRef}
+          className={
+            showMini
+              ? "fixed bottom-6 right-6 z-40 aspect-video w-[360px] overflow-hidden rounded-xl bg-black ring-1 ring-white/20 shadow-[0_24px_64px_rgba(0,0,0,0.92)] transition-all duration-200"
+              : "relative isolate z-0 aspect-video w-full overflow-hidden rounded-xl bg-black ring-1 ring-white/10 shadow-2xl"
+          }
+        >
+          {showMini && (
+            <button
+              type="button"
+              onClick={() => setMiniDismissed(true)}
+              aria-label="Close mini player"
+              className="absolute right-2 top-2 z-30 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/80 text-[#FAFAFA] backdrop-blur-md transition-colors hover:bg-[#E11D48] cursor-pointer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
         {isAsyncServer && isResolvingServer && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#09090B]">
             <Loader2 className="h-8 w-8 animate-spin text-[#E11D48]" />
@@ -960,6 +1006,7 @@ export function VidRiftPlayer({
             </div>
           </div>
         )}
+        </div>
       </div>
 
       {supportsSubtitleSync && onSubtitleSheetOpenChange && (

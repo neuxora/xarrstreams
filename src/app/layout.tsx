@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Space_Grotesk } from "next/font/google";
 import { Providers } from "@/components/layout/Providers";
 import { Navbar } from "@/components/layout/Navbar";
+import { ScrollProgressBar } from "@/components/layout/ScrollProgressBar";
 import { CommandSearch } from "@/components/layout/CommandSearch";
 import { Footer } from "@/components/layout/Footer";
 import { BackToTopButton } from "@/components/layout/BackToTopButton";
@@ -72,6 +73,7 @@ export default function RootLayout({
         </a>
         <div aria-hidden="true" className="film-grain" />
         <Providers>
+          <ScrollProgressBar />
           <Navbar />
           <CommandSearch />
           <main id="main-content" className="min-h-screen">

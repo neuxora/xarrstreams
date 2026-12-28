@@ -2,7 +2,14 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from "motion/react";
+import { MagneticButton } from "@/components/ui/magnetic-button";
 import { Bookmark, Check, Clapperboard, Info, Play, Star } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -32,6 +39,13 @@ export function HeroBanner({
   error = false,
 }: HeroBannerProps) {
   const { t } = useI18n();
+  const prefersReduced = useReducedMotion();
+  const heroRef = React.useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ["start start", "end start"],
+  });
+  const parallaxY = useTransform(scrollYProgress, [0, 1], ["0%", "14%"]);
   const spotlights = items.slice(0, 5);
   const [activeIndex, setActiveIndex] = React.useState(0);
   const [isPaused, setIsPaused] = React.useState(false);
@@ -116,36 +130,42 @@ export function HeroBanner({
 
   return (
     <section
+      ref={heroRef}
       aria-label="Featured spotlight"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       className="relative h-[68vh] min-h-[500px] max-h-[680px] w-full overflow-hidden bg-[#09090B]"
     >
-      <AnimatePresence initial={false}>
-        <motion.div
-          key={activeItem.key}
-          initial={{ opacity: 0, scale: 1.05 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{
-            opacity: { duration: 0.8, ease: "easeOut" },
-            scale: { duration: 7, ease: "linear" },
-          }}
-          className="absolute inset-0"
-        >
-          {activeItem.backdropUrl || activeItem.posterUrl ? (
-            <img
-              src={activeItem.backdropUrl || activeItem.posterUrl || ""}
-              alt={activeItem.title}
-              fetchPriority="high"
-              decoding="async"
-              className="h-full w-full object-cover object-center"
-            />
-          ) : (
-            <div className="h-full w-full bg-[#121215]" />
-          )}
-        </motion.div>
-      </AnimatePresence>
+      <motion.div
+        style={prefersReduced ? undefined : { y: parallaxY }}
+        className="absolute inset-0 will-change-transform"
+      >
+        <AnimatePresence initial={false}>
+          <motion.div
+            key={activeItem.key}
+            initial={{ opacity: 0, scale: 1.05 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{
+              opacity: { duration: 0.8, ease: "easeOut" },
+              scale: { duration: 7, ease: "linear" },
+            }}
+            className="absolute inset-0"
+          >
+            {activeItem.backdropUrl || activeItem.posterUrl ? (
+              <img
+                src={activeItem.backdropUrl || activeItem.posterUrl || ""}
+                alt={activeItem.title}
+                fetchPriority="high"
+                decoding="async"
+                className="h-full w-full object-cover object-center"
+              />
+            ) : (
+              <div className="h-full w-full bg-[#121215]" />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </motion.div>
 
       {/* Dual scrim: bottom + left so title & overview remain high-contrast */}
       <div
@@ -204,18 +224,20 @@ export function HeroBanner({
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
               {/* Selective single Magic UI BorderBeam accent on primary Hero CTA */}
-              <div className="relative inline-flex rounded-xl p-[1px] overflow-hidden">
-                <span
-                  aria-hidden="true"
-                  className="border-beam-ring pointer-events-none absolute -inset-[120%] bg-[conic-gradient(from_0deg,transparent_0_280deg,#E11D48_320deg,#F7F4EF_360deg)] opacity-75"
-                />
-                <Button asChild size="lg" className="relative rounded-[11px]">
-                  <Link href={watchHref} prefetch={false}>
-                    <Play className="h-4 w-4 fill-current" strokeWidth={1.75} />
-                    {t.home.play}
-                  </Link>
-                </Button>
-              </div>
+              <MagneticButton>
+                <div className="relative inline-flex rounded-xl p-[1px] overflow-hidden">
+                  <span
+                    aria-hidden="true"
+                    className="border-beam-ring pointer-events-none absolute -inset-[120%] bg-[conic-gradient(from_0deg,transparent_0_280deg,#E11D48_320deg,#F7F4EF_360deg)] opacity-75"
+                  />
+                  <Button asChild size="lg" className="relative rounded-[11px]">
+                    <Link href={watchHref} prefetch={false}>
+                      <Play className="h-4 w-4 fill-current" strokeWidth={1.75} />
+                      {t.home.play}
+                    </Link>
+                  </Button>
+                </div>
+              </MagneticButton>
 
               <Button
                 type="button"

@@ -76,6 +76,31 @@
   }
 }
 
+.card-spotlight {
+  position: relative;
+}
+
+.card-spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 220ms ease;
+  background: radial-gradient(
+    240px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(247, 244, 239, 0.14),
+    transparent 65%
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .card-spotlight:hover::after {
+    opacity: 1;
+  }
+}
+
 /* Custom subtle scrollbars */
 ::-webkit-scrollbar {
   width: 8px;

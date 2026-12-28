@@ -4,6 +4,7 @@ import * as React from "react";
 import { NotebookPen, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import {
   awardLocalXp,
   deleteDiaryEntry,
@@ -31,6 +32,7 @@ export function PersonalRatingCard({
   posterUrl,
   year,
 }: PersonalRatingCardProps) {
+  const { t } = useI18n();
   const [rating, setRating] = React.useState(0);
   const [note, setNote] = React.useState("");
   const [hasSaved, setHasSaved] = React.useState(false);
@@ -56,7 +58,7 @@ export function PersonalRatingCard({
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     if (rating < 1 || rating > 5) {
-      toast.error("Select a star rating between 1 and 5 first.");
+      toast.error(t.watch.personalRatingError);
       return;
     }
     const isFirstSave = !getDiaryEntry(mediaKey);
@@ -112,7 +114,7 @@ export function PersonalRatingCard({
               aria-hidden="true"
             />
             <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
-              Personal Rating &amp; Diary
+              {t.watch.personalRatingTitle}
             </h2>
           </div>
 
@@ -152,14 +154,14 @@ export function PersonalRatingCard({
             maxLength={280}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Write a short private watch note (optional)..."
-            aria-label="Private watch diary note"
+            placeholder={t.watch.personalRatingPlaceholder}
+            aria-label={t.watch.personalRatingTitle}
             className="h-10 flex-1 rounded-xl border border-white/[0.1] bg-[#09090B] px-3.5 text-sm text-[#FAFAFA] placeholder:text-[#A1A1AA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
           />
 
           <div className="flex items-center gap-2">
             <Button type="submit" size="sm" className="h-10">
-              {hasSaved ? "Update Diary" : "Save Entry"}
+              {hasSaved ? t.watch.personalRatingUpdate : t.watch.personalRatingSave}
             </Button>
 
             {hasSaved && (
@@ -168,11 +170,11 @@ export function PersonalRatingCard({
                 size="sm"
                 variant="outline"
                 onClick={handleClear}
-                aria-label="Remove diary entry"
+                aria-label={t.watch.personalRatingClear}
                 className="h-10"
               >
                 <Trash2 className="h-4 w-4 text-[#FDA4AF]" />
-                Clear
+                {t.watch.personalRatingClear}
               </Button>
             )}
           </div>

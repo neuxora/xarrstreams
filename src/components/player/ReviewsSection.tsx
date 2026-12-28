@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { Eye, ExternalLink, MessageSquare, Star } from "lucide-react";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { cn } from "@/lib/utils";
 import type { MediaReview } from "@/types/media";
 
@@ -10,6 +11,7 @@ interface ReviewsSectionProps {
 }
 
 export function ReviewsSection({ reviews }: ReviewsSectionProps) {
+  const { t } = useI18n();
   const [expandedIds, setExpandedIds] = React.useState<Record<string, boolean>>(
     {}
   );
@@ -32,11 +34,12 @@ export function ReviewsSection({ reviews }: ReviewsSectionProps) {
             aria-hidden="true"
           />
           <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
-            Community Reviews
+            {t.watch.communityReviewsTitle}
           </h2>
         </div>
         <span className="text-xs text-[#A1A1AA] tabular-nums">
-          {reviews.length} {reviews.length === 1 ? "review" : "reviews"}
+          {reviews.length}{" "}
+          {reviews.length === 1 ? t.watch.reviewSingular : t.watch.reviewPlural}
         </span>
       </div>
 
@@ -114,10 +117,10 @@ export function ReviewsSection({ reviews }: ReviewsSectionProps) {
                   >
                     <Eye className="h-3.5 w-3.5" aria-hidden="true" />
                     {isExpanded
-                      ? "Hide full review"
+                      ? t.watch.hideFullReview
                       : mentionsSpoiler
-                      ? "Reveal spoiler review"
-                      : "Read full review"}
+                      ? t.watch.revealSpoilerReview
+                      : t.watch.readFullReview}
                   </button>
                 ) : (
                   <span />
@@ -130,7 +133,7 @@ export function ReviewsSection({ reviews }: ReviewsSectionProps) {
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
                   >
-                    Source
+                    {t.watch.reviewSource}
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 )}

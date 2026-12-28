@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import useEmblaCarousel from "embla-carousel-react";
+import { motion } from "motion/react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { MediaCard } from "@/components/media/MediaCard";
 import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";
@@ -40,7 +41,13 @@ export function MediaCarousel({
   const scrollNext = () => emblaApi?.scrollNext();
 
   return (
-    <section className="group/row relative space-y-4">
+    <motion.section
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={{ duration: 0.45, ease: "easeOut" }}
+      className="group/row relative space-y-4"
+    >
       <div className="flex items-center justify-between px-4 sm:px-8">
         <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl">
           {displayTitle}
@@ -117,6 +124,6 @@ export function MediaCarousel({
           if (!open) setPreviewItem(null);
         }}
       />
-    </section>
+    </motion.section>
   );
 }
