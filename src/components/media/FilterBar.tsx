@@ -98,7 +98,7 @@ export function FilterBar({
     <div className="liquid-glass-subtle flex flex-col gap-4 rounded-2xl p-4 sm:p-5">
       {/* Quick-tap Liquid Glass Genre Pills (like Anime Hub) */}
       {genres.length > 0 && (
-        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5">
+        <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 pr-6 [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] sm:pr-0 sm:[mask-image:none]">
           <button
             type="button"
             onClick={() => updateFilter({ genre: "all" })}

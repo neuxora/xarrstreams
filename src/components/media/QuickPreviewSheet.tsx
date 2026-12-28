@@ -163,11 +163,11 @@ export function QuickPreviewSheet({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[90dvh] max-w-3xl flex-col gap-0 overflow-hidden rounded-3xl p-0">
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
-        {/* Cinematic Hero Banner (Ebenezer layout with live auto-play YouTube trailer melting seamlessly into Liquid Glass) */}
-        <div className="relative min-h-[360px] w-full shrink-0 overflow-hidden sm:min-h-[420px]">
+        {/* Cinematic Hero Banner (Ebenezer layout with isolated iframe layer so controls never get covered) */}
+        <div className="relative isolate min-h-[360px] w-full shrink-0 overflow-hidden bg-[#090C14] sm:min-h-[420px]">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden [mask-image:linear-gradient(to_bottom,black_60%,transparent_100%)]"
+            className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
           >
             {activeItem.backdropUrl || activeItem.posterUrl ? (
               <img
@@ -200,11 +200,17 @@ export function QuickPreviewSheet({
                 }`}
               />
             )}
-
-            {/* Soft left scrim inside the bottom-fade mask so ZERO horizontal seam appears above Pemeran */}
-            <div className="absolute inset-0 bg-gradient-to-r from-[#090C14]/90 via-[#090C14]/45 to-transparent" />
-            <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/45 to-transparent" />
           </div>
+
+          {/* Dual cinema scrim at z-[1] seamlessly blending hero into the modal body */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-t from-[#090C14] via-[#090C14]/50 to-black/25"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-[1] bg-gradient-to-r from-[#090C14]/92 via-[#090C14]/50 to-transparent"
+          />
 
           {youtubeKey && (
             <button

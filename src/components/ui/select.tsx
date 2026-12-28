@@ -255,7 +255,7 @@ const SelectContent = React.forwardRef<HTMLDivElement, SelectContentProps>(
           ...style,
         }}
         className={cn(
-          "liquid-glass lg-popover z-[120] max-h-72 overflow-y-auto rounded-2xl p-1.5 text-[#FAFAFA]",
+          "lg-popover z-[140] max-h-72 overflow-y-auto rounded-2xl border border-white/20 bg-[#0B0E17]/95 p-1.5 text-[#FAFAFA] backdrop-blur-2xl shadow-[inset_1px_1px_0_rgba(255,255,255,0.28),inset_-1px_-1px_0_rgba(255,255,255,0.08),0_20px_48px_-10px_rgba(0,0,0,0.92)]",
           className
         )}
         {...props}

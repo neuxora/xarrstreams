@@ -444,7 +444,7 @@ export function AnimeHubClient({
             >
               <SelectTrigger
                 aria-label={t.anime.allFormats}
-                className="w-[140px]"
+                className="w-[172px]"
               >
                 <SelectValue />
               </SelectTrigger>

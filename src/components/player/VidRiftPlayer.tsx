@@ -960,7 +960,9 @@ export function VidRiftPlayer({
             title={`${title} video player`}
             onLoad={handleIframeLoad}
             sandbox={sandboxValue}
-            className="absolute inset-0 h-full w-full border-0"
+            className={`absolute inset-0 h-full w-full border-0 ${
+              subtitleSheetOpen ? "max-sm:pointer-events-none max-sm:opacity-0" : ""
+            }`}
             allowFullScreen
             allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
             referrerPolicy="strict-origin-when-cross-origin"

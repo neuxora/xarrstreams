@@ -85,7 +85,7 @@ export default function MyListPage() {
       </div>
 
       <Tabs defaultValue="queue">
-        <TabsList className="no-scrollbar flex w-full max-w-full flex-nowrap justify-start overflow-x-auto pb-1 sm:inline-flex sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
+        <TabsList className="no-scrollbar flex w-full max-w-full flex-nowrap justify-start overflow-x-auto pb-1 pr-6 [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] sm:inline-flex sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0 sm:pr-0 sm:[mask-image:none]">
           <TabsTrigger value="queue">{t.myList.tabQueue}</TabsTrigger>
           <TabsTrigger value="airing">{t.myList.tabAiring}</TabsTrigger>
           <TabsTrigger value="playlists">{t.myList.tabPlaylists}</TabsTrigger>
