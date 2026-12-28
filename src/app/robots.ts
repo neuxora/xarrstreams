@@ -19,6 +19,7 @@ export default function robots(): MetadataRoute.Robots {
           "ClaudeBot",
           "Amazonbot",
           "meta-externalagent",
+          "meta-webindexer",
           "OAI-SearchBot",
           "anthropic-ai",
         ],
