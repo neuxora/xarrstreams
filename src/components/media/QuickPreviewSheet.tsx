@@ -5,14 +5,14 @@ import Link from "next/link";
 import {
   Bookmark,
   Check,
-  Clapperboard,
   Download,
   Film,
   Loader2,
   Play,
   Star,
   User,
-  X,
+  Volume2,
+  VolumeX,
 } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -51,7 +51,7 @@ export function QuickPreviewSheet({
   const [inList, setInList] = React.useState(false);
   const [detail, setDetail] = React.useState<PreviewDetailResponse | null>(null);
   const [loadingDetail, setLoadingDetail] = React.useState(false);
-  const [playingTrailer, setPlayingTrailer] = React.useState(false);
+  const [muted, setMuted] = React.useState(true);
 
   React.useEffect(() => {
     setActiveItem(item);
@@ -67,7 +67,7 @@ export function QuickPreviewSheet({
 
   React.useEffect(() => {
     if (!open || !activeItem) return;
-    setPlayingTrailer(false);
+    setMuted(true);
 
     const cacheKey = `${activeItem.mediaType}:${activeItem.id}`;
     const cached = previewCache.get(cacheKey);
@@ -147,154 +147,151 @@ export function QuickPreviewSheet({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="flex max-h-[90dvh] max-w-3xl flex-col gap-0 overflow-y-auto overflow-x-hidden rounded-3xl p-0">
-        {/* Cinematic Hero Banner (Ebenezer style: clean backdrop + dual scrim + official logo) */}
-        <div className="relative min-h-[340px] w-full shrink-0 overflow-hidden bg-[#07080B] sm:min-h-[400px]">
-          {playingTrailer && youtubeKey ? (
-            <div className="relative aspect-[16/9] w-full bg-black">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${youtubeKey}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
-                title={`${activeItem.title} trailer`}
-                allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
-                allowFullScreen
-                className="h-full w-full border-0"
-              />
-              <button
-                type="button"
-                onClick={() => setPlayingTrailer(false)}
-                aria-label="Close trailer"
-                className="absolute left-4 top-4 z-20 inline-flex h-9 items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-3 text-xs font-medium text-white backdrop-blur-md transition-colors hover:bg-black cursor-pointer"
-              >
-                <X className="h-3.5 w-3.5" />
-                {locale === "id" ? "Tutup Trailer" : "Close Trailer"}
-              </button>
-            </div>
+        {/* Cinematic Hero Banner (Ebenezer layout with live auto-play YouTube trailer behind scrim) */}
+        <div className="relative min-h-[360px] w-full shrink-0 overflow-hidden bg-[#07080B] sm:min-h-[420px]">
+          {activeItem.backdropUrl || activeItem.posterUrl ? (
+            <img
+              src={activeItem.backdropUrl || activeItem.posterUrl || ""}
+              alt={activeItem.title}
+              className="absolute inset-0 h-full w-full object-cover object-center"
+            />
           ) : (
-            <>
-              {activeItem.backdropUrl || activeItem.posterUrl ? (
-                <img
-                  src={activeItem.backdropUrl || activeItem.posterUrl || ""}
-                  alt={activeItem.title}
-                  className="absolute inset-0 h-full w-full object-cover object-center"
-                />
+            <div className="absolute inset-0 flex items-center justify-center bg-[#121215]">
+              <Film className="h-12 w-12 text-[#A1A1AA]" strokeWidth={1.5} />
+            </div>
+          )}
+
+          {youtubeKey && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden"
+            >
+              <iframe
+                key={`${youtubeKey}:${muted ? "m" : "u"}`}
+                src={`https://www.youtube-nocookie.com/embed/${youtubeKey}?autoplay=1&mute=${muted ? "1" : "0"}&controls=0&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&fs=0&loop=1&playlist=${youtubeKey}&playsinline=1`}
+                title={`${activeItem.title} trailer`}
+                allow="autoplay; encrypted-media; picture-in-picture"
+                className="pointer-events-none absolute left-1/2 top-1/2 h-[145%] w-[145%] -translate-x-1/2 -translate-y-1/2 border-0"
+              />
+            </div>
+          )}
+
+          {/* Dual cinema scrim: bottom + left so logo, synopsis, and buttons pop cleanly over moving video */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090C14] via-[#090C14]/55 to-black/25"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#090C14]/95 via-[#090C14]/60 to-transparent"
+          />
+
+          {youtubeKey && (
+            <button
+              type="button"
+              onClick={() => setMuted((prev) => !prev)}
+              aria-label={muted ? "Unmute trailer" : "Mute trailer"}
+              title={muted ? "Unmute" : "Mute"}
+              className="absolute bottom-6 right-6 z-20 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-md transition-colors hover:bg-black/85"
+            >
+              {muted ? (
+                <VolumeX className="h-4 w-4" />
               ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-[#121215]">
-                  <Film className="h-12 w-12 text-[#A1A1AA]" strokeWidth={1.5} />
+                <Volume2 className="h-4 w-4" />
+              )}
+            </button>
+          )}
+
+          <div className="relative z-10 flex min-h-[360px] flex-col justify-end px-6 pb-6 pt-16 sm:min-h-[420px] sm:px-8 sm:pb-7">
+            <div className="max-w-lg space-y-3.5 pr-12">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#FAFAFA]/90 tabular-nums">
+                <Badge variant="warm" className="uppercase text-[10px]">
+                  {activeItem.mediaType}
+                </Badge>
+                {activeItem.rating > 0 && (
+                  <span className="inline-flex items-center gap-1 text-[#FACC15]">
+                    <Star className="h-3.5 w-3.5 fill-[#FACC15]" />
+                    {activeItem.rating}
+                  </span>
+                )}
+                {activeItem.year && <span>{activeItem.year}</span>}
+                {detail?.runtimeLabel && (
+                  <span className="text-[#D4D4D8]">{detail.runtimeLabel}</span>
+                )}
+                {resolvedGenres.slice(0, 2).map((genre) => (
+                  <span key={genre} className="text-[#A1A1AA]">
+                    {genre}
+                  </span>
+                ))}
+              </div>
+
+              {resolvedLogo ? (
+                <div className="max-w-[260px] sm:max-w-[300px]">
+                  <img
+                    src={resolvedLogo}
+                    alt={activeItem.title}
+                    className="max-h-20 w-auto object-contain drop-shadow-2xl"
+                  />
+                  <DialogTitle className="sr-only">
+                    {activeItem.title}
+                  </DialogTitle>
                 </div>
+              ) : (
+                <DialogTitle className="font-display text-2xl font-bold leading-tight text-white drop-shadow-lg sm:text-4xl">
+                  {activeItem.title}
+                </DialogTitle>
               )}
 
-              {/* Dual cinema scrim: bottom + left so logo, synopsis, and buttons pop cleanly */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090C14] via-[#090C14]/55 to-black/20"
-              />
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#090C14]/95 via-[#090C14]/60 to-transparent"
-              />
+              <DialogDescription className="line-clamp-3 text-xs leading-relaxed text-[#E4E4E7]/90 sm:text-sm">
+                {resolvedOverview}
+              </DialogDescription>
 
-              <div className="relative z-10 flex min-h-[340px] flex-col justify-end px-6 pb-6 pt-16 sm:min-h-[400px] sm:px-8 sm:pb-7">
-                <div className="max-w-lg space-y-3.5">
-                  <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#FAFAFA]/90 tabular-nums">
-                    <Badge variant="warm" className="uppercase text-[10px]">
-                      {activeItem.mediaType}
-                    </Badge>
-                    {activeItem.rating > 0 && (
-                      <span className="inline-flex items-center gap-1 text-[#FACC15]">
-                        <Star className="h-3.5 w-3.5 fill-[#FACC15]" />
-                        {activeItem.rating}
-                      </span>
-                    )}
-                    {activeItem.year && <span>{activeItem.year}</span>}
-                    {detail?.runtimeLabel && (
-                      <span className="text-[#D4D4D8]">{detail.runtimeLabel}</span>
-                    )}
-                    {resolvedGenres.slice(0, 2).map((genre) => (
-                      <span key={genre} className="text-[#A1A1AA]">
-                        {genre}
-                      </span>
-                    ))}
-                  </div>
+              {resolvedStudio && (
+                <p className="text-[11px] text-[#A1A1AA]">
+                  {t.preview.studioLabel}:{" "}
+                  <span className="text-[#FAFAFA]">{resolvedStudio}</span>
+                </p>
+              )}
 
-                  {resolvedLogo ? (
-                    <div className="max-w-[260px] sm:max-w-[300px]">
-                      <img
-                        src={resolvedLogo}
-                        alt={activeItem.title}
-                        className="max-h-20 w-auto object-contain drop-shadow-2xl"
-                      />
-                      <DialogTitle className="sr-only">
-                        {activeItem.title}
-                      </DialogTitle>
-                    </div>
+              <div className="flex flex-wrap items-center gap-2.5 pt-1">
+                <Button asChild size="default" className="px-5">
+                  <Link
+                    href={watchHref}
+                    prefetch={false}
+                    onClick={() => onOpenChange(false)}
+                  >
+                    <Play className="h-4 w-4 fill-current" strokeWidth={1.75} />
+                    {t.home.play}
+                  </Link>
+                </Button>
+
+                <Button asChild variant="glass">
+                  <Link
+                    href={`${watchHref}?download=1`}
+                    prefetch={false}
+                    onClick={() => onOpenChange(false)}
+                  >
+                    <Download className="h-4 w-4" strokeWidth={1.75} />
+                    {t.preview.download}
+                  </Link>
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="glass"
+                  size="icon"
+                  onClick={handleToggleList}
+                  aria-label={inList ? "Remove from My List" : "Add to My List"}
+                >
+                  {inList ? (
+                    <Check className="h-4 w-4 text-[#10B981]" strokeWidth={2} />
                   ) : (
-                    <DialogTitle className="font-display text-2xl font-bold leading-tight text-white drop-shadow-lg sm:text-4xl">
-                      {activeItem.title}
-                    </DialogTitle>
+                    <Bookmark className="h-4 w-4" strokeWidth={1.75} />
                   )}
-
-                  <DialogDescription className="line-clamp-3 text-xs leading-relaxed text-[#E4E4E7]/90 sm:text-sm">
-                    {resolvedOverview}
-                  </DialogDescription>
-
-                  {resolvedStudio && (
-                    <p className="text-[11px] text-[#A1A1AA]">
-                      {t.preview.studioLabel}:{" "}
-                      <span className="text-[#FAFAFA]">{resolvedStudio}</span>
-                    </p>
-                  )}
-
-                  <div className="flex flex-wrap items-center gap-2.5 pt-1">
-                    <Button asChild size="default" className="px-5">
-                      <Link
-                        href={watchHref}
-                        prefetch={false}
-                        onClick={() => onOpenChange(false)}
-                      >
-                        <Play className="h-4 w-4 fill-current" strokeWidth={1.75} />
-                        {t.home.play}
-                      </Link>
-                    </Button>
-
-                    {youtubeKey && (
-                      <Button
-                        type="button"
-                        variant="glass"
-                        onClick={() => setPlayingTrailer(true)}
-                      >
-                        <Clapperboard className="h-4 w-4" strokeWidth={1.75} />
-                        {t.preview.trailer}
-                      </Button>
-                    )}
-
-                    <Button asChild variant="glass">
-                      <Link
-                        href={`${watchHref}?download=1`}
-                        prefetch={false}
-                        onClick={() => onOpenChange(false)}
-                      >
-                        <Download className="h-4 w-4" strokeWidth={1.75} />
-                        {t.preview.download}
-                      </Link>
-                    </Button>
-
-                    <Button
-                      type="button"
-                      variant="glass"
-                      size="icon"
-                      onClick={handleToggleList}
-                      aria-label={inList ? "Remove from My List" : "Add to My List"}
-                    >
-                      {inList ? (
-                        <Check className="h-4 w-4 text-[#10B981]" strokeWidth={2} />
-                      ) : (
-                        <Bookmark className="h-4 w-4" strokeWidth={1.75} />
-                      )}
-                    </Button>
-                  </div>
-                </div>
+                </Button>
               </div>
-            </>
-          )}
+            </div>
+          </div>
         </div>
 
         {/* Lower Details: Cast, Episodes, and More Like This */}
