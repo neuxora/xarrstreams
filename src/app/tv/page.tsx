@@ -54,7 +54,11 @@ export default async function TvPage() {
   );
 
   return (
-    <div className="space-y-10 pb-24">
+    <div
+      className={
+        heroItems.length > 0 ? "space-y-10 pb-24" : "space-y-10 pb-24 pt-24"
+      }
+    >
       {heroItems.length > 0 && <HeroBanner items={heroItems} />}
 
       {popular.length > 0 && (

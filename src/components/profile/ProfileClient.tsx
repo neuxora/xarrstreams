@@ -415,7 +415,7 @@ export function ProfileClient() {
 
       {/* 3-Tab Workspace */}
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="flex-wrap">
+        <TabsList className="no-scrollbar flex w-full max-w-full flex-nowrap justify-start overflow-x-auto pb-1 sm:inline-flex sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0">
           <TabsTrigger value="overview">{t.profile.tabOverview}</TabsTrigger>
           <TabsTrigger value="badges">
             {t.profile.tabBadges} ({activeBadges.length}/
