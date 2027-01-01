@@ -1,14 +1,16 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
-  // Nama berbeda dan tanpa custom domain: tidak bisa menimpa Worker `xarrstreams` yang live.
+  // Nama berbeda dan domain berbeda: tidak bisa menimpa Worker `xarrstreams` yang live.
   "name": "xarrstreams-tanstack",
   "account_id": "a70eb302894b2948946bcc04d7c99cbe",
   "workers_dev": true,
-  "main": "@tanstack/react-start/server-entry",
+  "main": "./server.ts",
   "compatibility_date": "2026-01-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "placement": { "mode": "smart" },
   "observability": { "enabled": true },
-  // Cache di depan Worker: HIT tidak menjalankan Worker sama sekali.
-  "cache": { "enabled": true }
+  // ID versi menjadi bagian kunci cache, jadi setiap deploy memulai cache baru.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  // Subdomain uji. Cache API tidak berfungsi di workers.dev.
+  "routes": [{ "pattern": "tanstack.neuxie.my.id", "custom_domain": true }]
 }

@@ -1,3 +1,4 @@
+import type { PreviewDetailResponse } from "@/app/api/preview/route";
 import { getCached, setCached } from "@/lib/memory-cache";
 import type {
   AiringScheduleItem,
@@ -667,6 +668,39 @@ export async function getAnimeTrailerKey(id: number): Promise<string | null> {
     return trailer.id;
   }
   return null;
+}
+
+export async function getAnimePreview(id: number): Promise<PreviewDetailResponse> {
+  const [detail, youtubeKey] = await Promise.all([
+    getAnimeDetail(id),
+    getAnimeTrailerKey(id),
+  ]);
+
+  const totalEps = Math.min(detail?.availableEpisodes || 0, 12);
+  const episodes = Array.from({ length: totalEps }, (_, i) => ({
+    number: i + 1,
+    name: `Episode ${i + 1}`,
+    runtime: detail?.duration ?? null,
+  }));
+
+  const runtimeLabel =
+    detail?.availableEpisodes && detail.availableEpisodes > 0
+      ? `${detail.availableEpisodes} Ep${detail.duration ? ` · ${detail.duration}m` : ""}`
+      : detail?.duration
+        ? `${detail.duration}m`
+        : null;
+
+  return {
+    youtubeKey,
+    logoUrl: null,
+    overview: detail?.overview || "",
+    runtimeLabel,
+    studio: detail?.studio || null,
+    genres: detail?.genres || [],
+    cast: [],
+    episodes,
+    recommendations: detail?.recommendations.slice(0, 6) || [],
+  };
 }
 
 const ANIME_HUB_CORE_QUERY = `

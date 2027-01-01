@@ -25,6 +25,7 @@ import { Badge } from "@/components/ui/badge";
 import { OPEN_COMMAND_EVENT } from "@/components/layout/Navbar";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { searchAniList } from "@/lib/anilist";
+import { fetchRandomPick } from "@/lib/random-pick";
 import type { MediaItem } from "@/types/media";
 
 interface SearchResponse {
@@ -124,11 +125,7 @@ export function CommandSearch({
 
   const handleSurpriseMe = async () => {
     try {
-      const res = await fetch("/api/random");
-      const data = (await res.json()) as {
-        item?: MediaItem | null;
-        watchHref?: string;
-      };
+      const data = await fetchRandomPick();
       if (data.item) {
         toast.success(`${t.search.pickedToastPrefix} "${data.item.title}"`);
       }

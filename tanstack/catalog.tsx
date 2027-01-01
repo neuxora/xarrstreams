@@ -1,3 +1,4 @@
+import { ClientOnly } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
@@ -75,15 +76,15 @@ export function CatalogPage({
         />
       )}
 
-      {topRated.length > 0 && (
-        <MediaCarousel title="Highest Rated" items={topRated.slice(0, 16)} />
-      )}
-      {genreRows.map(
-        (row) =>
-          row.items.length > 0 && (
-            <MediaCarousel key={row.title} title={row.title} items={row.items.slice(0, 16)} />
-          )
-      )}
+      {/* Di bawah layar dan tak terlihat sebelum JS jalan; grid katalog di bawahnya tetap dari server. */}
+      <ClientOnly>
+        {[{ title: "Highest Rated", items: topRated }, ...genreRows].map(
+          (row) =>
+            row.items.length > 0 && (
+              <MediaCarousel key={row.title} title={row.title} items={row.items.slice(0, 16)} />
+            )
+        )}
+      </ClientOnly>
 
       <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-8">
         <CatalogHeader kind={mediaType === "tv" ? "tv" : "movies"} />

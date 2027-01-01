@@ -8,6 +8,7 @@ import {
   getMyList,
   STORAGE_SYNC_EVENT,
 } from "@/lib/storage";
+import { getAnimeDetail } from "@/lib/anilist";
 import type { MediaItem, MediaType } from "@/types/media";
 
 interface SeedTitle {
@@ -66,12 +67,16 @@ export function BecauseYouWatchedRow() {
     let cancelled = false;
     const controller = new AbortController();
 
-    fetch(
-      `/api/recommendations?type=${seedType}&id=${seedId}`,
-      { signal: controller.signal }
-    )
-      .then((res) => (res.ok ? res.json() : { items: [] }))
-      .then((data: { items?: MediaItem[] }) => {
+    // AniList memblokir Cloudflare Workers, jadi data anime diambil langsung dari browser.
+    const request: Promise<{ items?: MediaItem[] }> =
+      seedType === "anime"
+        ? getAnimeDetail(seedId).then((detail) => ({ items: detail?.recommendations }))
+        : fetch(`/api/recommendations?type=${seedType}&id=${seedId}`, {
+            signal: controller.signal,
+          }).then((res) => (res.ok ? res.json() : { items: [] }));
+
+    request
+      .then((data) => {
         if (!cancelled && Array.isArray(data.items)) {
           setItems(data.items.slice(0, 14));
         }

@@ -13,12 +13,12 @@ const responseHeaders = createMiddleware().server(async ({ next }) => {
   const result = await next();
   const { headers } = result.response;
   for (const [name, value] of Object.entries(HEADERS)) headers.set(name, value);
-  // Tanpa header ini Workers Cache menyimpan respons 200 selama 2 jam, termasuk /api/random.
+  // Yang tidak mengatur cache sendiri tidak boleh disimpan, juga oleh browser.
   if (!headers.has("Cache-Control")) headers.set("Cache-Control", "no-store");
   return result;
 });
 
-/** Query ikut menjadi kunci Workers Cache, jadi setiap ?fbclid=... akan merender halaman dari awal. */
+/** Query ikut menjadi kunci cache, jadi setiap ?fbclid=... akan merender halaman dari awal. */
 const cleanUrl = createMiddleware().server(({ next, request }) => {
   const location = request.method === "GET" ? stripTracking(request.url) : null;
   if (!location) return next();

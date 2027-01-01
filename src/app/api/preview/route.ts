@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAnimeDetail, getAnimeTrailerKey } from "@/lib/anilist";
+import { getAnimePreview } from "@/lib/anilist";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   getMovieDetail,
@@ -136,37 +136,7 @@ export async function GET(request: Request) {
       });
     }
 
-    // Anime
-    const [detail, youtubeKey] = await Promise.all([
-      getAnimeDetail(id),
-      getAnimeTrailerKey(id),
-    ]);
-
-    const totalEps = Math.min(detail?.availableEpisodes || 0, 12);
-    const episodes = Array.from({ length: totalEps }, (_, i) => ({
-      number: i + 1,
-      name: `Episode ${i + 1}`,
-      runtime: detail?.duration ?? null,
-    }));
-
-    const runtimeLabel =
-      detail?.availableEpisodes && detail.availableEpisodes > 0
-        ? `${detail.availableEpisodes} Ep${detail.duration ? ` · ${detail.duration}m` : ""}`
-        : detail?.duration
-          ? `${detail.duration}m`
-          : null;
-
-    const payload: PreviewDetailResponse = {
-      youtubeKey,
-      logoUrl: null,
-      overview: detail?.overview || "",
-      runtimeLabel,
-      studio: detail?.studio || null,
-      genres: detail?.genres || [],
-      cast: [],
-      episodes,
-      recommendations: detail?.recommendations.slice(0, 6) || [],
-    };
+    const payload = await getAnimePreview(id);
 
     return NextResponse.json(payload, {
       headers: {

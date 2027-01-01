@@ -10,6 +10,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { getAnimeTrailerKey } from "@/lib/anilist";
 import type { MediaType } from "@/types/media";
 
 interface TrailerModalProps {
@@ -38,9 +39,16 @@ export function TrailerModal({
     let cancelled = false;
     setLoading(true);
 
-    fetch(`/api/trailer?type=${mediaType}&id=${id}`)
-      .then((res) => (res.ok ? res.json() : { youtubeKey: null }))
-      .then((data: { youtubeKey?: string | null }) => {
+    // AniList memblokir Cloudflare Workers, jadi data anime diambil langsung dari browser.
+    const request: Promise<{ youtubeKey?: string | null }> =
+      mediaType === "anime"
+        ? getAnimeTrailerKey(id).then((youtubeKey) => ({ youtubeKey }))
+        : fetch(`/api/trailer?type=${mediaType}&id=${id}`).then((res) =>
+            res.ok ? res.json() : { youtubeKey: null }
+          );
+
+    request
+      .then((data) => {
         if (!cancelled) {
           setYoutubeKey(data.youtubeKey || null);
           setFetchedFor(targetKey);

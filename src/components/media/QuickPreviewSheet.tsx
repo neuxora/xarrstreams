@@ -30,6 +30,7 @@ import {
   STORAGE_SYNC_EVENT,
   toggleMyListItem,
 } from "@/lib/storage";
+import { getAnimePreview } from "@/lib/anilist";
 import type { PreviewDetailResponse } from "@/app/api/preview/route";
 import type { MediaItem } from "@/types/media";
 
@@ -88,11 +89,16 @@ export function QuickPreviewSheet({
     setDetail(null);
     setLoadingDetail(true);
 
-    fetch(
-      `/api/preview?type=${encodeURIComponent(activeItem.mediaType)}&id=${activeItem.id}`,
-      { signal: controller.signal }
-    )
-      .then((res) => (res.ok ? (res.json() as Promise<PreviewDetailResponse>) : null))
+    // AniList memblokir Cloudflare Workers, jadi data anime diambil langsung dari browser.
+    const request: Promise<PreviewDetailResponse | null> =
+      activeItem.mediaType === "anime"
+        ? getAnimePreview(activeItem.id)
+        : fetch(
+            `/api/preview?type=${encodeURIComponent(activeItem.mediaType)}&id=${activeItem.id}`,
+            { signal: controller.signal }
+          ).then((res) => (res.ok ? res.json() : null));
+
+    request
       .then((data) => {
         if (controller.signal.aborted) return;
         if (data) {

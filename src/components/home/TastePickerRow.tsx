@@ -12,6 +12,7 @@ import {
   saveTasteGenres,
   STORAGE_SYNC_EVENT,
 } from "@/lib/storage";
+import { fetchRandomPick } from "@/lib/random-pick";
 import { cn } from "@/lib/utils";
 import type { MediaItem } from "@/types/media";
 
@@ -91,15 +92,7 @@ export function TastePickerRow() {
   const handleSurpriseMe = async () => {
     setPickingRandom(true);
     try {
-      const qs =
-        selectedIds.length > 0
-          ? `?genres=${encodeURIComponent(selectedIds.join(","))}`
-          : "";
-      const res = await fetch(`/api/random${qs}`);
-      const data = (await res.json()) as {
-        item?: MediaItem | null;
-        watchHref?: string;
-      };
+      const data = await fetchRandomPick(selectedIds);
       if (data.item) {
         toast.success(`Picked "${data.item.title}" for you`);
       }
