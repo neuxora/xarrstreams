@@ -65,6 +65,52 @@ export function getSubtitleLanguageLabel(raw: string): string {
   return raw ? raw.toUpperCase() : "Unknown";
 }
 
+/**
+ * Dipanggil dari browser, bukan server: OpenSubtitles membatasi permintaan per IP, dan IP keluar
+ * Worker dipakai bersama banyak situs sehingga selalu dijawab 429.
+ */
+export async function fetchOpenSubtitlesTracks(
+  mediaType: "movie" | "tv",
+  imdbId: string,
+  season: number,
+  episode: number
+): Promise<SubtitleTrack[]> {
+  const path =
+    mediaType === "movie" ? `movie/${imdbId}` : `series/${imdbId}:${season}:${episode}`;
+  const res = await fetch(`https://opensubtitles-v3.strem.io/subtitles/${path}.json`, {
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`OpenSubtitles HTTP ${res.status}`);
+
+  const json = (await res.json()) as {
+    subtitles?: Array<{ id?: string; url?: string; lang?: string } | null>;
+  };
+  const items = Array.isArray(json.subtitles) ? json.subtitles : [];
+  return items.flatMap((item, index) => {
+    if (typeof item?.url !== "string" || !item.url.startsWith("https://")) return [];
+    const lang = normalizeSubtitleLangCode(item.lang || "");
+    return {
+      id: `os-${item.id || `${lang}-${index + 1}`}`,
+      lang,
+      langLabel: getSubtitleLanguageLabel(item.lang || lang),
+      url: item.url,
+      source: "opensubtitles" as const,
+    };
+  });
+}
+
+/** Bahasa pilihan dulu, lalu Indonesia, Inggris, Melayu, sisanya. Maksimal 60. */
+export function rankSubtitleTracks(tracks: SubtitleTrack[], lang: string): SubtitleTrack[] {
+  const order = [normalizeSubtitleLangCode(lang), "id", "en", "ms"];
+  const score = (track: SubtitleTrack) => {
+    const rank = order.indexOf(track.lang);
+    return (rank < 0 ? order.length : rank) * 2 + (track.source === "wyzie" ? 0 : 1);
+  };
+  return [...tracks]
+    .sort((a, b) => score(a) - score(b) || a.langLabel.localeCompare(b.langLabel))
+    .slice(0, 60);
+}
+
 export function parseTimestampToSeconds(raw: string): number | null {
   const cleaned = raw.trim().replace(",", ".");
   const match = cleaned.match(/^(?:(\d{1,3}):)?(\d{1,2}):(\d{1,2})\.(\d{1,3})$/);

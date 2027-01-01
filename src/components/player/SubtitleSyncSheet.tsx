@@ -28,9 +28,11 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import {
+  fetchOpenSubtitlesTracks,
   formatOffsetSec,
   MAX_SUBTITLE_FILE_BYTES,
   parseSubtitleText,
+  rankSubtitleTracks,
   SUBTITLE_LANGUAGES,
   type SubtitleCue,
   type SubtitleSize,
@@ -121,8 +123,21 @@ export function SubtitleSyncSheet({
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
-      const data = (await res.json()) as { tracks?: SubtitleTrack[] };
-      const list = Array.isArray(data.tracks) ? data.tracks : [];
+      const data = (await res.json()) as {
+        imdbId: string | null;
+        tracks?: SubtitleTrack[];
+      };
+      const found = Array.isArray(data.tracks) ? data.tracks : [];
+      if (data.imdbId) {
+        try {
+          found.push(
+            ...(await fetchOpenSubtitlesTracks(mediaType, data.imdbId, season, episode))
+          );
+        } catch (error) {
+          if (found.length === 0) throw error;
+        }
+      }
+      const list = rankSubtitleTracks(found, lang);
       setTracks(list);
       if (list.length === 0) {
         toast.info("Subtitle tidak ditemukan. Coba upload file .srt atau .vtt.");

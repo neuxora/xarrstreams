@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  fetchOpenSubtitlesTracks,
   findActiveCues,
   formatOffsetSec,
   normalizeSubtitleLangCode,
   parseSubtitleText,
   parseTimestampToSeconds,
+  rankSubtitleTracks,
 } from "../src/lib/subtitles.ts";
 
 test("parseTimestampToSeconds handles SRT comma and VTT dot formats", () => {
@@ -72,4 +74,29 @@ test("formatOffsetSec and normalizeSubtitleLangCode format cleanly", () => {
   assert.equal(formatOffsetSec(-0.5), "-0.5s");
   assert.equal(normalizeSubtitleLangCode("ind"), "id");
   assert.equal(normalizeSubtitleLangCode("eng"), "en");
+});
+
+test("OpenSubtitles: alamat TV benar, entri rusak dibuang, 429 dianggap gagal", async (t) => {
+  let asked;
+  const reply = (body, status = 200) =>
+    t.mock.method(globalThis, "fetch", async (url) => {
+      asked = url;
+      return new Response(JSON.stringify(body), { status });
+    });
+  reply({ subtitles: [{ id: "1", url: "https://a/1", lang: "ind" }, null, { url: "http://a/2", lang: "eng" }] });
+  const tracks = await fetchOpenSubtitlesTracks("tv", "tt1", 2, 3);
+  assert.equal(asked, "https://opensubtitles-v3.strem.io/subtitles/series/tt1:2:3.json");
+  assert.deepEqual(tracks.map((x) => [x.id, x.lang]), [["os-1", "id"]]);
+
+  reply({}, 429);
+  await assert.rejects(fetchOpenSubtitlesTracks("movie", "tt1", 1, 1), /429/);
+});
+
+test("rankSubtitleTracks: bahasa pilihan dulu, Wyzie sebelum OpenSubtitles", () => {
+  const track = (lang, source) => ({ id: lang + source, lang, langLabel: lang, url: "https://a", source });
+  const ranked = rankSubtitleTracks(
+    [track("fr", "wyzie"), track("id", "opensubtitles"), track("ja", "opensubtitles"), track("id", "wyzie"), track("en", "wyzie")],
+    "ja"
+  );
+  assert.deepEqual(ranked.map((x) => x.id), ["jaopensubtitles", "idwyzie", "idopensubtitles", "enwyzie", "frwyzie"]);
 });

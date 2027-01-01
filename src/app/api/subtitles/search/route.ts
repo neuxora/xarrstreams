@@ -21,12 +21,6 @@ const searchQuerySchema = z.object({
     .optional(),
 });
 
-interface StremioSubtitleItem {
-  id?: string;
-  url?: string;
-  lang?: string;
-}
-
 interface WyzieSubtitleItem {
   id?: string;
   url?: string;
@@ -35,47 +29,6 @@ interface WyzieSubtitleItem {
   format?: string;
   ai?: boolean;
   source?: string;
-}
-
-async function fetchOpenSubtitlesTracks(
-  mediaType: "movie" | "tv",
-  imdbId: string,
-  season: number,
-  episode: number
-): Promise<SubtitleTrack[]> {
-  const endpoint =
-    mediaType === "movie"
-      ? `https://opensubtitles-v3.strem.io/subtitles/movie/${encodeURIComponent(imdbId)}.json`
-      : `https://opensubtitles-v3.strem.io/subtitles/series/${encodeURIComponent(`${imdbId}:${season}:${episode}`)}.json`;
-
-  const res = await fetch(endpoint, {
-    headers: {
-      Accept: "application/json",
-      "User-Agent": "XarrStreams/1.0",
-    },
-    next: { revalidate: 3600 },
-  });
-  if (!res.ok) return [];
-
-  const json = (await res.json()) as { subtitles?: StremioSubtitleItem[] };
-  const rawItems = Array.isArray(json.subtitles) ? json.subtitles : [];
-  const tracks: SubtitleTrack[] = [];
-
-  for (const item of rawItems) {
-    if (!item || typeof item.url !== "string" || !item.url.startsWith("https://")) {
-      continue;
-    }
-    const code = normalizeSubtitleLangCode(item.lang || "");
-    tracks.push({
-      id: `os-${String(item.id || `${code}-${tracks.length + 1}`)}`,
-      lang: code,
-      langLabel: getSubtitleLanguageLabel(item.lang || code),
-      url: item.url,
-      source: "opensubtitles",
-    });
-  }
-
-  return tracks;
 }
 
 async function fetchWyzieTracks(params: {
@@ -91,6 +44,7 @@ async function fetchWyzieTracks(params: {
     id: imdbId,
     format: "srt",
     sort: "downloads",
+    key: apiKey,
   });
   if (mediaType === "tv") {
     query.set("season", String(season));
@@ -103,12 +57,12 @@ async function fetchWyzieTracks(params: {
   const res = await fetch(`https://sub.wyzie.io/search?${query.toString()}`, {
     headers: {
       Accept: "application/json",
-      "X-Wyzie-Key": apiKey,
       "User-Agent": "XarrStreams/1.0",
     },
-    next: { revalidate: 3600 },
+    signal: AbortSignal.timeout(8_000),
   });
-  if (!res.ok) return [];
+  if (res.status === 404) return [];
+  if (!res.ok) throw new Error(`Wyzie HTTP ${res.status}`);
 
   const raw = (await res.json()) as unknown;
   const items = Array.isArray(raw) ? (raw as WyzieSubtitleItem[]) : [];
@@ -121,13 +75,16 @@ async function fetchWyzieTracks(params: {
     if (item.ai === true || item.source === "ai") {
       continue;
     }
+    // Alamat ini dikirim ke browser, jadi kunci API tidak boleh ikut.
+    const url = new URL(item.url);
+    url.searchParams.delete("key");
     const rawLang = item.language || "";
     const code = normalizeSubtitleLangCode(rawLang);
     tracks.push({
       id: `wy-${String(item.id || `${code}-${tracks.length + 1}`)}`,
       lang: code,
       langLabel: item.display?.trim() || getSubtitleLanguageLabel(rawLang || code),
-      url: item.url,
+      url: url.toString(),
       source: "wyzie",
     });
   }
@@ -177,68 +134,36 @@ export async function GET(request: Request) {
       );
     }
 
-    const tasks: Array<Promise<SubtitleTrack[]>> = [
-      fetchOpenSubtitlesTracks(mediaType, imdbId, season, episode),
-    ];
+    let tracks: SubtitleTrack[] = [];
+    let failed = false;
     if (wyzieKey) {
-      tasks.push(
-        fetchWyzieTracks({
+      try {
+        tracks = await fetchWyzieTracks({
           mediaType,
           imdbId,
           season,
           episode,
           lang,
           apiKey: wyzieKey,
-        })
-      );
-    }
-
-    const settled = await Promise.allSettled(tasks);
-    const combined: SubtitleTrack[] = [];
-    for (const result of settled) {
-      if (result.status === "fulfilled") {
-        combined.push(...result.value);
+        });
+      } catch (error) {
+        failed = true;
+        // Hanya pesannya: alamat permintaan memuat kunci API.
+        console.warn("Wyzie:", error instanceof Error ? error.message : "gagal");
       }
     }
 
-    const targetLang = lang ? normalizeSubtitleLangCode(lang) : null;
-    const scoreTrack = (track: SubtitleTrack): number => {
-      const langRank =
-        targetLang && track.lang === targetLang
-          ? 0
-          : track.lang === "id"
-            ? 10
-            : track.lang === "en"
-              ? 20
-              : track.lang === "ms"
-                ? 30
-                : 40;
-      const sourceRank = track.source === "wyzie" ? 0 : 1;
-      return langRank + sourceRank;
-    };
-
-    const sorted = combined
-      .sort(
-        (a, b) =>
-          scoreTrack(a) - scoreTrack(b) || a.langLabel.localeCompare(b.langLabel)
-      )
-      .slice(0, 60);
-
+    // Kegagalan tidak disimpan di cache, supaya pencarian berikutnya mencoba lagi.
     return NextResponse.json(
+      { imdbId, tracks },
       {
-        imdbId,
-        providers: {
-          wyzie: Boolean(wyzieKey),
-          opensubtitles: true,
-        },
-        tracks: sorted,
-      },
-      {
-        headers: {
-          "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=43200",
-          "Cloudflare-CDN-Cache-Control":
-            "public, max-age=3600, stale-while-revalidate=43200",
-        },
+        headers: failed
+          ? { "Cache-Control": "no-store" }
+          : {
+              "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=43200",
+              "Cloudflare-CDN-Cache-Control":
+                "public, max-age=3600, stale-while-revalidate=43200",
+            },
       }
     );
   } catch {
