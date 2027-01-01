@@ -15,6 +15,8 @@ const eslintConfig = [
       ".next/**",
       ".open-next/**",
       ".wrangler/**",
+      "dist/**",
+      "tanstack/routeTree.gen.ts",
       "out/**",
       "build/**",
       "storybook-static/**",
@@ -25,6 +27,7 @@ const eslintConfig = [
     ],
   },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
+  { files: ["tanstack/**"], rules: { "@next/next/no-head-element": "off" } },
   {
     rules: {
       "@typescript-eslint/no-explicit-any": "error",
