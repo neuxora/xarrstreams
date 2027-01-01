@@ -118,6 +118,21 @@ const SEASONS: { value: AnimeSeason; label: string }[] = [
   { value: "FALL", label: "Fall" },
 ];
 
+function AniListBusy({ onRetry }: { onRetry: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div
+      role="status"
+      className="flex flex-col items-start gap-4 rounded-xl border border-white/[0.08] bg-[#121215] p-6 text-sm text-[#A1A1AA]"
+    >
+      <p>{t.anime.busy}</p>
+      <Button type="button" variant="secondary" onClick={onRetry}>
+        {t.anime.tryAgain}
+      </Button>
+    </div>
+  );
+}
+
 interface AnimeHubClientProps {
   initialTrending: MediaItem[];
   airingToday: AiringScheduleItem[];
@@ -149,6 +164,10 @@ export function AnimeHubClient({
     animeMovies,
   });
   const [loadingFallback, setLoadingFallback] = React.useState(false);
+  const [hubFailed, setHubFailed] = React.useState(false);
+  const [hubAttempt, setHubAttempt] = React.useState(0);
+  const [seasonalFailed, setSeasonalFailed] = React.useState(false);
+  const [studioFailed, setStudioFailed] = React.useState(false);
   const [selectedSeason, setSelectedSeason] =
     React.useState<AnimeSeason>(initialSeason);
   const [selectedYear, setSelectedYear] = React.useState<string>(
@@ -180,6 +199,7 @@ export function AnimeHubClient({
     if (initialTrending.length > 0 || topAllTime.length > 0) return;
     let cancelled = false;
     setLoadingFallback(true);
+    setHubFailed(false);
 
     getAnimeHubData(initialYear, ["MAPPA"])
       .then((data) => {
@@ -208,9 +228,13 @@ export function AnimeHubClient({
               },
             }));
           }
+        } else {
+          setHubFailed(true);
         }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!cancelled) setHubFailed(true);
+      })
       .finally(() => {
         if (!cancelled) setLoadingFallback(false);
       });
@@ -218,7 +242,7 @@ export function AnimeHubClient({
     return () => {
       cancelled = true;
     };
-  }, [initialTrending.length, initialYear, topAllTime.length]);
+  }, [hubAttempt, initialTrending.length, initialYear, topAllTime.length]);
 
   const loadSeasonal = async (
     season: AnimeSeason,
@@ -227,6 +251,7 @@ export function AnimeHubClient({
     format: AnimeFormatFilter
   ) => {
     const key = makeSeasonalKey(season, yearStr, sort, format);
+    setSeasonalFailed(false);
     if (seasonalCacheRef.current[key]) {
       seasonalReqRef.current += 1;
       setSeasonalLoading(false);
@@ -257,7 +282,7 @@ export function AnimeHubClient({
         },
       }));
     } catch {
-      // Leave empty state on transient error
+      if (seasonalReqRef.current === reqId) setSeasonalFailed(true);
     } finally {
       if (seasonalReqRef.current === reqId) {
         setSeasonalLoading(false);
@@ -335,6 +360,7 @@ export function AnimeHubClient({
 
   const handleSelectStudio = async (studio: string) => {
     setSelectedStudio(studio);
+    setStudioFailed(false);
     const existing = studioCache[studio];
     if (existing && existing.items.length > 0) {
       studioReqRef.current += 1;
@@ -359,7 +385,7 @@ export function AnimeHubClient({
         },
       }));
     } catch {
-      // Leave empty state on transient error
+      if (studioReqRef.current === reqId) setStudioFailed(true);
     } finally {
       if (studioReqRef.current === reqId) {
         setStudioLoading(false);
@@ -411,6 +437,14 @@ export function AnimeHubClient({
     { length: Math.max(1, initialYear - 2015 + 1) },
     (_, idx) => initialYear - idx
   );
+
+  if (hubFailed) {
+    return (
+      <div className="px-4 pb-20 pt-28 sm:px-8">
+        <AniListBusy onRetry={() => setHubAttempt((n) => n + 1)} />
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-10 pb-20">
@@ -594,6 +628,8 @@ export function AnimeHubClient({
                       </InfiniteScrollSentinel>
                     )}
                   </div>
+                ) : seasonalFailed ? (
+                  <AniListBusy onRetry={() => handleSeasonalChange({})} />
                 ) : (
                   <div className="rounded-xl border border-white/[0.08] bg-[#121215] p-6 text-sm text-[#A1A1AA]">
                     {t.anime.noSeasonal}
@@ -717,6 +753,8 @@ export function AnimeHubClient({
               </InfiniteScrollSentinel>
             )}
           </div>
+        ) : studioFailed ? (
+          <AniListBusy onRetry={() => void handleSelectStudio(selectedStudio)} />
         ) : (
           <div className="rounded-xl border border-white/[0.08] bg-[#121215] p-6 text-sm text-[#A1A1AA]">
             {t.anime.noStudioTitles}

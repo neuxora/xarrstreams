@@ -94,21 +94,21 @@ export function CommandSearch({
           return;
         }
         const data = (await res.json()) as SearchResponse;
-        let animeList = data.anime || [];
-        if (animeList.length === 0 && !controller.signal.aborted) {
-          animeList = await searchAniList(trimmed, 1, 8);
-        }
-        if (!controller.signal.aborted) {
-          setResults({
-            movies: data.movies || [],
-            tv: data.tv || [],
-            anime: animeList,
-          });
-        }
+        const movies = data.movies || [];
+        const tv = data.tv || [];
+        const anime = data.anime || [];
+        if (controller.signal.aborted) return;
+        setResults({ movies, tv, anime });
+        if (anime.length > 0) return;
+
+        // Film dan TV tampil dulu; AniList bisa lambat atau membatasi permintaan.
+        if (movies.length + tv.length > 0) setLoading(false);
+        const found = await searchAniList(trimmed, 1, 8);
+        if (!controller.signal.aborted) setResults({ movies, tv, anime: found });
       } catch {
         // Ignore abort errors
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     }, 350);
 

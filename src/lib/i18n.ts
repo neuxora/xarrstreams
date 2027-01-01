@@ -109,6 +109,8 @@ export interface Messages {
     loadMore: string;
     loading: string;
     noSeasonal: string;
+    busy: string;
+    tryAgain: string;
     exploreByStudio: string;
     studiosCountSuffix: string;
     moreStudios: string;
@@ -429,6 +431,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       loadMore: "Muat Lebih Banyak",
       loading: "Memuat...",
       noSeasonal: "Belum ada anime musiman untuk filter ini.",
+      busy: "Data anime belum bisa dimuat karena AniList sedang membatasi permintaan. Tunggu sekitar satu menit, lalu coba lagi.",
+      tryAgain: "Coba lagi",
       exploreByStudio: "Jelajahi per Studio",
       studiosCountSuffix: "Studio",
       moreStudios: "Studio Lainnya",
@@ -758,6 +762,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       loadMore: "Load More",
       loading: "Loading...",
       noSeasonal: "No seasonal titles available for these filters.",
+      busy: "Anime data could not be loaded because AniList is limiting requests. Wait about a minute, then try again.",
+      tryAgain: "Try again",
       exploreByStudio: "Explore by Studio",
       studiosCountSuffix: "Studios",
       moreStudios: "More Studios",

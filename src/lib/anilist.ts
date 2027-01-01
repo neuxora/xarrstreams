@@ -1,4 +1,5 @@
 import type { PreviewDetailResponse } from "@/app/api/preview/route";
+import { readAnswer, saveAnswer, storeKey } from "@/lib/anilist-store";
 import { getCached, setCached } from "@/lib/memory-cache";
 import type {
   AiringScheduleItem,
@@ -38,11 +39,16 @@ function getRetryDelayMs(res: Response, attempt: number): number {
 async function fetchAniList<T>(
   query: string,
   variables: Record<string, unknown> = {},
-  ttlSeconds = 1800
+  ttlSeconds = 1800,
+  persist = true
 ): Promise<T | null> {
   const cacheKey = `anilist:${query.slice(0, 64)}:${JSON.stringify(variables)}`;
   const cached = getCached<T>(cacheKey);
   if (cached !== null) return cached;
+
+  const key = storeKey(query, variables);
+  const stored = persist ? await readAnswer<T>(key) : null;
+  if (stored && Date.now() - stored.savedAt < ttlSeconds * 1000) return stored.data;
 
   const body = JSON.stringify({ query, variables });
 
@@ -64,6 +70,9 @@ async function fetchAniList<T>(
       });
 
       if (res.status === 429 || res.status >= 500) {
+        if (stored) return stored.data;
+        // Batas AniList bisa 60 detik; mencoba lagi sebelum itu hanya membuat pengunjung menunggu.
+        if (Number(res.headers.get("retry-after")) > 5) return null;
         if (attempt < 2) {
           await sleep(getRetryDelayMs(res, attempt));
           continue;
@@ -75,9 +84,11 @@ async function fetchAniList<T>(
       const json = (await res.json()) as { data?: T };
       if (json.data) {
         setCached(cacheKey, json.data, ttlSeconds);
+        if (persist) void saveAnswer(key, json.data);
       }
       return json.data ?? null;
     } catch {
+      if (stored) return stored.data;
       if (attempt < 2) {
         await sleep(attempt === 0 ? 1200 : 2500);
         continue;
@@ -268,6 +279,7 @@ export async function getSeasonalAnimePage(params: {
       media?: RawAniListMedia[];
     } | null;
   }>(SEASONAL_PAGE_QUERY, variables, 3600);
+  if (!data && variables.page === 1) throw new Error("AniList unavailable");
 
   return {
     items: (data?.Page?.media || []).map(mapAniListMedia),
@@ -463,6 +475,7 @@ export async function getAnimeByStudioPage(
       } | null;
     } | null;
   }>(STUDIO_PAGE_QUERY, { search: studioName, page, perPage }, 3600);
+  if (!data && page === 1) throw new Error("AniList unavailable");
 
   const media = data?.Studio?.media;
   const items = (media?.nodes || [])
@@ -505,7 +518,8 @@ export async function searchAniList(
   const data = await fetchAniList<{ Page?: { media?: RawAniListMedia[] } }>(
     SEARCH_ANIME_QUERY,
     { search: query, page, perPage },
-    300
+    300,
+    false
   );
   return (data?.Page?.media || []).map(mapAniListMedia);
 }
