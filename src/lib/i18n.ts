@@ -110,6 +110,8 @@ export interface Messages {
     loading: string;
     noSeasonal: string;
     busy: string;
+    backupNotice: string;
+    backupTitle: string;
     tryAgain: string;
     exploreByStudio: string;
     studiosCountSuffix: string;
@@ -432,6 +434,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       loading: "Memuat...",
       noSeasonal: "Belum ada anime musiman untuk filter ini.",
       busy: "Data anime belum bisa dimuat karena AniList sedang membatasi permintaan. Tunggu sekitar satu menit, lalu coba lagi.",
+      backupNotice: "AniList sedang tidak bisa diakses, jadi jadwal tayang, daftar musim, dan studio belum tersedia. Sementara ini kami tampilkan anime populer dari TMDB.",
+      backupTitle: "Anime Populer",
       tryAgain: "Coba lagi",
       exploreByStudio: "Jelajahi per Studio",
       studiosCountSuffix: "Studio",
@@ -763,6 +767,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       loading: "Loading...",
       noSeasonal: "No seasonal titles available for these filters.",
       busy: "Anime data could not be loaded because AniList is limiting requests. Wait about a minute, then try again.",
+      backupNotice: "AniList is unavailable right now, so the airing schedule, seasons, and studios can't be shown. Here are popular anime from TMDB in the meantime.",
+      backupTitle: "Popular Anime",
       tryAgain: "Try again",
       exploreByStudio: "Explore by Studio",
       studiosCountSuffix: "Studios",

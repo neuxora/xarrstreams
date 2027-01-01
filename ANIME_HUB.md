@@ -45,7 +45,7 @@ Tambahkan menu **`Anime`** di `Navbar.tsx` sejajar dengan `Home`, `Movies`, `TV`
 
 Endpoint: `POST https://graphql.anilist.co` (Header `Content-Type: application/json`).
 
-Semua query dikirim **dari browser** lewat `fetchAniList()`, karena AniList menolak Cloudflare Workers (403). Batas AniList adalah 30 request per menit per IP. Jawaban disimpan di browser (`src/lib/anilist-store.ts`) dan dipakai lagi saat AniList gagal; setelah 429, permintaan berhenti sampai batasnya pulih.
+Semua query dikirim **dari browser** lewat `fetchAniList()`, karena AniList menolak Cloudflare Workers (403). Batas AniList adalah 30 request per menit per IP. Jawaban disimpan di browser (`src/lib/anilist-store.ts`) dan dipakai lagi saat AniList gagal; setelah 429, permintaan berhenti sampai batasnya pulih. Kalau data awal `/anime` tetap gagal dan tidak ada jawaban tersimpan, halaman menampilkan anime populer dari TMDB lewat satu panggilan `/api/discover` (dibuka di halaman nonton TV, tanpa SUB/DUB).
 
 ### 3.1 Trending & Seasonal Anime
 ```graphql

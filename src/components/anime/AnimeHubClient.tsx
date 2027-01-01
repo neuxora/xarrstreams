@@ -25,6 +25,7 @@ import {
   type AnimeSeason,
   type AnimeSeasonSort,
 } from "@/lib/anilist";
+import { getCached, setCached } from "@/lib/memory-cache";
 import { cn } from "@/lib/utils";
 import type { AiringScheduleItem, MediaItem } from "@/types/media";
 
@@ -116,14 +117,36 @@ const SEASONS: { value: AnimeSeason; label: string }[] = [
   { value: "FALL", label: "Fall" },
 ];
 
-function AniListBusy({ onRetry }: { onRetry: () => void }) {
+/** Animasi Jepang populer dari TMDB, hanya diminta saat AniList gagal. Tidak pernah melempar galat. */
+async function getBackupAnime(): Promise<MediaItem[]> {
+  const url = "/api/discover?mediaType=tv&genre=16&country=JP&minRating=7";
+  const cached = getCached<MediaItem[]>(url);
+  if (cached) return cached;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return [];
+    const { results = [] } = (await res.json()) as { results?: MediaItem[] };
+    if (results.length > 0) setCached(url, results, 3600);
+    return results;
+  } catch {
+    return [];
+  }
+}
+
+function AniListBusy({
+  message,
+  onRetry,
+}: {
+  message?: string;
+  onRetry: () => void;
+}) {
   const { t } = useI18n();
   return (
     <div
       role="status"
       className="flex flex-col items-start gap-4 rounded-xl border border-white/[0.08] bg-[#121215] p-6 text-sm text-[#A1A1AA]"
     >
-      <p>{t.anime.busy}</p>
+      <p>{message ?? t.anime.busy}</p>
       <Button type="button" variant="secondary" onClick={onRetry}>
         {t.anime.tryAgain}
       </Button>
@@ -163,6 +186,7 @@ export function AnimeHubClient({
   });
   const [loadingFallback, setLoadingFallback] = React.useState(false);
   const [hubFailed, setHubFailed] = React.useState(false);
+  const [backupItems, setBackupItems] = React.useState<MediaItem[]>([]);
   const [hubAttempt, setHubAttempt] = React.useState(0);
   const [seasonalFailed, setSeasonalFailed] = React.useState(false);
   const [studioFailed, setStudioFailed] = React.useState(false);
@@ -199,6 +223,13 @@ export function AnimeHubClient({
     setLoadingFallback(true);
     setHubFailed(false);
 
+    const showBackup = async () => {
+      const items = await getBackupAnime();
+      if (cancelled) return;
+      setBackupItems(items);
+      setHubFailed(true);
+    };
+
     getAnimeHubData(initialYear, ["MAPPA"])
       .then((data) => {
         if (cancelled) return;
@@ -227,12 +258,10 @@ export function AnimeHubClient({
             }));
           }
         } else {
-          setHubFailed(true);
+          return showBackup();
         }
       })
-      .catch(() => {
-        if (!cancelled) setHubFailed(true);
-      })
+      .catch(showBackup)
       .finally(() => {
         if (!cancelled) setLoadingFallback(false);
       });
@@ -436,10 +465,42 @@ export function AnimeHubClient({
     (_, idx) => initialYear - idx
   );
 
+  const retryHub = () => setHubAttempt((n) => n + 1);
+
+  if (hubFailed && backupItems.length > 0) {
+    return (
+      <div className="space-y-10 pb-20">
+        <HeroBanner items={backupItems.slice(0, 5)} />
+        <section className="space-y-5 px-4 sm:px-8">
+          <AniListBusy message={t.anime.backupNotice} onRetry={retryHub} />
+          <h2 className="font-display text-lg font-semibold tracking-tight text-[#FAFAFA] sm:text-xl">
+            {t.anime.backupTitle}
+          </h2>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+            {backupItems.map((item) => (
+              <MediaCard
+                key={item.key}
+                item={item}
+                onQuickPreview={setPreviewItem}
+              />
+            ))}
+          </div>
+        </section>
+        <QuickPreviewSheet
+          item={previewItem}
+          open={Boolean(previewItem)}
+          onOpenChange={(open) => {
+            if (!open) setPreviewItem(null);
+          }}
+        />
+      </div>
+    );
+  }
+
   if (hubFailed) {
     return (
       <div className="px-4 pb-20 pt-28 sm:px-8">
-        <AniListBusy onRetry={() => setHubAttempt((n) => n + 1)} />
+        <AniListBusy onRetry={retryHub} />
       </div>
     );
   }
