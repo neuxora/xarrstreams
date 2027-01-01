@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { GET } from "@/app/api/random/route";
+import { GET } from "@/api/random";
 
 export const Route = createFileRoute("/api/random")({
   server: {

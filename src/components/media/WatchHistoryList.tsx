@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Clock, Film, Play, Search, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -158,7 +156,6 @@ export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
                     >
                       <Link
                         href={buildWatchHref(item)}
-                        prefetch={false}
                         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
                       >
                         <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]">

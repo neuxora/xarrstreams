@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import {
   closestCenter,
   DndContext,
@@ -68,7 +66,6 @@ function SortableCard({
       <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#1E1E24]">
         <Link
           href={getMyListHref(item)}
-          prefetch={false}
           aria-label={`Watch ${item.title}`}
           className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
         >
@@ -115,7 +112,6 @@ function SortableCard({
         <div>
           <Link
             href={getMyListHref(item)}
-            prefetch={false}
             className="line-clamp-1 text-sm font-medium text-[#FAFAFA] hover:underline"
           >
             {item.title}
@@ -132,7 +128,7 @@ function SortableCard({
         </div>
 
         <Button asChild size="sm" variant="secondary" className="w-full">
-          <Link href={getMyListHref(item)} prefetch={false}>
+          <Link href={getMyListHref(item)}>
             <Play className="h-3.5 w-3.5 fill-current" />
             {watchLabel}
           </Link>
@@ -187,12 +183,12 @@ export function SortableMyList({ items, onChange }: SortableMyListProps) {
         </p>
         <div className="flex justify-center gap-3 pt-2">
           <Button asChild>
-            <Link href="/discover" prefetch={false}>
+            <Link href="/discover">
               {t.myList.exploreCatalog}
             </Link>
           </Button>
           <Button asChild variant="secondary">
-            <Link href="/anime" prefetch={false}>
+            <Link href="/anime">
               {t.myList.browseAnime}
             </Link>
           </Button>
@@ -202,7 +198,7 @@ export function SortableMyList({ items, onChange }: SortableMyListProps) {
   }
 
   return (
-    /* Static DndContext id prevents Next.js hydration mismatch per AGENTS.md */
+    /* Static DndContext id prevents hydration mismatch per AGENTS.md */
     <DndContext
       id="xarrstreams-mylist-dnd"
       sensors={sensors}

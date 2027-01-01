@@ -1,4 +1,4 @@
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://xarrstreams.neuxie.my.id";
+export const SITE_URL = "https://xarrstreams.neuxie.my.id";
 
 interface OpenGraph {
   title: string;

@@ -1,0 +1,8 @@
+# Salin menjadi tanstack/.dev.vars untuk `npm run dev`. Jangan commit salinannya.
+# Jangan beri prefix VITE_ pada kunci: Vite memasukkan variabel VITE_* ke kode browser.
+
+# Wajib. Gratis di https://www.themoviedb.org/settings/api
+TMDB_API_KEY=your_tmdb_v3_api_key_here
+
+# Opsional, untuk subtitle dari Wyzie. Tanpa ini hanya OpenSubtitles yang dipakai.
+WYZIE_API_KEY=

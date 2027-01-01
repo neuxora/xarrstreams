@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import MyListPage from "@/app/my-list/page";
+import MyListPage from "@/components/media/MyListPage";
 import { cacheHeaders, pageHead } from "../page";
 
 export const Route = createFileRoute("/my-list")({

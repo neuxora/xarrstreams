@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Bookmark, Clock, Film, Star } from "lucide-react";
 import {

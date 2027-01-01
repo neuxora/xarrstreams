@@ -10,27 +10,27 @@ Kerjakan 2–3 task per sesi prompt agar kode tetap bersih, terukur, dan tervali
 ---
 
 ## Tahap 2 — Assemble (Foundation, Primitives & Core Features)
-- [x] **Task 2.1: Setup Next.js + shadcn/ui + Tailwind + Lucide**
-  - Inisialisasi Next.js (App Router, TypeScript), Tailwind CSS, `shadcn/ui` (`button`, `dialog`, `sheet`, `tabs`, `select`, `badge`, `skeleton`, `command`, `sonner`, `tooltip`), dan `lucide-react`.
-  - Konfigurasi domain gambar TMDB & AniList di `next.config.ts` serta design tokens di `globals.css`.
+- [x] **Task 2.1: Setup TanStack Start + shadcn/ui + Tailwind + Lucide**
+  - Inisialisasi TanStack Start (Vite, TypeScript), Tailwind CSS, `shadcn/ui` (`button`, `dialog`, `sheet`, `tabs`, `select`, `badge`, `skeleton`, `command`, `sonner`, `tooltip`), dan `lucide-react`.
+  - Konfigurasi `vite.config.mts` dan `tanstack/wrangler.jsonc`, serta design tokens di `src/styles/globals.css`.
 
 - [x] **Task 2.2: Layer API & URL Builders**
-  - Implementasikan `src/lib/tmdb.ts` (server-only + `revalidate`), `src/lib/anilist.ts`, `src/lib/vidrift.ts`, `src/lib/streamrip.ts`, `src/lib/storage.ts`, dan `src/types/media.ts`.
-  - Buat Route Handlers `/api/search` dan `/api/discover`.
+  - Implementasikan `src/lib/tmdb.ts` (server-only + cache memori), `src/lib/anilist.ts`, `src/lib/vidrift.ts`, `src/lib/streamrip.ts`, `src/lib/storage.ts`, dan `src/types/media.ts`.
+  - Buat handler API `/api/search` dan `/api/discover`.
 
 - [x] **Task 2.3: Navbar, Command Palette (`cmdk`), & Sonner Toaster**
-  - Bangun `Navbar.tsx`, `CommandSearch.tsx` (`⌘K` / `Ctrl+K` dengan debounce 350 ms), `Footer.tsx`, halaman `/dmca`, dan pasang `<Toaster />` dari Sonner di `layout.tsx`.
+  - Bangun `Navbar.tsx`, `CommandSearch.tsx` (`⌘K` / `Ctrl+K` dengan debounce 350 ms), `Footer.tsx`, halaman `/dmca`, dan pasang `<Toaster />` dari Sonner di `Providers.tsx`.
 
 - [x] **Task 2.4: Beranda (`/`) dengan Embla Carousel & Floating UI**
   - Bangun `HeroBanner.tsx`, `MediaCard.tsx` (dengan tooltip/preview `Floating UI`), `MediaCarousel.tsx` (`embla-carousel-react` + varian bernomor `Top 10 Today`), dan `ContinueWatchingRow.tsx`.
 
 - [x] **Task 2.5: Halaman Watch + VidRift + Streamrip Modal**
   - Bangun `VidRiftPlayer.tsx` (tanpa `sandbox`, full `postMessage` listener), `EpisodeSelector.tsx` (Radix `Tabs`), dan `DownloadModal.tsx` (Radix `Dialog` dengan lazy-loaded iframe Streamrip + tombol *"Buka di Tab Baru"*).
-  - Buat halaman `/watch/movie/[id]`, `/watch/tv/[id]/[season]/[episode]`, dan `/watch/anime/[id]/[episode]`.
+  - Buat halaman `/watch/movie/$id`, `/watch/tv/$id/$season/$episode`, dan `/watch/anime/$id/$episode`.
 
 - [x] **Task 2.5b: Anime Hub (`/anime`) & Fitur Khusus Anime (`ANIME_HUB.md`)**
   - Tambahkan menu `Anime` di Navbar dan bangun halaman `/anime` (Hero Anime, Airing Today + countdown, Seasonal Tabs, Top All-Time, Anime Movies, filter Studio).
-  - Tambahkan toggle `SUB / DUB` (`?dub=1`), pemilih rentang episode per 50 (`1–50`, `51–100`) + lompat episode, tab *Watch Order* (`relations`), fallback download (`&download=1` VidRift), serta tracking `anilist: { id, mal, episode }` di `/watch/anime/[id]/[episode]`.
+  - Tambahkan toggle `SUB / DUB` (`?dub=1`), pemilih rentang episode per 50 (`1–50`, `51–100`) + lompat episode, tab *Watch Order* (`relations`), fallback download (`&download=1` VidRift), serta tracking `anilist: { id, mal, episode }` di `/watch/anime/$id/$episode`.
 
 - [x] **Task 2.6: Halaman Katalog (`/movies`, `/tv`, `/discover`) & `My List` (`dnd kit` + `Recharts`)**
   - Bangun `FilterBar.tsx` (Radix `Select` / `Tabs`) dan halaman katalog.
@@ -59,4 +59,4 @@ Kerjakan 2–3 task per sesi prompt agar kode tetap bersih, terukur, dan tervali
     5. Zero violation *critical*/*serious* dari `axe-core`.
 
 - [x] **Task 4.3: Production Build & Deploy**
-  - Jalankan `npm run lint`, `npx tsc --noEmit`, `npm run build`, `npm run cf:build`, dan `npx playwright test`. Deployed live di Cloudflare Workers (`https://xarrstreams.neuxie.my.id`).
+  - Jalankan `npm run lint`, `npx tsc --noEmit`, `npm run test:unit`, `npm run build`, dan `npx playwright test`. Tayangkan dengan `npm run release`. Live di Cloudflare Workers (`https://xarrstreams.neuxie.my.id`).

@@ -1,7 +1,7 @@
 import { createBrowserHistory, createRouter } from "@tanstack/react-router";
-import ErrorPage from "@/app/error";
-import Loading from "@/app/loading";
-import NotFoundPage from "@/app/not-found";
+import ErrorPage from "@/components/layout/ErrorPage";
+import Loading from "@/components/layout/PageLoading";
+import NotFoundPage from "@/components/layout/NotFoundPage";
 import { routeTree } from "./routeTree.gen";
 
 /**

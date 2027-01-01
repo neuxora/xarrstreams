@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/nextjs";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CommandSearch } from "@/components/layout/CommandSearch";
 
 const meta: Meta<typeof CommandSearch> = {

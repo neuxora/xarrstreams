@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { Eye, ExternalLink, MessageSquare, Star } from "lucide-react";
 import { useI18n } from "@/components/layout/LanguageProvider";

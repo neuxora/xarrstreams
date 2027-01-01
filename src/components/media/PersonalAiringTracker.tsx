@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { BellRing, CheckCircle2, Clock, Loader2, Play } from "lucide-react";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { Badge } from "@/components/ui/badge";
@@ -197,7 +195,7 @@ export function PersonalAiringTracker({
         </p>
         <div className="mt-5">
           <Button asChild variant="secondary">
-            <Link href="/anime" prefetch={false}>
+            <Link href="/anime">
               {t.airingTracker.browseAnime}
             </Link>
           </Button>
@@ -297,7 +295,6 @@ export function PersonalAiringTracker({
                 <Button asChild size="sm" variant="secondary" className="h-8 text-xs">
                   <Link
                     href={`/watch/anime/${media.id}/${nextWatchEp}`}
-                    prefetch={false}
                   >
                     <Play className="h-3 w-3 fill-current" aria-hidden="true" />
                     {t.airingTracker.watchEp} {nextWatchEp}

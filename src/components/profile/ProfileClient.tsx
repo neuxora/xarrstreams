@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import dynamic from "next/dynamic";
+import clientOnly from "@/lib/client-only";
 import {
   Award,
   Check,
@@ -32,7 +30,7 @@ import {
   XP_RULES,
 } from "@/lib/gamification";
 
-const ProfileCardDialog = dynamic(
+const ProfileCardDialog = clientOnly(
   () =>
     import("@/components/profile/ProfileCardDialog").then(
       (m) => m.ProfileCardDialog

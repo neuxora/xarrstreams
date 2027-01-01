@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ChevronLeft, Loader2 } from "lucide-react";
 import { NetworkHubLogo } from "@/components/home/NetworkHubLogo";
 import { useI18n } from "@/components/layout/LanguageProvider";
@@ -261,7 +259,6 @@ export function NetworkHubClient({
       <div className="space-y-4">
         <Link
           href="/discover"
-          prefetch={false}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
@@ -295,7 +292,6 @@ export function NetworkHubClient({
               <Link
                 key={item.slug}
                 href={`/hub/${item.slug}`}
-                prefetch={false}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
                   "inline-flex shrink-0 items-center rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",

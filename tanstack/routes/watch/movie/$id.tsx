@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
-import WatchLoading from "@/app/watch/loading";
+import WatchLoading from "@/components/player/WatchLoading";
 import { WatchPageClient } from "@/components/player/WatchPageClient";
 import { getCollectionDetail, getMovieDetail } from "@/lib/tmdb";
 import { cacheHeaders, pageHead } from "../../../page";

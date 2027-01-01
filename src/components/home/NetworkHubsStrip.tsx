@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 import { NetworkHubLogo } from "@/components/home/NetworkHubLogo";
 import { useI18n } from "@/components/layout/LanguageProvider";
@@ -54,7 +52,6 @@ export function NetworkHubsStrip({ compact = false }: NetworkHubsStripProps) {
           )}
           <Link
             href="/discover"
-            prefetch={false}
             className="text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
           >
             {t.home.browseAll}
@@ -67,7 +64,6 @@ export function NetworkHubsStrip({ compact = false }: NetworkHubsStripProps) {
           <Link
             key={hub.slug}
             href={`/hub/${hub.slug}`}
-            prefetch={false}
             aria-label={`${hub.name} — ${hub.badge}`}
             className="liquid-glass-subtle group relative flex min-h-[108px] flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:border-white/[0.25] hover:brightness-110 sm:min-h-[116px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
           >

@@ -1,54 +1,72 @@
 # XarrStreams
 
-Platform penemuan, streaming, dan download film, serial TV, dan anime berbasis Next.js 15 App Router tanpa meng-host file video sendiri (*zero-media-hosting*). Situs produksi berjalan di **Cloudflare Workers** (`https://xarrstreams.neuxie.my.id`) melalui adapter OpenNext (`@opennextjs/cloudflare`). Tidak ada login atau database: data penonton tersimpan di `localStorage` browser.
+Situs penemuan, streaming, dan download film, serial TV, dan anime. XarrStreams tidak meng-host file video (*zero-media-hosting*), tidak punya login, dan tidak memakai database: data penonton tersimpan di browser masing-masing.
 
-## Fitur Utama
+Dibangun dengan TanStack Start dan berjalan di Cloudflare Workers: **https://xarrstreams.neuxie.my.id**
 
-* **Beranda & Studio Hubs:** Hero spotlight otomatis, rak *Continue Watching*, *Because You Watched*, *Top 10 Today*, *Taste Picker* + *Surprise Me*, *Coming Soon*, serta halaman khusus studio/network (`/hub/[slug]`).
-* **Katalog ISR + Filter Klien (`/movies`, `/tv`, `/discover`):** Halaman default di-cache via ISR 12 jam di edge, sedangkan filter genre, tahun, rating, dan urutan mengambil data dari `/api/discover` yang ter-cache di CDN Cloudflare.
-* **Anime Hub (`/anime`):** Jadwal tayang (*Airing Today* dengan hitung mundur), anime musiman (*Winter/Spring/Summer/Fall*), *Top All-Time*, *Anime Movies*, dan filter studio. Query AniList digabung menjadi 2 request GraphQL beralias dengan retry backoff HTTP 429 serta fallback CORS langsung dari browser jika request dari server terkena blokir WAF Cloudflare.
-* **Pemutar & Download (`/watch/movie/[id]`, `/watch/tv/[id]/[season]/[episode]`, `/watch/anime/[id]/[episode]`):** Embed [VidRift](https://vidrift.net/docs#notes) + server alternatif, sinkronisasi `postMessage` (`vidrift:resume`, `vidrift:progress`, `vidrift:episode`), mode *Theater*, *Episode Selector*, *Watch Order*, modal download [Streamrip](https://streamrip.fun), dan generator *Share Card* PNG.
-* **My List, Diary, Kalender & PWA:** Grid watchlist drag-and-reorder (`dnd kit`), *Watch Diary* + rating pribadi, statistik tontonan (`Recharts`), kalender rilis (`/upcoming`), pencarian global `⌘K` (`cmdk`), serta dukungan installable PWA (`manifest.json` + `sw.js`).
+## Fitur
+
+* **Beranda & hub studio:** hero spotlight, *Continue Watching*, *Because You Watched*, *Top 10 Today*, *Taste Picker* + *Surprise Me*, *Coming Soon*, dan halaman studio/network (`/hub/{slug}`).
+* **Katalog (`/movies`, `/tv`, `/discover`):** halaman awal dirender di server lalu disimpan di cache edge. Filter genre, tahun, rating, dan urutan mengambil data dari `/api/discover`.
+* **Anime Hub (`/anime`):** jadwal tayang dengan hitung mundur, anime musiman, *Top All-Time*, *Anime Movies*, dan filter studio. Semua data AniList diambil langsung oleh browser.
+* **Pemutar & download (`/watch/...`):** embed [VidRift](https://vidrift.net/docs#notes) + server alternatif, lanjut dari posisi terakhir, pemilih episode, *Watch Order*, subtitle eksternal, modal download [Streamrip](https://streamrip.fun), dan *Share Card* PNG.
+* **My List & profil:** watchlist drag-and-reorder, playlist, *Watch Diary*, statistik, XP dan badge, serta ekspor/impor cadangan JSON.
+* **Lainnya:** kalender rilis (`/upcoming`), pencarian global `⌘K` / `Ctrl+K`, dan PWA yang bisa dipasang.
 
 ## Tech Stack
 
-* **Framework:** Next.js 15+ (App Router), React 19, TypeScript
-* **UI & Interaksi:** Tailwind CSS v4, shadcn/ui (Radix UI), Lucide Icons, Motion, Embla Carousel, cmdk, Floating UI, dnd kit, Recharts, Sonner
-* **Data:** TMDB API v3 (server-only), AniList GraphQL API, `localStorage`
-* **Edge & Deployment:** Cloudflare Workers (`@opennextjs/cloudflare`, `wrangler`), Smart Placement, `public/_headers`, `Cloudflare-CDN-Cache-Control`, ISR 12–24 jam
-* **QA:** ESLint, TypeScript (`tsc --noEmit`), Storybook, Playwright + `@axe-core/playwright`
+| Bagian | Teknologi |
+| :--- | :--- |
+| Framework | TanStack Start + TanStack Router, React 19, TypeScript, Vite |
+| UI | Tailwind CSS v4, shadcn/ui (Radix UI), Lucide, Motion, Embla Carousel, cmdk, Floating UI, dnd kit, Recharts, Sonner |
+| Data | TMDB API v3 (hanya server), AniList GraphQL (hanya browser), `localStorage` |
+| Hosting | Cloudflare Workers, Cache API, dan R2 untuk cadangan berkas JS/CSS |
+| QA | ESLint, `tsc`, `node --test`, Storybook, Playwright + axe-core |
 
 ## Menjalankan Secara Lokal
 
-1. Salin `.env.example` menjadi `.env.local` (dan `.dev.vars.example` menjadi `.dev.vars` jika ingin menguji preview Wrangler):
-   ```bash
-   cp .env.example .env.local
-   ```
-2. Isi `TMDB_API_KEY` di `.env.local`.
-3. Jalankan perintah pengembangan dan verifikasi:
+1. Pasang dependensi:
    ```bash
    npm install
-   npm run dev          # Server pengembangan Next.js (http://localhost:3000)
-   npm run typecheck    # Pemeriksaan tipe TypeScript
-   npm run lint         # ESLint
-   npm run build        # Production build Next.js
-   npm run cf:build     # Build bundle Cloudflare Workers (.open-next/worker.js)
-   npm run cf:preview   # Preview lokal di workerd
-   npm run cf:deploy    # Build dan deploy ke Cloudflare Workers
    ```
+2. Salin contoh konfigurasi, lalu isi `TMDB_API_KEY` di salinannya:
+   ```bash
+   cp tanstack/.dev.vars.example tanstack/.dev.vars
+   ```
+3. Jalankan situs di http://localhost:3000:
+   ```bash
+   npm run dev
+   ```
+
+## Perintah
+
+| Perintah | Fungsi |
+| :--- | :--- |
+| `npm run dev` | Server pengembangan di runtime Workers lokal. |
+| `npm run build` | Build produksi ke `dist/`. |
+| `npm run typecheck` | Pemeriksaan tipe TypeScript. |
+| `npm run lint` | ESLint. |
+| `npm run test:unit` | Unit test di `tests/`. |
+| `npm run test:e2e` | Playwright di `e2e/`. |
+| `npm run storybook` | Storybook di http://localhost:6006. |
+| `npm run release` | Menayangkan versi terbaru ke situs live. |
+
+## Deploy
+
+Push ke `main` hanya **mengunggah** versi baru ke Cloudflare. Setelah build selesai, jalankan `npm run release` untuk menayangkannya. Penjelasan lengkap ada di [DATABASE_AND_DEPLOY.md](DATABASE_AND_DEPLOY.md).
 
 ## Peta Dokumentasi
 
-| File | Peran |
+| File | Isi |
 | :--- | :--- |
-| `PRD.md` | Kebutuhan produk, daftar halaman, dan scope fitur. |
-| `DESIGN.md` | Aturan desain dark-mode (`#09090B` + `#E11D48`), tipografi, dan komponen. |
-| `UI_TOOLKIT.md` | Peta tools UI/UX & QA dan batas pemakaian. |
-| `ARCHITECTURE.md` | Arsitektur Next.js App Router, struktur direktori, skema `localStorage`, dan caching. |
-| `AGENTS.md` | Aturan keras AI coding agent (VidRift, TMDB server-only, Anti-AI-Slop, Cloudflare). |
-| `ANIME_HUB.md` | Spesifikasi `/anime` dan query GraphQL AniList. |
-| `INTEGRATIONS.md` | Integrasi VidRift, Streamrip, TMDB, dan AniList. |
-| `DATABASE_AND_DEPLOY.md` | Penyimpanan data di browser, optimasi edge, dan alur deploy Cloudflare Workers. |
-| `CLAUDE.md` | Pointer otomatis aturan proyek untuk AI IDE. |
-| `TASKS.md` | Checklist implementasi proyek. |
-| `PROMPTS.md` | Referensi prompt otomasi proyek. |
+| [AGENTS.md](AGENTS.md) | Aturan keras untuk AI coding agent. |
+| [PRD.md](PRD.md) | Kebutuhan produk dan daftar halaman. |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | Struktur direktori, alur request, cache, dan skema `localStorage`. |
+| [DATABASE_AND_DEPLOY.md](DATABASE_AND_DEPLOY.md) | Penyimpanan data, konfigurasi Cloudflare, dan alur rilis. |
+| [INTEGRATIONS.md](INTEGRATIONS.md) | VidRift, Streamrip, TMDB, AniList, dan subtitle. |
+| [ANIME_HUB.md](ANIME_HUB.md) | Spesifikasi `/anime` dan query AniList. |
+| [DESIGN.md](DESIGN.md) | Warna, tipografi, dan spesifikasi komponen. |
+| [UI_TOOLKIT.md](UI_TOOLKIT.md) | Tools UI/UX & QA beserta batas pemakaiannya. |
+| [TASKS.md](TASKS.md) | Checklist implementasi. |
+| [PROMPTS.md](PROMPTS.md) | Prompt untuk membangun ulang proyek dari nol. |
+| [CLAUDE.md](CLAUDE.md) | Penunjuk aturan proyek untuk Claude Code. |

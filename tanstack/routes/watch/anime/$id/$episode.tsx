@@ -1,6 +1,6 @@
 import * as React from "react";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
-import WatchLoading from "@/app/watch/loading";
+import WatchLoading from "@/components/player/WatchLoading";
 import { WatchPageClient } from "@/components/player/WatchPageClient";
 import { getAnimeDetail } from "@/lib/anilist";
 import { cacheHeaders, pageHead } from "../../../../page";

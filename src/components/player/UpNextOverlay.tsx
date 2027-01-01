@@ -1,5 +1,3 @@
-"use client";
-
 import { Play, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 

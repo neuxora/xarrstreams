@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/navigation";
 import { Loader2 } from "lucide-react";
 import { CatalogGrid } from "@/components/media/CatalogGrid";
 import {

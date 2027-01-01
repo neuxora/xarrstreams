@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { AlertTriangle, Loader2, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
@@ -317,8 +315,8 @@ export function VidRiftPlayer({
   }, [targetSignature, mediaKey, mediaType, season, episode]);
 
   const embedUrl = React.useMemo(() => {
-    const brand = process.env.NEXT_PUBLIC_SITE_NAME || "XarrStreams";
-    const brandColor = process.env.NEXT_PUBLIC_BRAND_COLOR || "E11D48";
+    const brand = "XarrStreams";
+    const brandColor = "E11D48";
 
     if (mediaType === "movie") {
       return buildServerEmbedUrl(

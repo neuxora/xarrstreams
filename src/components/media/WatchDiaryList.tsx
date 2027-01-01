@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { Film, NotebookPen, Search, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { deleteDiaryEntry } from "@/lib/storage";
@@ -103,7 +101,6 @@ export function WatchDiaryList({ entries, onChange }: WatchDiaryListProps) {
             >
               <Link
                 href={buildWatchHref(entry)}
-                prefetch={false}
                 aria-label={entry.title}
                 className="relative aspect-[2/3] w-16 shrink-0 overflow-hidden rounded-lg bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
               >
@@ -125,7 +122,6 @@ export function WatchDiaryList({ entries, onChange }: WatchDiaryListProps) {
                 <div className="flex items-start justify-between gap-2">
                   <Link
                     href={buildWatchHref(entry)}
-                    prefetch={false}
                     className="truncate font-display text-base font-semibold text-[#FAFAFA] hover:underline"
                   >
                     {entry.title}

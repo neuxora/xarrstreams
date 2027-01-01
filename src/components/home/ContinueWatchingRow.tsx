@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import useEmblaCarousel from "embla-carousel-react";
 import { Film, Play, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -103,7 +101,6 @@ export function ContinueWatchingRow() {
               >
                 <Link
                   href={buildWatchHref(item)}
-                  prefetch={false}
                   className="block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
                 >
                   <div className="relative aspect-video w-full overflow-hidden bg-[#1E1E24]">

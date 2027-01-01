@@ -1,4 +1,4 @@
-import type { PreviewDetailResponse } from "@/app/api/preview/route";
+import type { PreviewDetailResponse } from "@/api/preview";
 import {
   isAniListPaused,
   pauseAniList,

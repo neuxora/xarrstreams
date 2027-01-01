@@ -9,11 +9,8 @@
 /playwright-report
 /test-results
 
-# next.js
-/.next/
-/out/
-/.open-next/
-/.wrangler/
+# cloudflare
+.wrangler/
 
 # storybook
 /storybook-static/
@@ -30,12 +27,10 @@ yarn-debug.log*
 .env
 .env*.local
 .dev.vars
-!.env.example
 !.dev.vars.example
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 
 # tanstack start
 /dist/

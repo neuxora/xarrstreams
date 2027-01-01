@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { motion } from "motion/react";
 import {
   autoUpdate,
@@ -127,7 +125,6 @@ export function MediaCard({
         >
           <Link
             href={href}
-            prefetch={false}
             aria-label={`Watch ${item.title}`}
             className="block h-full w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
           >
@@ -204,7 +201,6 @@ export function MediaCard({
         <div className="mt-2.5 min-h-[44px] space-y-1">
           <Link
             href={href}
-            prefetch={false}
             className="line-clamp-1 block text-sm font-medium text-[#FAFAFA] hover:text-white"
           >
             {item.title}

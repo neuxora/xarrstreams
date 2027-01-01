@@ -1,4 +1,0 @@
-# Local Cloudflare Wrangler secrets (copy to .dev.vars for `npm run cf:preview`)
-# NEVER commit .dev.vars or real secrets to git.
-TMDB_API_KEY=your_tmdb_v3_api_key_here
-NEXT_PUBLIC_SITE_URL=https://xarrstreams.neuxie.my.id

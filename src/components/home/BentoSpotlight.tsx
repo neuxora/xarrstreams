@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { motion } from "motion/react";
 import { Play, Star } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -45,7 +43,6 @@ export function BentoSpotlight({ items }: BentoSpotlightProps) {
             <Link
               key={item.key}
               href={href}
-              prefetch={false}
               onMouseMove={(e) => {
                 const rect = e.currentTarget.getBoundingClientRect();
                 e.currentTarget.style.setProperty(

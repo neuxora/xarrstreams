@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { GET } from "@/app/api/anime/anikoto/route";
+import { GET } from "@/api/anime/anikoto";
 
 export const Route = createFileRoute("/api/anime/anikoto")({
   server: { handlers: { GET: ({ request }) => GET(request) } },

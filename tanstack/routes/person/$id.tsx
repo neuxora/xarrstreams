@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { User } from "lucide-react";
 import { z } from "zod";
 import { CatalogGrid } from "@/components/media/CatalogGrid";

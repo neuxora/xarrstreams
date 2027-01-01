@@ -33,7 +33,7 @@ Panduan desain untuk membangun XarrStreams, platform streaming bergaya [7Movies]
 ---
 
 ## 3. Tipografi & Ikonografi
-* **UI & Body Font:** `Plus Jakarta Sans` atau `Inter` (`next/font/google`).
+* **UI & Body Font:** `Plus Jakarta Sans` (`@fontsource-variable/plus-jakarta-sans`, dimuat di `tanstack/styles.css`).
 * **Display / Top 10 Rank Numerals:** `Space Grotesk` (tabular numerals `tabular-nums` agar angka rating, tahun, dan peringkat sejajar rapi).
 * **Ikon ([Lucide](https://github.com/lucide-icons/lucide)):** Konsisten `size={16}` hingga `size={20}`, `strokeWidth={1.75}`. Jangan mencampur gaya ikon solid dan outline secara acak (kecuali ikon `Play` & `Star` yang boleh filled).
 
@@ -88,4 +88,4 @@ Panduan desain untuk membangun XarrStreams, platform streaming bergaya [7Movies]
 2. **Disiplin Warna Aksen (Anti *Excessive Accent Trap*):** Warna merah `#E11D48` **hanya dipakai untuk progress bar pemutaran, Continue Watching bar, dan titik indikator live**. Tombol CTA utama, state aktif Floating Bottom Pill Dock, dan filter aktif menggunakan kontras netral **putih hangat `#F7F4EF` di atas `#09090B`**.
 3. **Nol Chrome Template AI:** Hindari eyebrow ALL-CAPS kecil di atas setiap judul, tambahkan *film grain* super halus (`opacity: 0.025`) dan *inner top specular highlight* (`inset 0 1px 0 rgba(255,255,255,0.08)`) pada permukaan kaca.
 4. **Cold-Start Taste Picker & Rak Transparan:** Sediakan kartu *"Pilih hingga 3 genre favoritmu"* bagi pengguna baru untuk membentuk rak *"Karena kamu menyukai X & Y"*.
-5. **Preconnect & ≥44px Tap Targets:** Pasang `<link rel="preconnect" href="https://embed.vidrift.net" />` & `https://image.tmdb.org` di `layout.tsx`, dan pastikan seluruh tombol mobile minimal `44×44px` dengan kontras WCAG 2.2 AA.
+5. **Preconnect & ≥44px Tap Targets:** Pasang `<link rel="preconnect" href="https://embed.vidrift.net" />` & `https://image.tmdb.org` di `tanstack/routes/__root.tsx`, dan pastikan seluruh tombol mobile minimal `44×44px` dengan kontras WCAG 2.2 AA.

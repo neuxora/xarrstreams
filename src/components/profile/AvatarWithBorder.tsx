@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { User as UserIcon } from "lucide-react";
 import { getBorderById } from "@/lib/gamification";

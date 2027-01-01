@@ -1,44 +1,83 @@
-# Data & Deployment Guide: Cloudflare Workers (via Composio MCP)
+# Data & Deploy: Cloudflare Workers
 
-Panduan penyimpanan data penonton dan deploy XarrStreams ke **Cloudflare Workers** (`https://xarrstreams.neuxie.my.id`) menggunakan **`@opennextjs/cloudflare`**, **Wrangler**, dan **Composio MCP**.
-
----
-
-## 1. Catatan Infrastruktur & Akun (Composio MCP)
-
-* **Hosting Produksi:** Cloudflare Workers (`xarrstreams`) dengan custom domain **`https://xarrstreams.neuxie.my.id`** melalui `@opennextjs/cloudflare` (`open-next.config.ts` & `wrangler.jsonc`).
-* **Integrasi Agent:** Provisioning Worker, DNS/custom domain, build trigger GitHub, dan secret management dikelola agent melalui **Composio MCP** (`cloudflare`).
-* **Konfigurasi Wrangler:** `wrangler.jsonc` mengaktifkan `nodejs_compat`, `global_fetch_strictly_public`, Smart Placement (`placement.mode: "smart"`), dan `compatibility_date: "2026-01-01"`.
+Cara XarrStreams menyimpan data penonton, berjalan di **Cloudflare Workers** (`https://xarrstreams.neuxie.my.id`), dan dirilis.
 
 ---
 
-## 2. Penyimpanan Data
+## 1. Penyimpanan Data
 
 Situs tidak memiliki login, akun, atau database. `My List`, `Continue Watching`, diary, playlist, profil, XP, dan badge disimpan di `localStorage` browser (`src/lib/storage.ts`), tanpa request ke server.
 
 ---
 
-## 3. Optimasi Free Tier (Cloudflare Workers)
+## 2. Infrastruktur
 
-1. **Progres Hanya di Browser:** Event `vidrift:progress` disimpan ke `localStorage` dan tidak pernah dikirim ke server.
-2. **Smart Placement:** `placement: { mode: "smart" }` di `wrangler.jsonc` menempatkan Worker lebih dekat ke backend yang dipanggilnya (TMDB dan AniList).
-3. **ISR 12–24 Jam & Client Filter:** Halaman `/`, `/anime`, `/upcoming`, `/movies`, `/tv`, dan `/discover` di-cache 12 jam (`revalidate = 43200`), sedangkan `/watch/movie/[id]`, `/person/[id]`, `/collection/[id]`, dan `/hub/[slug]` di-cache 12–24 jam tanpa membaca `searchParams` di server.
-4. **CDN Cache & Static Assets Headers:** Seluruh API baca publik (`/api/discover`, `/api/search`, `/api/trailer`, `/api/recommendations`, `/api/random`, `/api/poster-proxy`) menyertakan `Cache-Control` dan `Cloudflare-CDN-Cache-Control`, sementara `public/_headers` memberi cache `immutable` 1 tahun untuk `/_next/static/*`.
-5. **Matikan Link Prefetch & Batasi Bot:** `<Link prefetch={false}>` diterapkan di tautan navigasi/katalog agar tidak memicu burst invocation, dan `robots.ts` memblokir crawler pada `/api/`, `/watch/`, `/person/`, `/collection/`, `/my-list`, serta scraper AI.
-6. **Fallback AniList CORS di Browser:** Karena `graphql.anilist.co` dapat menolak request server-side dari IP Cloudflare Workers/CI, komponen Anime melakukan fetch CORS langsung di browser hanya ketika data SSR kosong.
+* **Worker live:** `xarrstreams`, dengan custom domain `xarrstreams.neuxie.my.id`.
+* **Worker uji:** `xarrstreams-tanstack`, dengan alamat `https://tanstack.neuxie.my.id`. Dipakai untuk mencoba perubahan tanpa menyentuh situs live.
+* **Konfigurasi:** `tanstack/wrangler.jsonc`. Build Vite menyalinnya ke `dist/server/wrangler.json`.
+* **R2 `xarrstreams-opennext-cache`:** salinan berkas JS/CSS tiap rilis, dengan lifecycle rule hapus setelah 30 hari. **Jangan hapus bucket ini.** Namanya saja yang lama.
+* **Durable Object `DOQueueHandler`:** kelas kosong sisa versi lama, tidak pernah dipanggil. Menghapusnya butuh migrasi `deleted_classes`, yang tidak bisa dijalankan lewat `wrangler versions upload`, jadi dibiarkan.
+* **Secret Worker** (`Settings -> Variables and Secrets`):
+  * `TMDB_API_KEY`: wajib.
+  * `WYZIE_API_KEY`: opsional, untuk subtitle dari Wyzie.
+
+Kedua kunci hanya dibaca di server. Nama situs, alamat, dan warna brand ditulis langsung di kode, jadi tidak perlu variabel publik.
 
 ---
 
-## 4. Alur Deploy (Cloudflare Workers via Composio MCP)
+## 3. Hemat Kuota Free Tier
 
-1. **Konfigurasi & Deploy Cloudflare Workers (`xarrstreams`):**
-   * Pastikan `open-next.config.ts`, `wrangler.jsonc`, dan `public/_headers` tersedia di branch `main`.
-   * Sebelum deploy pertama, aktifkan R2 dan buat bucket cache ISR: `npx wrangler r2 bucket create xarrstreams-opennext-cache`. Tanpa bucket ini deploy gagal.
-   * Pasang lifecycle rule 30 hari pada bucket tersebut, karena tiap build menyimpan cache di prefix baru.
-   * Hubungkan repositori GitHub ke Workers Builds dengan Build command `npx vite build` dan Deploy command `npx wrangler versions upload -c dist/server/wrangler.json`. Push ke `main` hanya mengunggah versi baru, belum menayangkannya.
-   * Setelah build selesai, jalankan `npm run release` dari komputer lokal. Perintah ini mengambil semua berkas baru sampai masuk cache, menyalinnya ke R2 (`xarrstreams-opennext-cache`, cadangan untuk server yang belum pindah versi), lalu menayangkan versinya. Tanpa langkah ini pengunjung pertama setelah deploy bisa menunggu 20 detik atau lebih.
-   * Isi `TMDB_API_KEY` juga di **Build variables** Workers Builds, karena halaman katalog dan hub dirender saat build.
-   * Simpan secret terenkripsi di Cloudflare Worker (`Settings -> Variables and Secrets` atau via Composio MCP):
-     * `TMDB_API_KEY` (wajib, server-only tanpa prefix `NEXT_PUBLIC_`)
-   * Variabel publik di `wrangler.jsonc`: `NEXT_PUBLIC_SITE_NAME`, `NEXT_PUBLIC_SITE_URL=https://xarrstreams.neuxie.my.id`, `NEXT_PUBLIC_BRAND_COLOR`, `NEXT_PUBLIC_DEFAULT_SUB`.
-   * Custom domain `xarrstreams.neuxie.my.id` diarahkan langsung ke Worker `xarrstreams` via Cloudflare Workers Custom Domains.
+Paket gratis membatasi 100.000 request Worker per hari dan CPU yang singkat per request.
+
+1. **Progres hanya di browser:** event `vidrift:progress` tidak pernah dikirim ke server.
+2. **Cache edge (`tanstack/edge-cache.ts`):** halaman dan API baca disimpan dengan Cache API.
+   * 12 jam: beranda, katalog, `/anime`, `/upcoming`, halaman tonton TV dan anime.
+   * 24 jam: halaman tonton film, `/person`, `/collection`, `/hub`, `/my-list`, `/profile`, `/dmca`.
+   * 5 menit: halaman yang data TMDB-nya tidak lengkap, supaya cepat pulih.
+   * Header `X-Edge-Cache` berisi `MISS`, `HIT`, atau `STALE`.
+   * ID versi Worker ikut menjadi kunci, jadi setiap rilis memulai cache baru.
+3. **Berkas statis tidak memanggil Worker:** JS, CSS, dan gambar dilayani Static Assets. `public/_headers` memberi cache 1 tahun untuk `/assets/*`.
+4. **Tanpa prefetch:** `defaultPreload: false` di `tanstack/router.tsx`. Kalau diaktifkan, setiap tautan yang terlihat memicu request.
+5. **Batasi bot:** `/robots.txt` melarang crawler di `/api/`, `/watch/`, `/person/`, `/collection/`, `/my-list`, dan memblokir scraper AI.
+6. **Query pelacak dibuang:** `?fbclid=...` dan sejenisnya dialihkan ke alamat bersih (`tanstack/tracking.ts`) supaya tidak membuat entri cache baru.
+7. **Smart Placement:** Worker ditempatkan dekat TMDB.
+
+---
+
+## 4. Alur Rilis
+
+### 4.1 Push ke `main`
+
+Workers Builds terhubung ke repo GitHub dengan setelan:
+
+* Build command: `npx vite build`
+* Deploy command: `npx wrangler versions upload -c dist/server/wrangler.json`
+
+Push **hanya mengunggah** versi baru. Situs live belum berubah.
+
+### 4.2 `npm run release`
+
+Jalankan dari komputer lokal setelah build selesai. Perintah ini:
+
+1. memasang versi baru untuk 0% pengunjung,
+2. mengambil semua berkas barunya sampai masuk cache,
+3. menyalin berkas itu ke R2,
+4. menayangkan versinya untuk semua pengunjung.
+
+Tanpa langkah 2, pengunjung pertama setelah deploy bisa menunggu 20 detik atau lebih. Tanpa langkah 3, sebagian pengunjung bisa mendapat halaman galat, karena server Cloudflare tidak berpindah versi bersamaan.
+
+Perintah ini memakai login Wrangler dengan profil bernama `xarrstreams`.
+
+### 4.3 Kembali ke versi sebelumnya
+
+```bash
+npx wrangler rollback --config tanstack/wrangler.jsonc --profile xarrstreams
+```
+
+Versi terakhir yang dirilis sebelum perubahan bisa dilihat dengan `npx wrangler deployments list` dan opsi yang sama.
+
+### 4.4 Catatan
+
+* Jangan menjalankan `wrangler deploy` dengan `dist/server/wrangler.json`: itu langsung mengganti situs live tanpa langkah pengaman di atas.
+* Cache API hanya bekerja di custom domain, tidak di `workers.dev`.
+* Provisioning Worker, DNS, dan secret juga bisa dikelola agent lewat **Composio MCP** (`cloudflare`).

@@ -1,8 +1,6 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import Link from "@/components/ui/link";
+import { useRouter } from "@/lib/navigation";
 import { motion } from "motion/react";
 import {
   ArrowDownUp,
@@ -369,7 +367,6 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                     >
                       <Link
                         href={`/watch/tv/${props.tvId}/${props.currentSeason}/${ep.episodeNumber}`}
-                        prefetch={false}
                         className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:gap-3"
                       >
                         <div
@@ -675,7 +672,6 @@ export function EpisodeSelector(props: EpisodeSelectorProps) {
                     <Link
                       key={epNum}
                       href={`/watch/anime/${props.animeId}/${epNum}`}
-                      prefetch={false}
                       className={cn(
                         "relative flex min-h-[44px] items-center justify-center gap-1 rounded-lg border text-xs font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
                         isCurrent

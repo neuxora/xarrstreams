@@ -1,4 +1,4 @@
-# Product Requirements Document (PRD): XarrStreams — XarrStreams Film, Serial TV, dan Anime
+# Product Requirements Document (PRD): XarrStreams — Film, Serial TV, dan Anime
 
 **Versi:** 2.0 (Anti-AI-Slop UI/UX Edition)  
 **Tanggal:** 29 November 2026  
@@ -30,7 +30,7 @@ Mengadopsi struktur kurasi [7Movies](https://7movies.ws):
 * Grid kartu responsif dengan filter aksesibel berbasis [Radix UI](https://github.com/radix-ui/primitives) / [shadcn/ui](https://github.com/shadcn-ui/ui) (`Select`, `Tabs`, `Slider`/rating, tahun rilis, genre, urutan).
 
 ### 2.4 Halaman Detail & Pemutar (`/watch/*`)
-* **Rute:** `/watch/movie/[id]`, `/watch/tv/[id]/[season]/[episode]`, `/watch/anime/[id]/[episode]`.
+* **Rute:** `/watch/movie/{id}`, `/watch/tv/{id}/{season}/{episode}`, `/watch/anime/{id}/{episode}`.
 * **Video Player ([VidRift](https://vidrift.net/docs#notes)):** Iframe 16:9 responsif dengan sinkronisasi `postMessage` (`vidrift:progress`, `vidrift:resume`, `vidrift:episode`, `vidrift:wont-play`, `vidrift:fullscreen`).
 * **Download Dialog / Drawer ([Streamrip](https://streamrip.fun)):** Menggunakan `Dialog` aksesibel dari Radix UI/shadcn (lazy-loaded iframe Streamrip saat tombol **Download** diklik + tombol fallback *"Buka di Tab Baru"*).
 * **Notifikasi Interaktif (`Sonner`):** Toast halus saat pengguna menambah/menghapus dari `My List`, menyalin tautan `Share`, atau saat sumber video gagal dimuat.

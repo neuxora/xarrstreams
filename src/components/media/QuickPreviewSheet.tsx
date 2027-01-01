@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import {
   Bookmark,
   Check,
@@ -31,7 +29,7 @@ import {
   toggleMyListItem,
 } from "@/lib/storage";
 import { getAnimePreview } from "@/lib/anilist";
-import type { PreviewDetailResponse } from "@/app/api/preview/route";
+import type { PreviewDetailResponse } from "@/api/preview";
 import type { MediaItem } from "@/types/media";
 
 interface QuickPreviewSheetProps {
@@ -292,7 +290,6 @@ export function QuickPreviewSheet({
                 <Button asChild size="default" className="px-5">
                   <Link
                     href={watchHref}
-                    prefetch={false}
                     onClick={() => onOpenChange(false)}
                   >
                     <Play className="h-4 w-4 fill-current" strokeWidth={1.75} />
@@ -303,7 +300,6 @@ export function QuickPreviewSheet({
                 <Button asChild variant="glass">
                   <Link
                     href={`${watchHref}?download=1`}
-                    prefetch={false}
                     onClick={() => onOpenChange(false)}
                   >
                     <Download className="h-4 w-4" strokeWidth={1.75} />
@@ -354,7 +350,6 @@ export function QuickPreviewSheet({
                     <Link
                       key={person.id}
                       href={`/person/${person.id}`}
-                      prefetch={false}
                       onClick={() => onOpenChange(false)}
                       className="group flex w-20 shrink-0 flex-col items-center gap-1.5 text-center"
                     >
@@ -395,7 +390,6 @@ export function QuickPreviewSheet({
                   </h3>
                   <Link
                     href={watchHref}
-                    prefetch={false}
                     onClick={() => onOpenChange(false)}
                     className="text-xs font-medium text-[#FDA4AF] hover:underline"
                   >
@@ -412,7 +406,6 @@ export function QuickPreviewSheet({
                       <Link
                         key={ep.number}
                         href={epHref}
-                        prefetch={false}
                         onClick={() => onOpenChange(false)}
                         className="group flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5 transition-colors hover:border-white/20 hover:bg-white/[0.08]"
                       >

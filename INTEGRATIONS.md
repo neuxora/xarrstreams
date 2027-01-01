@@ -1,6 +1,6 @@
 # Technical Integrations Reference
 
-Referensi teknis siap copy-paste untuk [VidRift](https://vidrift.net/docs#notes), [Streamrip](https://streamrip.fun), TMDB API v3, dan AniList GraphQL API.
+Referensi teknis untuk [VidRift](https://vidrift.net/docs#notes), [Streamrip](https://streamrip.fun), TMDB API v3, AniList GraphQL API, dan subtitle.
 
 ---
 
@@ -130,7 +130,7 @@ export function buildStreamripUrl(
 ## 3. TMDB API v3 & AniList GraphQL API
 * **TMDB Base:** `https://api.themoviedb.org/3` (`?api_key=` atau `Authorization: Bearer ...` di server).
 * **TMDB Images:** `https://image.tmdb.org/t/p/w500{poster_path}` & `https://image.tmdb.org/t/p/original{backdrop_path}`.
-* **AniList GraphQL:** `POST https://graphql.anilist.co` (publik tanpa API key).
+* **AniList GraphQL:** `POST https://graphql.anilist.co` (publik tanpa API key, hanya dari browser; lihat `ANIME_HUB.md`).
 
 ### 3.1 Referensi ID Genre TMDB (untuk Rak Beranda & `/discover`)
 
@@ -153,5 +153,14 @@ Untuk daftar penuh terbaru, selalu sediakan fallback fetch ke `GET /genre/movie/
 
 ### 3.2 Watch Providers & Penanganan Error API
 * **Watch Providers (region `US` atau `ID`):** `with_watch_providers=8` (Netflix), `with_watch_providers=9|119` (Amazon Prime Video).
-* **Rate Limit & Retry:** Bungkus fetch TMDB/AniList di server dengan timeout 8 detik dan `next: { revalidate: 3600 }` agar tidak memicu HTTP `429`. Jika API gagal, kembalikan array kosong + state fallback UI (jangan crash halaman SSR).
+* **Batas Waktu & Cache:** Fetch TMDB di server memakai timeout 8 detik dan `src/lib/memory-cache.ts`. Jika API gagal, kembalikan data kosong + state fallback UI (jangan crash halaman SSR), dan panggil `cacheHeaders(umur, false)` supaya halaman itu hanya disimpan 5 menit.
 * **Fallback Streamrip 404:** Beberapa judul (terutama anime tertentu) bisa menampilkan `Couldn't load downloads` di Streamrip; pastikan header modal selalu menyediakan link langsung *"Buka di Tab Baru"* (`target="_blank" rel="noopener noreferrer"`).
+
+---
+
+## 4. Subtitle Eksternal (`src/lib/subtitles.ts`)
+
+* **Wyzie:** dipanggil server di `/api/subtitles/search` dengan `WYZIE_API_KEY` sebagai parameter `key`. Tanpa kunci, sumber ini dilewati.
+* **OpenSubtitles:** dipanggil langsung oleh browser, karena batas request-nya dihitung per IP dan IP Worker dipakai bersama banyak situs (429).
+* **Berkas subtitle:** diambil lewat `/api/subtitles/fetch`, lalu ditampilkan `SubtitleOverlay.tsx`.
+* Hasil kedua sumber digabung dan diurutkan `rankSubtitleTracks()`: bahasa pilihan dulu, lalu Wyzie. Jika salah satu gagal, hasil sumber lain tetap tampil.

@@ -294,7 +294,7 @@ export function saveTasteGenres(genres: string[]): void {
 export const DEFAULT_SETTINGS: UserSettings = {
   ambientGlow: true,
   autoplay: true,
-  defaultSub: process.env.NEXT_PUBLIC_DEFAULT_SUB || "id",
+  defaultSub: "id",
   locale: "id",
 };
 

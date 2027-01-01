@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { ChevronRight, Tv } from "lucide-react";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { useI18n } from "@/components/layout/LanguageProvider";
@@ -142,7 +140,6 @@ export function StreamingProviderShelf({
 
         <Link
           href={`/hub/${activeProvider.slug}`}
-          prefetch={false}
           className="inline-flex items-center gap-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
         >
           {locale === "id"

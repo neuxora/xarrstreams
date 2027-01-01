@@ -1,9 +1,7 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
-import dynamic from "next/dynamic";
-import { useRouter } from "next/navigation";
+import Link from "@/components/ui/link";
+import clientOnly from "@/lib/client-only";
+import { useRouter } from "@/lib/navigation";
 import {
   Bookmark,
   Captions,
@@ -39,27 +37,27 @@ import { UpNextOverlay } from "@/components/player/UpNextOverlay";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { useI18n } from "@/components/layout/LanguageProvider";
 
-const DownloadModal = dynamic(
+const DownloadModal = clientOnly(
   () => import("@/components/player/DownloadModal").then((m) => m.DownloadModal),
   { ssr: false }
 );
-const PlaylistPickerDialog = dynamic(
+const PlaylistPickerDialog = clientOnly(
   () =>
     import("@/components/player/PlaylistPickerDialog").then(
       (m) => m.PlaylistPickerDialog
     ),
   { ssr: false }
 );
-const ShareCardDialog = dynamic(
+const ShareCardDialog = clientOnly(
   () =>
     import("@/components/player/ShareCardDialog").then((m) => m.ShareCardDialog),
   { ssr: false }
 );
-const TrailerModal = dynamic(
+const TrailerModal = clientOnly(
   () => import("@/components/media/TrailerModal").then((m) => m.TrailerModal),
   { ssr: false }
 );
-const PlayerShortcutsDialog = dynamic(
+const PlayerShortcutsDialog = clientOnly(
   () =>
     import("@/components/player/PlayerShortcutsDialog").then(
       (m) => m.PlayerShortcutsDialog
@@ -615,7 +613,7 @@ export function WatchPageClient({
             <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 lg:flex-wrap lg:justify-end lg:overflow-visible lg:pb-0">
               {prevEpHref && (
                 <Button asChild size="sm" variant="secondary" className="h-10">
-                  <Link href={prevEpHref} prefetch={false}>
+                  <Link href={prevEpHref}>
                     <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
                     {t.watch.prevEp}
                   </Link>
@@ -624,7 +622,7 @@ export function WatchPageClient({
 
               {nextEpHref && (
                 <Button asChild size="sm" variant="secondary" className="h-10">
-                  <Link href={nextEpHref} prefetch={false}>
+                  <Link href={nextEpHref}>
                     {t.watch.nextEp}
                     <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
                   </Link>
@@ -994,7 +992,6 @@ export function WatchPageClient({
               <Link
                 key={`${rel.relationType}-${rel.id}`}
                 href={`/watch/anime/${rel.id}/1`}
-                prefetch={false}
                 className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#121215] p-3 transition-colors hover:bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
               >
                 <div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]">

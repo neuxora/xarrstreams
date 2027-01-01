@@ -1,6 +1,6 @@
 @import "@fontsource-variable/plus-jakarta-sans";
 @import "@fontsource-variable/space-grotesk";
-@import "../src/app/globals.css";
+@import "../src/styles/globals.css";
 
 :root {
   --font-sans: "Plus Jakarta Sans Variable";

@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { useI18n } from "@/components/layout/LanguageProvider";
 
 export function Footer() {
@@ -28,35 +26,30 @@ export function Footer() {
         <div className="flex flex-wrap items-center gap-5">
           <Link
             href="/movies"
-            prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
             {t.footer.movies}
           </Link>
           <Link
             href="/tv"
-            prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
             {t.footer.tvShows}
           </Link>
           <Link
             href="/anime"
-            prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
             {t.footer.animeHub}
           </Link>
           <Link
             href="/my-list"
-            prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
             {t.footer.myList}
           </Link>
           <Link
             href="/dmca"
-            prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"
           >
             {t.footer.dmca}

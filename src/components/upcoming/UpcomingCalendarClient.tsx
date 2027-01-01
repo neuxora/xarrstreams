@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import {
   Bell,
   Calendar,
@@ -108,7 +106,6 @@ export function UpcomingCalendarClient({
             >
               <Link
                 href={buildWatchHref({ mediaType: item.mediaType, id: item.id })}
-                prefetch={false}
                 aria-label={item.title}
                 className="relative aspect-[2/3] w-28 shrink-0 overflow-hidden rounded-xl border border-white/[0.06] bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
               >
@@ -197,7 +194,6 @@ export function UpcomingCalendarClient({
                         mediaType: item.mediaType,
                         id: item.id,
                       })}
-                      prefetch={false}
                     >
                       <Play className="h-3.5 w-3.5" />
                       Open Page

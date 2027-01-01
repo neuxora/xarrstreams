@@ -1,7 +1,5 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CheckCircle2, Film, Play, Star } from "lucide-react";
 import { getContinueWatching, STORAGE_SYNC_EVENT } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -68,7 +66,6 @@ export function CollectionProgressGrid({ parts }: CollectionProgressGridProps) {
             <Link
               key={part.key}
               href={`/watch/movie/${part.id}`}
-              prefetch={false}
               className={cn(
                 "group flex gap-4 rounded-2xl border p-3.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
                 isWatched

@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { NotebookPen, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";

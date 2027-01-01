@@ -17,7 +17,7 @@ Tambahkan menu **`Anime`** di `Navbar.tsx` sejajar dengan `Home`, `Movies`, `TV`
 
 ---
 
-## 2. Fitur Khusus di Watch Page Anime (`/watch/anime/[id]/[episode]`)
+## 2. Fitur Khusus di Watch Page Anime (`/watch/anime/$id/$episode`)
 
 1. **Toggle `SUB / DUB` Instan:**
    - Tempatkan segmented toggle (`SUB` | `DUB`) di Action Bar tepat di bawah player.
@@ -43,7 +43,9 @@ Tambahkan menu **`Anime`** di `Navbar.tsx` sejajar dengan `Home`, `Movies`, `TV`
 
 ## 3. Query GraphQL AniList Siap Pakai (`src/lib/anilist.ts`)
 
-Endpoint: `POST https://graphql.anilist.co` (Header `Content-Type: application/json`, cache `next: { revalidate: 1800 }` untuk jadwal airing & `3600` untuk katalog).
+Endpoint: `POST https://graphql.anilist.co` (Header `Content-Type: application/json`).
+
+Semua query dikirim **dari browser** lewat `fetchAniList()`, karena AniList menolak Cloudflare Workers (403). Batas AniList adalah 30 request per menit per IP. Jawaban disimpan di browser (`src/lib/anilist-store.ts`) dan dipakai lagi saat AniList gagal; setelah 429, permintaan berhenti sampai batasnya pulih.
 
 ### 3.1 Trending & Seasonal Anime
 ```graphql
@@ -87,7 +89,7 @@ query GetAiringSchedule($start: Int!, $end: Int!, $page: Int = 1) {
   }
 }
 ```
-*(Filter di server: buang item dengan `media.isAdult === true`.)*
+*(Filter setelah diterima: buang item dengan `media.isAdult === true`.)*
 
 ### 3.3 Detail Anime + Watch Order (`relations`) + Rekomendasi
 ```graphql
@@ -137,4 +139,4 @@ query GetAnimeDetail($id: Int!) {
   }
 }
 ```
-*(Filter `relations.edges` di server: hanya ambil `node.type === "ANIME"` dan `relationType` di `["PREQUEL", "SEQUEL", "SIDE_STORY", "PARENT", "ALTERNATIVE"]`.)*
+*(Filter `relations.edges` setelah diterima: hanya ambil `node.type === "ANIME"` dan `relationType` di `["PREQUEL", "SEQUEL", "SIDE_STORY", "PARENT", "ALTERNATIVE"]`.)*

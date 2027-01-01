@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { MESSAGES, type Messages } from "@/lib/i18n";
 import {

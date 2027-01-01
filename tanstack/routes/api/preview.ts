@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { GET } from "@/app/api/preview/route";
+import { GET } from "@/api/preview";
 
 export const Route = createFileRoute("/api/preview")({
   server: { handlers: { GET: ({ request }) => GET(request) } },

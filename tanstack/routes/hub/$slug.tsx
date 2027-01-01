@@ -2,7 +2,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { createServerFn } from "@tanstack/react-start";
 import { setResponseHeaders } from "@tanstack/react-start/server";
 import { z } from "zod";
-import HubLoading from "@/app/hub/[slug]/loading";
+import HubLoading from "@/components/hub/HubLoading";
 import { NetworkHubClient } from "@/components/hub/NetworkHubClient";
 import { getNetworkHubBySlug } from "@/lib/hubs";
 import { getDiscoverMedia } from "@/lib/tmdb";

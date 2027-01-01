@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { getTrendingAnime } from "@/lib/anilist";

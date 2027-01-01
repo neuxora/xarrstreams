@@ -1,5 +1,3 @@
-"use client";
-
 import * as React from "react";
 import { MediaCard } from "@/components/media/MediaCard";
 import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";

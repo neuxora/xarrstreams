@@ -1,8 +1,6 @@
-"use client";
-
 import * as React from "react";
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import Link from "@/components/ui/link";
+import { usePathname } from "@/lib/navigation";
 import {
   Bookmark,
   Clapperboard,
@@ -131,7 +129,6 @@ export function Navbar() {
       <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-2 bg-gradient-to-b from-[#09090B]/80 via-[#09090B]/30 to-transparent px-3 py-3 sm:px-8 sm:py-4">
         <Link
           href="/"
-          prefetch={false}
           className="liquid-glass pointer-events-auto inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full px-3 py-1.5 transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:min-h-[44px] sm:gap-2.5 sm:px-3.5"
           aria-label="XarrStreams Home"
         >
@@ -177,7 +174,6 @@ export function Navbar() {
 
           <Link
             href="/profile"
-            prefetch={false}
             aria-label={t.profile.profileTitle}
             className="liquid-glass inline-flex h-[42px] w-[42px] items-center justify-center gap-2 rounded-full p-0 text-xs font-medium text-[#FAFAFA] transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:h-auto sm:min-h-[44px] sm:w-auto sm:px-3 sm:py-1.5"
           >
@@ -215,7 +211,6 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                prefetch={false}
                 data-dock-index={idx}
                 aria-label={label}
                 aria-current={active ? "page" : undefined}

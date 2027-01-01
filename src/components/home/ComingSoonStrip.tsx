@@ -1,6 +1,4 @@
-"use client";
-
-import Link from "next/link";
+import Link from "@/components/ui/link";
 import { CalendarDays, ChevronRight, Film } from "lucide-react";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { buildWatchHref } from "@/lib/urls";
@@ -32,7 +30,6 @@ export function ComingSoonStrip({ items }: ComingSoonStripProps) {
 
         <Link
           href="/upcoming"
-          prefetch={false}
           className="inline-flex items-center gap-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA]"
         >
           {t.home.viewCalendar}
@@ -45,7 +42,6 @@ export function ComingSoonStrip({ items }: ComingSoonStripProps) {
           <Link
             key={item.key}
             href={buildWatchHref({ mediaType: item.mediaType, id: item.id })}
-            prefetch={false}
             className="liquid-glass-subtle group overflow-hidden rounded-2xl transition-all hover:border-white/[0.22] hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
           >
             <div className="relative aspect-[2/3] w-full overflow-hidden bg-[#1E1E24]">
