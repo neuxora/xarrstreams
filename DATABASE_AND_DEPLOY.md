@@ -35,7 +35,8 @@ Situs tidak memiliki login, akun, atau database. `My List`, `Continue Watching`,
    * Pastikan `open-next.config.ts`, `wrangler.jsonc`, dan `public/_headers` tersedia di branch `main`.
    * Sebelum deploy pertama, aktifkan R2 dan buat bucket cache ISR: `npx wrangler r2 bucket create xarrstreams-opennext-cache`. Tanpa bucket ini deploy gagal.
    * Pasang lifecycle rule 30 hari pada bucket tersebut, karena tiap build menyimpan cache di prefix baru.
-   * Hubungkan repositori GitHub ke Workers Builds dengan Build command `npm run cf:build` dan Deploy command `npx opennextjs-cloudflare deploy` (mengisi cache R2 dengan halaman hasil build).
+   * Hubungkan repositori GitHub ke Workers Builds dengan Build command `npx vite build` dan Deploy command `npx wrangler versions upload -c dist/server/wrangler.json`. Push ke `main` hanya mengunggah versi baru, belum menayangkannya.
+   * Setelah build selesai, jalankan `npm run release` dari komputer lokal. Perintah ini mengambil semua berkas baru sampai masuk cache, lalu menayangkan versinya. Tanpa langkah ini pengunjung pertama setelah deploy bisa menunggu 20 detik atau lebih.
    * Isi `TMDB_API_KEY` juga di **Build variables** Workers Builds, karena halaman katalog dan hub dirender saat build.
    * Simpan secret terenkripsi di Cloudflare Worker (`Settings -> Variables and Secrets` atau via Composio MCP):
      * `TMDB_API_KEY` (wajib, server-only tanpa prefix `NEXT_PUBLIC_`)

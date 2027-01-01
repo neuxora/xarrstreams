@@ -14,6 +14,7 @@
     "build-storybook": "storybook build",
     "start:dev": "vite dev",
     "start:build": "vite build",
+    "release": "node scripts/release.mjs",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
