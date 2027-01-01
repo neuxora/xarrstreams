@@ -9,6 +9,9 @@ interface Env {
   CF_VERSION_METADATA?: { id: string };
 }
 
+/** Kosong; hanya supaya rollback ke versi Next.js tetap bisa. Lihat wrangler.jsonc. */
+export class DOQueueHandler {}
+
 const worker = {
   fetch(request: Request, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }) {
     return withEdgeCache(

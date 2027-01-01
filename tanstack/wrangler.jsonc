@@ -1,9 +1,8 @@
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
-  // Nama berbeda dan domain berbeda: tidak bisa menimpa Worker `xarrstreams` yang live.
-  "name": "xarrstreams-tanstack",
+  // Worker live. Di-deploy otomatis oleh Workers Builds setiap push ke `main`.
+  "name": "xarrstreams",
   "account_id": "a70eb302894b2948946bcc04d7c99cbe",
-  "workers_dev": true,
   "main": "./server.ts",
   "compatibility_date": "2026-01-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
@@ -11,6 +10,10 @@
   "observability": { "enabled": true },
   // ID versi menjadi bagian kunci cache, jadi setiap deploy memulai cache baru.
   "version_metadata": { "binding": "CF_VERSION_METADATA" },
-  // Subdomain uji. Cache API tidak berfungsi di workers.dev.
-  "routes": [{ "pattern": "tanstack.neuxie.my.id", "custom_domain": true }]
+  "routes": [{ "pattern": "xarrstreams.neuxie.my.id", "custom_domain": true }],
+  // Sisa versi Next.js, tidak dipakai lagi. Kalau kelas ini dihapus, rollback ke versi Next.js ditolak.
+  "durable_objects": {
+    "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["DOQueueHandler"] }]
 }
