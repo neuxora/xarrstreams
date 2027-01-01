@@ -167,12 +167,6 @@ export function SortableMyList({ items, onChange }: SortableMyListProps) {
     onChange(reordered);
     saveMyList(reordered);
     toast.success(t.myList.orderSaved);
-
-    void fetch("/api/my-list", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ keys: reordered.map((i) => i.key) }),
-    }).catch(() => {});
   };
 
   const handleRemove = (key: string, title: string) => {

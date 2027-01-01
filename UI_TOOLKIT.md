@@ -57,9 +57,9 @@ npx shadcn@latest init
 npx shadcn@latest add button dialog sheet tabs select badge skeleton command sonner tooltip
 
 # Animasi, Carousel, Drag-and-Drop, Floating UI, & Chart
-npm install motion embla-carousel-react @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities @floating-ui/react recharts zod drizzle-orm @neondatabase/serverless
+npm install motion embla-carousel-react @dnd-kit/core @dnd-kit/sortable @dnd-kit/utilities @floating-ui/react recharts zod
 
 # Dev & QA Tools (Validate & Launch)
 npx storybook@latest init
-npm install -D @playwright/test @axe-core/playwright drizzle-kit
+npm install -D @playwright/test @axe-core/playwright
 ```

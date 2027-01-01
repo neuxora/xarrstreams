@@ -137,8 +137,8 @@ export const ACHIEVEMENT_BADGES: AchievementBadge[] = [
     id: "early-adopter",
     nameId: "Pelopor XarrStreams",
     nameEn: "Early Adopter",
-    descId: "Bergabung dan membuat profil XarrStreams.",
-    descEn: "Joined and created a XarrStreams profile.",
+    descId: "Simpan profil XarrStreams dengan nama sendiri.",
+    descEn: "Save a XarrStreams profile with your own name.",
     accent: "#F7F4EF",
   },
   {
@@ -221,7 +221,7 @@ export interface BadgeEvalStats {
   playlistCount: number;
   distinctGenreCount: number;
   hourOfDay?: number;
-  hasAccount?: boolean;
+  hasProfile?: boolean;
   existingBadges?: string[];
 }
 
@@ -244,7 +244,7 @@ export function evaluateUnlockedBadges(stats: BadgeEvalStats): string[] {
   if (stats.streakDays >= 7) unlocked.add("streak-7");
   if (stats.distinctGenreCount >= 5) unlocked.add("genre-explorer");
   if (stats.xp >= 1500) unlocked.add("marathon-runner");
-  if (stats.hasAccount) unlocked.add("early-adopter");
+  if (stats.hasProfile) unlocked.add("early-adopter");
   if (stats.xp >= 4000) unlocked.add("cinema-veteran");
 
   return Array.from(unlocked);
@@ -286,7 +286,6 @@ export interface AvatarBorder {
   accent: string;
   requiredXp?: number;
   requiredBadgeId?: string;
-  adminUnlock?: boolean;
 }
 
 export const AVATAR_BORDERS: AvatarBorder[] = [
@@ -366,14 +365,13 @@ export const AVATAR_BORDERS: AvatarBorder[] = [
     id: "cinema-legend",
     nameId: "Gerhana Legenda",
     nameEn: "Cinema Legend",
-    unlockId: "Butuh 35.000 XP atau Admin",
-    unlockEn: "Requires 35,000 XP or Admin",
+    unlockId: "Butuh 35.000 XP",
+    unlockEn: "Requires 35,000 XP",
     webpUrl: "/borders/cinema-legend.webp?v=2",
     gifUrl: "/borders/cinema-legend.gif?v=2",
     staticUrl: "/borders/cinema-legend.png?v=2",
     accent: "#F7F4EF",
     requiredXp: 35000,
-    adminUnlock: true,
   },
   {
     id: "sakura-anime",
@@ -419,9 +417,8 @@ export function getBorderUnlockLabel(
 
 export function isBorderUnlocked(
   border: AvatarBorder,
-  stats: { xp: number; unlockedBadges: string[]; isAdmin?: boolean }
+  stats: { xp: number; unlockedBadges: string[] }
 ): boolean {
-  if (border.adminUnlock && stats.isAdmin) return true;
   if (border.requiredBadgeId) {
     return stats.unlockedBadges.includes(border.requiredBadgeId);
   }

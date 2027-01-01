@@ -16,7 +16,7 @@ Baca `PRD.md`, `DESIGN.md`, `UI_TOOLKIT.md`, `ARCHITECTURE.md`, `INTEGRATIONS.md
 4. **API Key TMDB Hanya di Server**
    - Dilarang memakai prefix `NEXT_PUBLIC_` untuk `TMDB_API_KEY`. Semua call TMDB wajib lewat Server Components atau `/api/*`.
 5. **Validasi Zod & Rate Limiting di `/api/*`**
-   - Seluruh query params dan request body pada Route Handlers (`/api/search`, `/api/discover`, `/api/my-list`, `/api/progress`) wajib divalidasi dengan `zod` (kembalikan `400 Bad Request` untuk input tidak valid).
+   - Seluruh query params dan request body pada Route Handlers (misal `/api/search`, `/api/discover`) wajib divalidasi dengan `zod` (kembalikan `400 Bad Request` untuk input tidak valid).
    - Terapkan rate limiting ringan per IP pada endpoint proxy publik (`/api/search`, `/api/discover`) agar kuota Cloudflare Workers dan TMDB/AniList aman dari spam.
 6. **Dynamic SEO & OpenGraph (`generateMetadata`)**
    - Setiap halaman detail (`/watch/movie/[id]`, `/watch/tv/[id]/[season]/[episode]`, `/watch/anime/[id]/[episode]`) wajib mengekspor `generateMetadata()` dengan judul dinamis, sinopsis ringkas, dan gambar `openGraph.images` / `twitter.images` dari TMDB atau AniList.
@@ -39,7 +39,7 @@ Baca `PRD.md`, `DESIGN.md`, `UI_TOOLKIT.md`, `ARCHITECTURE.md`, `INTEGRATIONS.md
 
 ## 3. Aturan Infrastruktur & Deployment (Composio MCP)
 
-* **Cloudflare Workers & Neon via Composio MCP:** Gunakan **Composio MCP** untuk seluruh operasi provisioning dan manajemen infrastruktur **Cloudflare Workers** (`xarrstreams` via `@opennextjs/cloudflare`, `wrangler.jsonc`, `open-next.config.ts`, secrets, custom domain, dan Workers Builds) serta **Neon** (pembuatan proyek/database, branch, dan pengambilan pooled `DATABASE_URL`).
+* **Cloudflare Workers via Composio MCP:** Gunakan **Composio MCP** untuk seluruh operasi provisioning dan manajemen infrastruktur **Cloudflare Workers** (`xarrstreams` via `@opennextjs/cloudflare`, `wrangler.jsonc`, `open-next.config.ts`, secrets, custom domain, dan Workers Builds).
 * **Nama Brand / Proyek & Domain Produksi:** **`XarrStreams`** (gunakan pada navbar, title/SEO metadata, parameter `brand=XarrStreams` di VidRift, nama Worker `xarrstreams`, dan domain produksi `https://xarrstreams.neuxie.my.id`).
 
 ---
@@ -81,7 +81,7 @@ Pasang skill yang relevan ke folder `.claude/skills/`, `.agents/skills/`, atau `
 4. **Anti Infinite-Loop pada `postMessage` VidRift:**
    - Kirim `vidrift:resume` **hanya sekali** per judul/episode saat iframe selesai dimuat.
    - Saat menerima `vidrift:episode`, perbarui URL dengan `window.history.replaceState` tanpa memaksa remount `<iframe>` (karena VidRift sudah mengganti episodenya di dalam iframe).
-   - Throttle sinkronisasi `vidrift:progress` ke Neon Postgres (maks tiap 60 detik atau saat `vidrift:paused` / `vidrift:ended`, dan lewati jika selisih waktu `< 5` detik).
+   - Simpan `vidrift:progress` hanya ke `localStorage`; jangan mengirim request ke server dari event player.
 5. **Hemat Kuota Cloudflare Workers Free Tier:** Pertahankan `images.unoptimized: true` di `next.config.ts`, ISR 12–24 jam pada halaman katalog/detail, `Cloudflare-CDN-Cache-Control` + `public/_headers`, `<Link prefetch={false}>`, Smart Placement di `wrangler.jsonc`, serta fallback CORS AniList di browser jika request server-side diblokir WAF.
 
 ## 6. Checklist Verifikasi Wajib Sebelum Selesai

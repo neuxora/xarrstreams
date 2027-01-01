@@ -3,8 +3,13 @@ import { notFound } from "next/navigation";
 import { Layers } from "lucide-react";
 import { CollectionProgressGrid } from "@/components/media/CollectionProgressGrid";
 import { getCollectionDetail } from "@/lib/tmdb";
+import { shortenPageCache } from "@/lib/short-cache";
 
 export const revalidate = 86400;
+
+export function generateStaticParams() {
+  return [];
+}
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -42,6 +47,7 @@ export default async function CollectionPage({ params }: Props) {
     notFound();
   }
   const collection = await getCollectionDetail(collectionId);
+  if (!collection) await shortenPageCache();
   const title = collection?.name || `Collection #${collectionId}`;
   const overview =
     collection?.overview ||

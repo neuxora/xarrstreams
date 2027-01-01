@@ -54,7 +54,7 @@ test("computeStreakUpdate handles initial, same day, consecutive day, and reset"
   });
 });
 
-test("evaluateUnlockedBadges unlocks threshold, night owl, and account badges", () => {
+test("evaluateUnlockedBadges unlocks threshold, night owl, and profile badges", () => {
   const lateNight = evaluateUnlockedBadges({
     xp: 4000,
     streakDays: 7,
@@ -66,7 +66,7 @@ test("evaluateUnlockedBadges unlocks threshold, night owl, and account badges", 
     playlistCount: 2,
     distinctGenreCount: 5,
     hourOfDay: 2,
-    hasAccount: true,
+    hasProfile: true,
     existingBadges: [],
   });
 
@@ -98,13 +98,13 @@ test("evaluateUnlockedBadges unlocks threshold, night owl, and account badges", 
     playlistCount: 0,
     distinctGenreCount: 0,
     hourOfDay: 14,
-    hasAccount: false,
+    hasProfile: false,
     existingBadges: [],
   });
   assert.deepEqual(daytime, []);
 });
 
-test("isBorderUnlocked enforces XP, badge, and admin overrides with complete border URLs", () => {
+test("isBorderUnlocked enforces XP and badge requirements with complete border URLs", () => {
   assert.equal(AVATAR_BORDERS.length, 9);
   for (const border of AVATAR_BORDERS) {
     assert.match(border.webpUrl, /^\/borders\/.+\.webp\?v=2$/);
@@ -115,11 +115,11 @@ test("isBorderUnlocked enforces XP, badge, and admin overrides with complete bor
   const cinemaLegend = AVATAR_BORDERS.find((b) => b.id === "cinema-legend");
   assert.ok(cinemaLegend);
   assert.equal(
-    isBorderUnlocked(cinemaLegend, { xp: 100, unlockedBadges: [], isAdmin: false }),
+    isBorderUnlocked(cinemaLegend, { xp: 34999, unlockedBadges: [] }),
     false
   );
   assert.equal(
-    isBorderUnlocked(cinemaLegend, { xp: 100, unlockedBadges: [], isAdmin: true }),
+    isBorderUnlocked(cinemaLegend, { xp: 35000, unlockedBadges: [] }),
     true
   );
 

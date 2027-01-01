@@ -173,96 +173,6 @@ export function savePlaylists(playlists: CustomPlaylist[]): void {
   emitSync();
 }
 
-function syncPlaylistCloud(playlist: CustomPlaylist): void {
-  if (!isBrowser()) return;
-  fetch("/api/playlists", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ playlist }),
-  }).catch(() => {});
-}
-
-function deletePlaylistCloud(playlistId: string): void {
-  if (!isBrowser()) return;
-  fetch("/api/playlists", {
-    method: "DELETE",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ playlistId }),
-  }).catch(() => {});
-}
-
-function syncDiaryCloud(entry: WatchDiaryEntry): void {
-  if (!isBrowser()) return;
-  fetch("/api/diary", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ entry }),
-  }).catch(() => {});
-}
-
-function deleteDiaryCloud(mediaKey: string): void {
-  if (!isBrowser()) return;
-  fetch("/api/diary", {
-    method: "DELETE",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ mediaKey }),
-  }).catch(() => {});
-}
-
-export function mergeCloudDiary(cloudEntries: WatchDiaryEntry[]): {
-  merged: WatchDiaryEntry[];
-  toUpload: WatchDiaryEntry[];
-} {
-  const local = getWatchDiary();
-  const byKey = new Map<string, WatchDiaryEntry>();
-  const toUpload: WatchDiaryEntry[] = [];
-
-  for (const c of cloudEntries) {
-    byKey.set(c.key, c);
-  }
-  for (const l of local) {
-    const existing = byKey.get(l.key);
-    if (!existing || l.updatedAt > existing.updatedAt) {
-      byKey.set(l.key, l);
-      toUpload.push(l);
-    }
-  }
-
-  const merged = Array.from(byKey.values()).sort((a, b) => b.updatedAt - a.updatedAt);
-  if (isBrowser()) {
-    window.localStorage.setItem(WATCH_DIARY_KEY, JSON.stringify(merged));
-    emitSync();
-  }
-  return { merged, toUpload };
-}
-
-export function mergeCloudPlaylists(cloudPlaylists: CustomPlaylist[]): {
-  merged: CustomPlaylist[];
-  toUpload: CustomPlaylist[];
-} {
-  const local = getPlaylists();
-  const byId = new Map<string, CustomPlaylist>();
-  const toUpload: CustomPlaylist[] = [];
-
-  for (const c of cloudPlaylists) {
-    byId.set(c.id, c);
-  }
-  for (const l of local) {
-    const existing = byId.get(l.id);
-    if (!existing || l.updatedAt > existing.updatedAt) {
-      byId.set(l.id, l);
-      toUpload.push(l);
-    }
-  }
-
-  const merged = Array.from(byId.values()).sort((a, b) => b.updatedAt - a.updatedAt);
-  if (isBrowser()) {
-    window.localStorage.setItem(PLAYLISTS_KEY, JSON.stringify(merged));
-    emitSync();
-  }
-  return { merged, toUpload };
-}
-
 export function createPlaylist(
   name: string,
   description = ""
@@ -284,7 +194,6 @@ export function createPlaylist(
   };
   const next = [playlist, ...getPlaylists()];
   savePlaylists(next);
-  syncPlaylistCloud(playlist);
   return playlist;
 }
 
@@ -292,7 +201,6 @@ export function deletePlaylist(playlistId: string): CustomPlaylist[] {
   if (!isBrowser()) return [];
   const next = getPlaylists().filter((pl) => pl.id !== playlistId);
   savePlaylists(next);
-  deletePlaylistCloud(playlistId);
   return next;
 }
 
@@ -302,7 +210,6 @@ export function toggleItemInPlaylist(
 ): { added: boolean; playlists: CustomPlaylist[] } {
   if (!isBrowser()) return { added: false, playlists: [] };
   let added = false;
-  let updatedPlaylist: CustomPlaylist | null = null;
   const playlists = getPlaylists().map((pl) => {
     if (pl.id !== playlistId) return pl;
     const exists = pl.items.some((entry) => entry.key === item.key);
@@ -310,17 +217,9 @@ export function toggleItemInPlaylist(
     const items = exists
       ? pl.items.filter((entry) => entry.key !== item.key)
       : [{ ...item, addedAt: Date.now() }, ...pl.items];
-    updatedPlaylist = {
-      ...pl,
-      items,
-      updatedAt: Date.now(),
-    };
-    return updatedPlaylist;
+    return { ...pl, items, updatedAt: Date.now() };
   });
   savePlaylists(playlists);
-  if (updatedPlaylist) {
-    syncPlaylistCloud(updatedPlaylist);
-  }
   return { added, playlists };
 }
 
@@ -367,7 +266,6 @@ export function saveDiaryEntry(
   const next = [entry, ...list.filter((e) => e.key !== input.key)];
   window.localStorage.setItem(WATCH_DIARY_KEY, JSON.stringify(next));
   emitSync();
-  syncDiaryCloud(entry);
   return next;
 }
 
@@ -376,7 +274,6 @@ export function deleteDiaryEntry(key: string): WatchDiaryEntry[] {
   const next = getWatchDiary().filter((e) => e.key !== key);
   window.localStorage.setItem(WATCH_DIARY_KEY, JSON.stringify(next));
   emitSync();
-  deleteDiaryCloud(key);
   return next;
 }
 
@@ -657,7 +554,6 @@ const LOCAL_XP_EVENTS_KEY = "xarrstreams_local_xp_events";
 
 export interface LocalProfileState {
   name: string;
-  username: string;
   bio: string;
   xp: number;
   dailyXp: number;
@@ -667,7 +563,6 @@ export interface LocalProfileState {
   equippedBadge: string | null;
   equippedBorder: string | null;
   unlockedBadges: string[];
-  isPublic: boolean;
 }
 
 export interface LocalXpEventItem {
@@ -680,7 +575,6 @@ export interface LocalXpEventItem {
 
 export const DEFAULT_LOCAL_PROFILE: LocalProfileState = {
   name: "Guest Viewer",
-  username: "guest",
   bio: "",
   xp: 0,
   dailyXp: 0,
@@ -690,13 +584,13 @@ export const DEFAULT_LOCAL_PROFILE: LocalProfileState = {
   equippedBadge: null,
   equippedBorder: null,
   unlockedBadges: [],
-  isPublic: false,
 };
 
 export function computeLocalBadgeStats(
   xp: number,
   streakDays: number,
-  existingBadges: string[]
+  existingBadges: string[],
+  hasProfile = false
 ): string[] {
   const myList = getMyList();
   const cw = getContinueWatching();
@@ -728,6 +622,7 @@ export function computeLocalBadgeStats(
     playlistCount: playlists.length,
     distinctGenreCount: genreSet.size,
     hourOfDay: new Date().getHours(),
+    hasProfile,
     existingBadges,
   });
 }
@@ -748,7 +643,8 @@ export function getLocalProfile(): LocalProfileState {
   merged.unlockedBadges = computeLocalBadgeStats(
     merged.xp,
     merged.streakDays,
-    merged.unlockedBadges
+    merged.unlockedBadges,
+    merged.name !== DEFAULT_LOCAL_PROFILE.name
   );
   return merged;
 }

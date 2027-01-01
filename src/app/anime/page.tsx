@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AnimeHubClient } from "@/components/anime/AnimeHubClient";
 import { getAnimeHubData, getCurrentAnimeSeason } from "@/lib/anilist";
+import { shortenPageCache } from "@/lib/short-cache";
 
 export const revalidate = 43200;
 
@@ -23,6 +24,9 @@ export default async function AnimeHubPage() {
     animeMovies,
     studioMap,
   } = await getAnimeHubData(year, INITIAL_STUDIOS);
+  if (trendingAnime.length === 0 || studioMap.MAPPA.length === 0) {
+    await shortenPageCache();
+  }
 
   return (
     <AnimeHubClient

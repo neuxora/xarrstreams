@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { WatchPageClient } from "@/components/player/WatchPageClient";
 import { getTvDetail, getTvSeasonDetail } from "@/lib/tmdb";
+import { shortenPageCache } from "@/lib/short-cache";
 
 interface Props {
   params: Promise<{ id: string; season: string; episode: string }>;
 }
 
 export const revalidate = 43200;
+
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id, season, episode } = await params;
@@ -48,6 +53,7 @@ export default async function WatchTvPage({ params }: Props) {
     getTvDetail(tvId),
     getTvSeasonDetail(tvId, seasonNum),
   ]);
+  if (!tv || episodes.length === 0) await shortenPageCache();
 
   return (
     <WatchPageClient

@@ -1,25 +1,19 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useSearchParams } from "next/navigation";
 import {
   Award,
   Check,
   Flame,
   ImageDown,
   Lock,
-  LogOut,
   Save,
-  Share2,
-  Shield,
   Sparkles,
   Trophy,
   Zap,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useAuth } from "@/components/layout/AuthProvider";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { AvatarWithBorder } from "@/components/profile/AvatarWithBorder";
 import { BorderGallerySection } from "@/components/profile/BorderGallerySection";
@@ -59,10 +53,7 @@ import { cn } from "@/lib/utils";
 type BadgeFilter = "all" | "unlocked" | "locked";
 
 export function ProfileClient() {
-  const searchParams = useSearchParams();
   const { locale, t } = useI18n();
-  const { authenticated, configured, user, events, refreshUser, logout } =
-    useAuth();
 
   const [mounted, setMounted] = React.useState(false);
   const [localProfile, setLocalProfile] = React.useState<LocalProfileState>(
@@ -71,15 +62,12 @@ export function ProfileClient() {
   const [localEvents, setLocalEvents] = React.useState<LocalXpEventItem[]>([]);
 
   const [nameInput, setNameInput] = React.useState("");
-  const [usernameInput, setUsernameInput] = React.useState("");
   const [bioInput, setBioInput] = React.useState("");
-  const [isPublicInput, setIsPublicInput] = React.useState(true);
   const [badgeFilter, setBadgeFilter] = React.useState<BadgeFilter>("all");
   const [previewBorderId, setPreviewBorderId] = React.useState<string | null>(
     null
   );
   const [hoverBorderId, setHoverBorderId] = React.useState<string | null>(null);
-  const [saving, setSaving] = React.useState(false);
   const [cardOpen, setCardOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -93,54 +81,21 @@ export function ProfileClient() {
     return () => window.removeEventListener(STORAGE_SYNC_EVENT, syncLocal);
   }, []);
 
-  React.useEffect(() => {
-    const authError = searchParams.get("authError");
-    const welcome = searchParams.get("welcome");
-    if (welcome === "1") {
-      toast.success(t.profile.welcomeToast);
-    } else if (authError === "not_configured") {
-      toast.error(t.profile.oauthNotConfigured);
-    } else if (authError === "admin_required") {
-      toast.error(t.profile.adminRequiredError);
-    } else if (authError) {
-      toast.error(`Auth error: ${authError}`);
-    }
-  }, [
-    searchParams,
-    t.profile.adminRequiredError,
-    t.profile.oauthNotConfigured,
-    t.profile.welcomeToast,
-  ]);
-
-  const activeName =
-    authenticated && user ? user.name || "Viewer" : localProfile.name;
-  const activeUsername =
-    authenticated && user ? user.username || "" : localProfile.username;
-  const activeBio = authenticated && user ? user.bio : localProfile.bio;
-  const activeXp = authenticated && user ? user.xp : localProfile.xp;
-  const activeDailyXp =
-    authenticated && user ? user.dailyXp : localProfile.dailyXp;
-  const activeStreak =
-    authenticated && user ? user.streakDays : localProfile.streakDays;
-  const activeEquippedBadge =
-    authenticated && user ? user.equippedBadge : localProfile.equippedBadge;
-  const activeEquippedBorder =
-    authenticated && user ? user.equippedBorder : localProfile.equippedBorder;
-  const activeBadges =
-    authenticated && user
-      ? user.unlockedBadges
-      : localProfile.unlockedBadges;
-  const activeIsAdmin = Boolean(authenticated && user?.isAdmin);
-  const activeIsPublic =
-    authenticated && user ? user.isPublic : localProfile.isPublic;
-  const activeEvents = authenticated ? events : localEvents;
+  const {
+    name: activeName,
+    bio: activeBio,
+    xp: activeXp,
+    dailyXp: activeDailyXp,
+    streakDays: activeStreak,
+    equippedBadge: activeEquippedBadge,
+    equippedBorder: activeEquippedBorder,
+    unlockedBadges: activeBadges,
+  } = localProfile;
 
   React.useEffect(() => {
     setNameInput(activeName);
-    setUsernameInput(activeUsername);
     setBioInput(activeBio);
-    setIsPublicInput(activeIsPublic);
-  }, [activeName, activeUsername, activeBio, activeIsPublic]);
+  }, [activeName, activeBio]);
 
   const tierProgress = getTierProgress(activeXp);
   const equippedBadgeObj = getBadgeById(activeEquippedBadge);
@@ -158,70 +113,25 @@ export function ProfileClient() {
     });
   }, [activeBadges, badgeFilter]);
 
-  const handleSaveProfile = async (e: React.FormEvent) => {
+  const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!authenticated) {
-      saveLocalProfile({
-        name: nameInput.trim() || "Guest Viewer",
-        bio: bioInput.trim(),
-      });
-      toast.success(t.profile.profileSaved);
-      return;
-    }
-
-    setSaving(true);
-    try {
-      const res = await fetch("/api/profile", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: nameInput.trim(),
-          username: usernameInput.trim().toLowerCase(),
-          bio: bioInput.trim(),
-          isPublic: isPublicInput,
-        }),
-      });
-      const json = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        toast.error(json.error || "Unable to update profile");
-        return;
-      }
-      await refreshUser();
-      toast.success(t.profile.profileSaved);
-    } finally {
-      setSaving(false);
-    }
+    saveLocalProfile({
+      name: nameInput.trim() || DEFAULT_LOCAL_PROFILE.name,
+      bio: bioInput.trim(),
+    });
+    toast.success(t.profile.profileSaved);
   };
 
-  const handleToggleBadge = async (badgeId: string) => {
+  const handleToggleBadge = (badgeId: string) => {
     if (!activeBadges.includes(badgeId)) return;
     const nextEquipped = activeEquippedBadge === badgeId ? null : badgeId;
-
-    if (!authenticated) {
-      saveLocalProfile({ equippedBadge: nextEquipped });
-      toast.success(
-        nextEquipped ? t.profile.badgeEquipped : t.profile.badgeUnequipped
-      );
-      return;
-    }
-
-    const res = await fetch("/api/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ equippedBadge: nextEquipped }),
-    });
-    if (res.ok) {
-      await refreshUser();
-      toast.success(
-        nextEquipped ? t.profile.badgeEquipped : t.profile.badgeUnequipped
-      );
-    }
+    saveLocalProfile({ equippedBadge: nextEquipped });
+    toast.success(
+      nextEquipped ? t.profile.badgeEquipped : t.profile.badgeUnequipped
+    );
   };
 
-  const handleSelectBorder = async (
-    borderId: string,
-    unlocked: boolean
-  ) => {
+  const handleSelectBorder = (borderId: string, unlocked: boolean) => {
     if (!unlocked) {
       setPreviewBorderId((prev) => (prev === borderId ? null : borderId));
       return;
@@ -229,37 +139,10 @@ export function ProfileClient() {
 
     setPreviewBorderId(null);
     const nextBorder = activeEquippedBorder === borderId ? null : borderId;
-
-    if (!authenticated) {
-      saveLocalProfile({ equippedBorder: nextBorder });
-      toast.success(
-        nextBorder ? t.profile.borderEquipped : t.profile.borderCleared
-      );
-      return;
-    }
-
-    const res = await fetch("/api/profile", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ equippedBorder: nextBorder }),
-    });
-    if (res.ok) {
-      await refreshUser();
-      toast.success(
-        nextBorder ? t.profile.borderEquipped : t.profile.borderCleared
-      );
-    }
-  };
-
-  const handleCopyPublicUrl = async () => {
-    if (!activeUsername) return;
-    try {
-      const url = `${window.location.origin}/u/${activeUsername}`;
-      await navigator.clipboard.writeText(url);
-      toast.success(t.profile.publicUrlCopied);
-    } catch {
-      toast.error(t.watch.linkCopyFailed);
-    }
+    saveLocalProfile({ equippedBorder: nextBorder });
+    toast.success(
+      nextBorder ? t.profile.borderEquipped : t.profile.borderCleared
+    );
   };
 
   if (!mounted) {
@@ -272,25 +155,12 @@ export function ProfileClient() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 pb-24 pt-24 sm:px-8">
-      {!authenticated && (
-        <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#E11D48]/30 bg-[#E11D48]/10 p-5 sm:flex-row sm:items-center">
-          <div className="space-y-1">
-            <p className="text-sm font-semibold text-[#FAFAFA]">
-              {t.profile.guestBannerTitle}
-            </p>
-            <p className="text-xs text-[#D4D4D8]">{t.profile.guestBannerDesc}</p>
-            {!configured && (
-              <p className="text-[11px] text-[#FDA4AF]">
-                {t.profile.oauthNotConfigured}
-              </p>
-            )}
-          </div>
-
-          <Button asChild size="sm" className="shrink-0">
-            <a href="/api/auth/google">{t.profile.signInGoogle}</a>
-          </Button>
-        </div>
-      )}
+      <div className="space-y-1 rounded-2xl border border-white/[0.08] bg-[#121215] p-5">
+        <p className="text-sm font-semibold text-[#FAFAFA]">
+          {t.profile.localNoticeTitle}
+        </p>
+        <p className="text-xs text-[#D4D4D8]">{t.profile.localNoticeDesc}</p>
+      </div>
 
       {/* Editorial Cinema Banner */}
       <section className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-[#121215] p-6 sm:p-8">
@@ -305,8 +175,6 @@ export function ProfileClient() {
         <div className="relative flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
             <AvatarWithBorder
-              src={authenticated ? user?.image : null}
-              alt={activeName}
               fallbackInitial={activeName}
               tierColor={tierProgress.tier.color}
               borderId={hoverBorderId ?? previewBorderId ?? activeEquippedBorder}
@@ -331,13 +199,6 @@ export function ProfileClient() {
                     {getBadgeName(equippedBadgeObj, locale)}
                   </Badge>
                 )}
-
-                {authenticated && user?.isAdmin && (
-                  <Badge variant="live">
-                    <Shield className="mr-1 h-3 w-3" aria-hidden="true" />
-                    Admin
-                  </Badge>
-                )}
               </div>
 
               <h1 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA] sm:text-3xl">
@@ -345,31 +206,13 @@ export function ProfileClient() {
               </h1>
 
               <p className="max-w-xl text-xs leading-relaxed text-[#A1A1AA]">
-                {authenticated && activeUsername
-                  ? `@${activeUsername}`
-                  : t.profile.profileTitle}
+                {t.profile.profileTitle}
                 {activeBio ? ` · ${activeBio}` : ""}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <Button asChild variant="outline" size="sm">
-              <Link href="/leaderboard" prefetch={false}>
-                <Trophy className="h-4 w-4 text-[#FACC15]" aria-hidden="true" />
-                {t.profile.leaderboardLabel}
-              </Link>
-            </Button>
-
-            {authenticated && user?.isAdmin && (
-              <Button asChild size="sm">
-                <Link href="/admin" prefetch={false}>
-                  <Shield className="h-4 w-4" aria-hidden="true" />
-                  {t.profile.adminPanel}
-                </Link>
-              </Button>
-            )}
-
             <Button
               type="button"
               variant="secondary"
@@ -379,18 +222,6 @@ export function ProfileClient() {
               <ImageDown className="h-4 w-4" aria-hidden="true" />
               {t.profile.downloadRankCard}
             </Button>
-
-            {authenticated && activeUsername && activeIsPublic && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleCopyPublicUrl}
-              >
-                <Share2 className="h-4 w-4" aria-hidden="true" />
-                {t.profile.sharePublicUrl}
-              </Button>
-            )}
           </div>
         </div>
       </section>
@@ -495,13 +326,13 @@ export function ProfileClient() {
             <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
               {t.profile.xpLogTitle}
             </h2>
-            {activeEvents.length === 0 ? (
+            {localEvents.length === 0 ? (
               <p className="mt-4 text-sm text-[#A1A1AA]">
                 {t.profile.xpLogEmpty}
               </p>
             ) : (
               <ul className="mt-4 space-y-2.5">
-                {activeEvents.slice(0, 10).map((ev) => (
+                {localEvents.slice(0, 10).map((ev) => (
                   <li
                     key={ev.id}
                     className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.06] bg-[#09090B]/70 px-4 py-3 text-xs"
@@ -535,11 +366,9 @@ export function ProfileClient() {
               preview: t.profile.borderLockedPreview,
               locked: t.profile.badgeLocked,
             }}
-            avatarSrc={authenticated ? user?.image : null}
             fallbackInitial={activeName}
             activeXp={activeXp}
             activeBadges={activeBadges}
-            activeIsAdmin={activeIsAdmin}
             equippedBorderId={activeEquippedBorder}
             previewBorderId={previewBorderId}
             onSelectBorder={handleSelectBorder}
@@ -596,7 +425,7 @@ export function ProfileClient() {
                   key={badge.id}
                   type="button"
                   disabled={!unlocked}
-                  onClick={() => void handleToggleBadge(badge.id)}
+                  onClick={() => handleToggleBadge(badge.id)}
                   className={cn(
                     "flex items-start gap-3.5 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
                     unlocked
@@ -671,33 +500,6 @@ export function ProfileClient() {
                 />
               </div>
 
-              {authenticated && (
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="profile-username"
-                    className="text-xs font-medium text-[#A1A1AA]"
-                  >
-                    {t.profile.usernameLabel}
-                  </label>
-                  <input
-                    id="profile-username"
-                    type="text"
-                    maxLength={24}
-                    value={usernameInput}
-                    onChange={(e) =>
-                      setUsernameInput(e.target.value.toLowerCase())
-                    }
-                    className="h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 text-sm text-[#FAFAFA] focus:outline-none focus:ring-2 focus:ring-[#F7F4EF]"
-                  />
-                  {usernameInput && (
-                    <p className="text-[11px] text-[#71717A]">
-                      {t.profile.publicUrlPreview} xarrstreams.neuxie.my.id/u/
-                      {usernameInput}
-                    </p>
-                  )}
-                </div>
-              )}
-
               <div className="space-y-1.5">
                 <label
                   htmlFor="profile-bio"
@@ -715,36 +517,10 @@ export function ProfileClient() {
                 />
               </div>
 
-              {authenticated && (
-                <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[#D4D4D8]">
-                  <input
-                    type="checkbox"
-                    checked={isPublicInput}
-                    onChange={(e) => setIsPublicInput(e.target.checked)}
-                    className="h-4 w-4 rounded border-white/20 bg-[#09090B] accent-[#E11D48]"
-                  />
-                  <span>{t.profile.publicToggleLabel}</span>
-                </label>
-              )}
-
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-                <Button type="submit" size="sm" disabled={saving}>
-                  <Save className="h-4 w-4" aria-hidden="true" />
-                  {saving ? t.profile.savingProfile : t.profile.saveProfile}
-                </Button>
-
-                {authenticated && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void logout()}
-                  >
-                    <LogOut className="h-4 w-4" aria-hidden="true" />
-                    {t.profile.signOut}
-                  </Button>
-                )}
-              </div>
+              <Button type="submit" size="sm">
+                <Save className="h-4 w-4" aria-hidden="true" />
+                {t.profile.saveProfile}
+              </Button>
             </form>
           </section>
         </TabsContent>
@@ -754,7 +530,6 @@ export function ProfileClient() {
         open={cardOpen}
         onOpenChange={setCardOpen}
         name={activeName}
-        username={activeUsername || "guest"}
         xp={activeXp}
         streakDays={activeStreak}
         equippedBadge={activeEquippedBadge}

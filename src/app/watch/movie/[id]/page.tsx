@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { WatchPageClient } from "@/components/player/WatchPageClient";
 import { getCollectionDetail, getMovieDetail } from "@/lib/tmdb";
+import { shortenPageCache } from "@/lib/short-cache";
 
 interface Props {
   params: Promise<{ id: string }>;
 }
 
 export const revalidate = 86400;
+
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -45,6 +50,9 @@ export default async function WatchMoviePage({ params }: Props) {
   const collectionDetail = movie?.collection
     ? await getCollectionDetail(movie.collection.id)
     : null;
+  if (!movie || (movie.collection && !collectionDetail)) {
+    await shortenPageCache();
+  }
 
   return (
     <WatchPageClient

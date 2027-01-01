@@ -56,12 +56,6 @@ export function ContinueWatchingRow() {
     const next = removeContinueWatchingItem(item.key);
     setItems(next);
     toast.success(`Removed "${item.title}" from Continue Watching`);
-
-    void fetch("/api/progress", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mediaKey: item.key }),
-    }).catch(() => {});
   };
 
   const handleClearAll = () => {
@@ -73,12 +67,6 @@ export function ContinueWatchingRow() {
     setItems([]);
     setConfirmClear(false);
     toast.success("Cleared Continue Watching history");
-
-    void fetch("/api/progress", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ clearAll: true }),
-    }).catch(() => {});
   };
 
   return (

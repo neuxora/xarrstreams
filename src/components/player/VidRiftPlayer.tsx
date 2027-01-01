@@ -34,7 +34,6 @@ import {
   type SubtitleCue,
   type SubtitleSize,
 } from "@/lib/subtitles";
-import type { XpEventType } from "@/lib/gamification";
 import type { MediaType, VidRiftMessage } from "@/types/media";
 
 const anikotoResolveCache = new Map<string, AnikotoResolveResult>();
@@ -126,26 +125,8 @@ export function VidRiftPlayer({
 
   const showMini = isMiniActive && !miniDismissed && !theaterMode;
   const sentResumeKeyRef = React.useRef<string>("");
-  const lastRemoteSyncRef = React.useRef<number>(0);
-  const lastSyncedTimeRef = React.useRef<number>(-1);
   const lastXpTickAtRef = React.useRef<number>(Date.now());
   const awardedCompleteKeyRef = React.useRef<string>("");
-
-  const grantXp = React.useCallback(
-    (eventType: Exclude<XpEventType, "streak_bonus">, label: string) => {
-      const localRes = awardLocalXp(eventType, label);
-      void fetch("/api/xp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          eventType,
-          label,
-          clientBadges: localRes.profile.unlockedBadges,
-        }),
-      }).catch(() => {});
-    },
-    []
-  );
 
   const mediaKey = `${mediaType}:${id}`;
 
@@ -154,7 +135,7 @@ export function VidRiftPlayer({
       const now = Date.now();
       if (ct > 30 && now - lastXpTickAtRef.current >= 300_000) {
         lastXpTickAtRef.current = now;
-        grantXp("watch_tick", title);
+        awardLocalXp("watch_tick", title);
       }
 
       const completionKey = `${mediaKey}:${season}:${episode}`;
@@ -164,13 +145,13 @@ export function VidRiftPlayer({
         awardedCompleteKeyRef.current !== completionKey
       ) {
         awardedCompleteKeyRef.current = completionKey;
-        grantXp(
+        awardLocalXp(
           mediaType === "movie" ? "movie_complete" : "episode_complete",
           mediaType === "movie" ? title : `${title} Ep ${episode}`
         );
       }
     },
-    [episode, grantXp, mediaKey, mediaType, season, title]
+    [episode, mediaKey, mediaType, season, title]
   );
 
   const [ambientGlow, setAmbientGlow] = React.useState(true);
@@ -312,7 +293,6 @@ export function VidRiftPlayer({
 
   React.useEffect(() => {
     setPlayerError(null);
-    lastSyncedTimeRef.current = -1;
     const urlT =
       typeof window !== "undefined"
         ? Number(new URLSearchParams(window.location.search).get("t"))
@@ -399,42 +379,6 @@ export function VidRiftPlayer({
     malId,
   ]);
 
-  const syncRemoteProgress = React.useCallback(
-    async (
-      payload: {
-        mediaKey: string;
-        mediaId: number;
-        mediaType: MediaType;
-        title: string;
-        backdropPath: string | null;
-        season?: number;
-        episode?: number;
-        currentTime: number;
-        duration: number;
-      },
-      force = false
-    ) => {
-      if (
-        !force &&
-        lastSyncedTimeRef.current >= 0 &&
-        Math.abs(payload.currentTime - lastSyncedTimeRef.current) < 5
-      ) {
-        return;
-      }
-      lastSyncedTimeRef.current = payload.currentTime;
-      try {
-        await fetch("/api/progress", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-      } catch {
-        // Silent fallback: localStorage remains source of truth for guests
-      }
-    },
-    []
-  );
-
   React.useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
       if (event.origin === VIDRIFT_ORIGIN) {
@@ -464,43 +408,6 @@ export function VidRiftPlayer({
               updatedAt: Date.now(),
             });
             trackPlaybackXp(ct, dur, false);
-            const now = Date.now();
-            if (now - lastRemoteSyncRef.current >= 60_000) {
-              lastRemoteSyncRef.current = now;
-              void syncRemoteProgress({
-                mediaKey,
-                mediaId: id,
-                mediaType,
-                title,
-                backdropPath: backdropUrl,
-                season: mediaType === "tv" ? sn : undefined,
-                episode: mediaType !== "movie" ? ep : undefined,
-                currentTime: ct,
-                duration: dur,
-              });
-            }
-          }
-          return;
-        }
-
-        if (data.type === "vidrift:paused") {
-          const ct = Number(data.currentTime || 0);
-          const dur = Number(data.duration || 0);
-          if (ct > 0) {
-            void syncRemoteProgress(
-              {
-                mediaKey,
-                mediaId: id,
-                mediaType,
-                title,
-                backdropPath: backdropUrl,
-                season: mediaType === "tv" ? season : undefined,
-                episode: mediaType !== "movie" ? episode : undefined,
-                currentTime: ct,
-                duration: dur,
-              },
-              true
-            );
           }
           return;
         }
@@ -533,20 +440,6 @@ export function VidRiftPlayer({
             markEpisodeWatched(watchedKey, ep);
           }
           trackPlaybackXp(savedStartAt, savedStartAt, true);
-          void syncRemoteProgress(
-            {
-              mediaKey,
-              mediaId: id,
-              mediaType,
-              title,
-              backdropPath: backdropUrl,
-              season: mediaType === "tv" ? sn : undefined,
-              episode: mediaType !== "movie" ? ep : undefined,
-              currentTime: Math.max(savedStartAt, 1),
-              duration: Math.max(savedStartAt, 1),
-            },
-            true
-          );
           onEnded?.();
           return;
         }
@@ -605,21 +498,6 @@ export function VidRiftPlayer({
             updatedAt: Date.now(),
           });
           trackPlaybackXp(ct, dur, false);
-          const now = Date.now();
-          if (now - lastRemoteSyncRef.current >= 60_000) {
-            lastRemoteSyncRef.current = now;
-            void syncRemoteProgress({
-              mediaKey,
-              mediaId: id,
-              mediaType,
-              title,
-              backdropPath: backdropUrl,
-              season: mediaType === "tv" ? season : undefined,
-              episode: mediaType !== "movie" ? episode : undefined,
-              currentTime: ct,
-              duration: dur,
-            });
-          }
         }
         return;
       }
@@ -685,29 +563,6 @@ export function VidRiftPlayer({
           if (ct > 0 || dur > 0 || ev.event === "ended") {
             trackPlaybackXp(ct, dur, ev.event === "ended");
           }
-          const now = Date.now();
-          if (
-            (ev.event === "pause" ||
-              ev.event === "ended" ||
-              now - lastRemoteSyncRef.current >= 60_000) &&
-            (ct > 0 || dur > 0)
-          ) {
-            lastRemoteSyncRef.current = now;
-            void syncRemoteProgress(
-              {
-                mediaKey,
-                mediaId: id,
-                mediaType,
-                title,
-                backdropPath: backdropUrl,
-                season: mediaType === "tv" ? season : undefined,
-                episode: mediaType !== "movie" ? episode : undefined,
-                currentTime: ct,
-                duration: dur,
-              },
-              ev.event === "ended"
-            );
-          }
           return;
         }
 
@@ -742,21 +597,6 @@ export function VidRiftPlayer({
               duration: dur,
               updatedAt: Date.now(),
             });
-            const now = Date.now();
-            if (now - lastRemoteSyncRef.current >= 60_000) {
-              lastRemoteSyncRef.current = now;
-              void syncRemoteProgress({
-                mediaKey,
-                mediaId: id,
-                mediaType,
-                title,
-                backdropPath: backdropUrl,
-                season: mediaType === "tv" ? sn : undefined,
-                episode: mediaType !== "movie" ? ep : undefined,
-                currentTime: watched,
-                duration: dur,
-              });
-            }
           }
         }
         return;
@@ -777,7 +617,6 @@ export function VidRiftPlayer({
     onEpisodeChange,
     savedStartAt,
     season,
-    syncRemoteProgress,
     title,
     trackPlaybackXp,
   ]);

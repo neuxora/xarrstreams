@@ -13,7 +13,7 @@ Arsitektur teknis Next.js (App Router) + TypeScript untuk XarrStreams (platform 
 | **Interaksi & Motion** | [Motion](https://github.com/motiondivision/motion), [Magic UI](https://github.com/magicuidesign/magicui), [Embla Carousel](https://github.com/davidjerleke/embla-carousel), [Floating UI](https://github.com/floating-ui/floating-ui), [cmdk](https://github.com/dip/cmdk), Sonner, [dnd kit](https://dndkit.com/), Recharts | Micro-interactions, galeri swipeable, pencarian `⌘K`, toast, drag-reorder `My List`, dan visualisasi statistik. |
 | **Media & Download** | [VidRift](https://vidrift.net/docs#notes) & [Streamrip](https://streamrip.fun) | Streaming adaptif via iframe + `postMessage`, serta halaman unduhan multi-mirror. |
 | **Metadata** | TMDB REST API v3 & AniList GraphQL API | Katalog film, serial TV, anime, dan ID kanonik (plus fallback CORS AniList di browser). |
-| **Hosting & Edge** | Cloudflare Workers (`@opennextjs/cloudflare`) + Neon Postgres | Runtime OpenNext dengan Smart Placement, ISR 12–24 jam, `public/_headers`, dan `Cloudflare-CDN-Cache-Control`. |
+| **Hosting & Edge** | Cloudflare Workers (`@opennextjs/cloudflare`) | Runtime OpenNext dengan Smart Placement, ISR 12–24 jam, `public/_headers`, dan `Cloudflare-CDN-Cache-Control`. |
 | **QA & Validation** | Storybook, [axe-core](https://github.com/dequelabs/axe-core), Playwright | Dokumentasi state komponen, audit aksesibilitas otomatis, dan E2E testing lintas browser. |
 
 ---
@@ -45,9 +45,7 @@ src/
 │       ├── trailer/route.ts                    # Lookup trailer YouTube (CDN cached)
 │       ├── recommendations/route.ts            # Rekomendasi judul (CDN cached)
 │       ├── random/route.ts                     # Surprise Me picker
-│       ├── poster-proxy/route.ts               # Proxy gambar CORS-safe untuk Share Card canvas
-│       ├── my-list/route.ts                    # Sync My List ke Neon Postgres (Zod)
-│       └── progress/route.ts                   # Sync Continue Watching ke Neon Postgres (Zod, throttled)
+│       └── poster-proxy/route.ts               # Proxy gambar CORS-safe untuk Share Card canvas
 ├── components/
 │   ├── ui/                                     # Komponen shadcn/ui (Radix + Tailwind)
 │   ├── layout/
@@ -66,12 +64,9 @@ src/
 │   │   ├── WatchStatsChart.tsx                 # Grafik ringkas distribusi tontonan (Recharts)
 │   │   └── FilterBar.tsx                       # Filter berbasis Radix Select/Tabs
 │   └── player/
-│       ├── VidRiftPlayer.tsx                   # Iframe VidRift + postMessage listener (60s sync throttle)
+│       ├── VidRiftPlayer.tsx                   # Iframe VidRift + postMessage listener
 │       ├── EpisodeSelector.tsx                 # Radix Tabs Season + grid episode
 │       └── DownloadModal.tsx                   # Radix Dialog + lazy-loaded iframe Streamrip
-├── db/
-│   ├── schema.ts                               # Skema Drizzle ORM (users, my_list, continue_watching)
-│   └── index.ts                                # Koneksi Neon Serverless (neon-http)
 ├── lib/
 │   ├── tmdb.ts                                 # Server-only TMDB client + memory-cache
 │   ├── anilist.ts                              # Batched AniList GraphQL client + 429 retry + browser CORS support
@@ -128,7 +123,7 @@ export interface WatchProgressItem {
 ## 4. Validasi API (Zod), Rate Limiting & Dynamic SEO
 
 ### 4.1 Validasi Route Handler dengan `zod`
-Pasang `npm install zod`. Setiap Route Handler wajib memvalidasi input sebelum memanggil TMDB, AniList, atau Neon:
+Pasang `npm install zod`. Setiap Route Handler wajib memvalidasi input sebelum memanggil TMDB atau AniList:
 ```ts
 import { z } from "zod";
 

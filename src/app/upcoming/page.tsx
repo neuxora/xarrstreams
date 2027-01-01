@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { CalendarDays } from "lucide-react";
 import { UpcomingCalendarClient } from "@/components/upcoming/UpcomingCalendarClient";
 import { getUpcomingMovies, getUpcomingTv } from "@/lib/tmdb";
+import { shortenPageCache } from "@/lib/short-cache";
 
 export const revalidate = 43200;
 
@@ -16,6 +17,7 @@ export default async function UpcomingPage() {
     getUpcomingMovies(1),
     getUpcomingTv(1),
   ]);
+  if (movies.length === 0 || tvShows.length === 0) await shortenPageCache();
 
   return (
     <div className="mx-auto max-w-7xl space-y-8 px-4 pb-24 pt-24 sm:px-8">

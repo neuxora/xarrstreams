@@ -229,13 +229,9 @@ export interface Messages {
     anime: string;
   };
   profile: {
-    signInGoogle: string;
-    signOut: string;
     profileTitle: string;
-    guestBannerTitle: string;
-    guestBannerDesc: string;
-    oauthNotConfigured: string;
-    welcomeToast: string;
+    localNoticeTitle: string;
+    localNoticeDesc: string;
     levelLabel: string;
     streakLabel: string;
     dailyCapLabel: string;
@@ -243,16 +239,11 @@ export interface Messages {
     maxTierReached: string;
     equippedTitle: string;
     noTitleEquipped: string;
-    sharePublicUrl: string;
-    publicUrlCopied: string;
     downloadRankCard: string;
     editProfileTitle: string;
     nameLabel: string;
-    usernameLabel: string;
     bioLabel: string;
-    publicToggleLabel: string;
     saveProfile: string;
-    savingProfile: string;
     profileSaved: string;
     badgesTitle: string;
     badgesSubtitle: string;
@@ -261,18 +252,13 @@ export interface Messages {
     badgeLocked: string;
     xpLogTitle: string;
     xpLogEmpty: string;
-    publicProfileTitle: string;
-    joinCta: string;
     tabOverview: string;
     tabBadges: string;
     tabSettings: string;
     filterAll: string;
     filterUnlocked: string;
     filterLocked: string;
-    adminPanel: string;
     xpRemaining: string;
-    publicUrlPreview: string;
-    adminRequiredError: string;
     unlockedCountLabel: string;
     bordersTitle: string;
     bordersSubtitle: string;
@@ -281,42 +267,6 @@ export interface Messages {
     borderEquipped: string;
     borderCleared: string;
     borderLockedPreview: string;
-    leaderboardLabel: string;
-  };
-  admin: {
-    title: string;
-    subtitle: string;
-    backToProfile: string;
-    refresh: string;
-    kpiUsers: string;
-    kpiActiveToday: string;
-    kpiTotalXp: string;
-    kpiSavedItems: string;
-    tabUsers: string;
-    tabActivity: string;
-    tabSystem: string;
-    searchPlaceholder: string;
-    adjustXp: string;
-    adjustXpDesc: string;
-    xpDeltaLabel: string;
-    reasonLabel: string;
-    applyXp: string;
-    makeAdmin: string;
-    revokeAdmin: string;
-    deleteUser: string;
-    confirmDeleteTitle: string;
-    confirmDeleteDesc: string;
-    cancel: string;
-    systemHealthy: string;
-    systemMissing: string;
-    noUsersFound: string;
-    noActivity: string;
-    roleAdmin: string;
-    roleUser: string;
-    publicLabel: string;
-    privateLabel: string;
-    updatedSuccess: string;
-    deletedSuccess: string;
   };
   shareCard: {
     title: string;
@@ -609,15 +559,10 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       anime: "Anime",
     },
     profile: {
-      signInGoogle: "Masuk dengan Google",
-      signOut: "Keluar",
       profileTitle: "Profil Penonton",
-      guestBannerTitle: "Mode Tamu Aktif",
-      guestBannerDesc:
-        "XP dan Badge Anda saat ini disimpan di browser ini. Masuk dengan Google untuk sinkronisasi cloud dan profil publik.",
-      oauthNotConfigured:
-        "Login Google belum dikonfigurasi pada environment server ini.",
-      welcomeToast: "Berhasil masuk dengan Google dan menyinkronkan profil.",
+      localNoticeTitle: "Tersimpan di Browser Ini",
+      localNoticeDesc:
+        "Profil, XP, dan badge hanya ada di browser ini. Menghapus data browser juga akan menghapusnya.",
       levelLabel: "Level",
       streakLabel: "Daily Streak",
       dailyCapLabel: "XP Menonton Hari Ini",
@@ -625,16 +570,11 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       maxTierReached: "Tier tertinggi tercapai",
       equippedTitle: "Gelar Aktif",
       noTitleEquipped: "Belum ada gelar dipasang",
-      sharePublicUrl: "Salin Tautan Profil",
-      publicUrlCopied: "Tautan profil publik disalin ke papan klip",
       downloadRankCard: "Unduh Kartu Profil PNG",
       editProfileTitle: "Edit Profil",
       nameLabel: "Nama Tampilan",
-      usernameLabel: "Username Publik",
       bioLabel: "Bio Singkat",
-      publicToggleLabel: "Tampilkan profil publik di /u/username",
       saveProfile: "Simpan Profil",
-      savingProfile: "Menyimpan...",
       profileSaved: "Profil berhasil diperbarui",
       badgesTitle: "Galeri Badge Pencapaian",
       badgesSubtitle: "Klik badge yang sudah terbuka untuk memasang atau melepas gelar.",
@@ -643,18 +583,13 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       badgeLocked: "Terkunci",
       xpLogTitle: "Aktivitas XP Terbaru",
       xpLogEmpty: "Mulai tonton video atau tulis Diary untuk mulai mengumpulkan XP.",
-      publicProfileTitle: "Profil Publik XarrStreams",
-      joinCta: "Buat Profil di XarrStreams",
       tabOverview: "Ringkasan",
       tabBadges: "Badge & Gelar",
       tabSettings: "Pengaturan Profil",
       filterAll: "Semua",
       filterUnlocked: "Terbuka",
       filterLocked: "Terkunci",
-      adminPanel: "Panel Admin",
       xpRemaining: "XP lagi",
-      publicUrlPreview: "Tautan publik:",
-      adminRequiredError: "Akses khusus Admin XarrStreams.",
       unlockedCountLabel: "Badge Terbuka",
       bordersTitle: "Border Foto Profil Animasi (GIF)",
       bordersSubtitle:
@@ -664,42 +599,6 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       borderEquipped: "Border profil dipasang",
       borderCleared: "Border profil dilepas",
       borderLockedPreview: "Preview (Terkunci)",
-      leaderboardLabel: "Papan Peringkat",
-    },
-    admin: {
-      title: "Dashboard Admin XarrStreams",
-      subtitle: "Kelola pengguna, XP penonton, hak akses admin, aktivitas global, dan kesehatan sistem.",
-      backToProfile: "Kembali ke Profil",
-      refresh: "Muat Ulang",
-      kpiUsers: "Total Pengguna",
-      kpiActiveToday: "Aktif Hari Ini",
-      kpiTotalXp: "Total XP Global",
-      kpiSavedItems: "Item Daftar Saya",
-      tabUsers: "Pengguna",
-      tabActivity: "Aktivitas XP Global",
-      tabSystem: "Status Sistem",
-      searchPlaceholder: "Cari nama, email, atau @username...",
-      adjustXp: "Atur XP",
-      adjustXpDesc: "Tambah atau kurangi XP pengguna secara manual beserta alasannya.",
-      xpDeltaLabel: "Perubahan XP",
-      reasonLabel: "Alasan",
-      applyXp: "Terapkan XP",
-      makeAdmin: "Jadikan Admin",
-      revokeAdmin: "Cabut Admin",
-      deleteUser: "Hapus",
-      confirmDeleteTitle: "Hapus Akun Pengguna",
-      confirmDeleteDesc: "Semua data profil, XP, Daftar Saya, dan riwayat tontonan akun ini akan dihapus permanen.",
-      cancel: "Batal",
-      systemHealthy: "Terhubung",
-      systemMissing: "Belum Dikonfigurasi",
-      noUsersFound: "Tidak ada pengguna yang cocok.",
-      noActivity: "Belum ada aktivitas XP tercatat.",
-      roleAdmin: "Admin",
-      roleUser: "Pengguna",
-      publicLabel: "Publik",
-      privateLabel: "Privat",
-      updatedSuccess: "Data pengguna diperbarui",
-      deletedSuccess: "Pengguna berhasil dihapus",
     },
     shareCard: {
       title: "Buat Kartu Bagikan",
@@ -989,15 +888,10 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       anime: "Anime",
     },
     profile: {
-      signInGoogle: "Sign in with Google",
-      signOut: "Sign Out",
       profileTitle: "Viewer Profile",
-      guestBannerTitle: "Guest Mode Active",
-      guestBannerDesc:
-        "Your XP and Badges are stored locally in this browser. Sign in with Google for cloud sync and a public profile.",
-      oauthNotConfigured:
-        "Google Sign-In is not configured on this server environment yet.",
-      welcomeToast: "Signed in with Google and synced your profile.",
+      localNoticeTitle: "Saved in This Browser",
+      localNoticeDesc:
+        "Your profile, XP, and badges exist only in this browser. Clearing browser data also deletes them.",
       levelLabel: "Level",
       streakLabel: "Daily Streak",
       dailyCapLabel: "Today's Watch XP",
@@ -1005,16 +899,11 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       maxTierReached: "Highest tier reached",
       equippedTitle: "Equipped Title",
       noTitleEquipped: "No title equipped yet",
-      sharePublicUrl: "Copy Profile Link",
-      publicUrlCopied: "Public profile link copied to clipboard",
       downloadRankCard: "Download Rank Card PNG",
       editProfileTitle: "Edit Profile",
       nameLabel: "Display Name",
-      usernameLabel: "Public Username",
       bioLabel: "Short Bio",
-      publicToggleLabel: "Show public profile at /u/username",
       saveProfile: "Save Profile",
-      savingProfile: "Saving...",
       profileSaved: "Profile updated",
       badgesTitle: "Achievement Badge Gallery",
       badgesSubtitle: "Click any unlocked badge to equip or remove it as your Title.",
@@ -1023,18 +912,13 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       badgeLocked: "Locked",
       xpLogTitle: "Recent XP Activity",
       xpLogEmpty: "Watch videos or write Diary entries to start earning XP.",
-      publicProfileTitle: "XarrStreams Public Profile",
-      joinCta: "Create Your Profile",
       tabOverview: "Overview",
       tabBadges: "Badges & Title",
       tabSettings: "Profile Settings",
       filterAll: "All",
       filterUnlocked: "Unlocked",
       filterLocked: "Locked",
-      adminPanel: "Admin Panel",
       xpRemaining: "XP left",
-      publicUrlPreview: "Public link:",
-      adminRequiredError: "Admin access is required.",
       unlockedCountLabel: "Badges Unlocked",
       bordersTitle: "Animated Avatar Borders (GIF)",
       bordersSubtitle:
@@ -1044,42 +928,6 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       borderEquipped: "Avatar border equipped",
       borderCleared: "Avatar border removed",
       borderLockedPreview: "Preview (Locked)",
-      leaderboardLabel: "Leaderboard",
-    },
-    admin: {
-      title: "XarrStreams Admin Dashboard",
-      subtitle: "Manage users, viewer XP, admin roles, global XP logs, and system health.",
-      backToProfile: "Back to Profile",
-      refresh: "Refresh",
-      kpiUsers: "Total Users",
-      kpiActiveToday: "Active Today",
-      kpiTotalXp: "Global Total XP",
-      kpiSavedItems: "My List Items",
-      tabUsers: "Users",
-      tabActivity: "Global XP Activity",
-      tabSystem: "System Status",
-      searchPlaceholder: "Search name, email, or @username...",
-      adjustXp: "Adjust XP",
-      adjustXpDesc: "Add or deduct user XP manually with an audit reason.",
-      xpDeltaLabel: "XP Delta",
-      reasonLabel: "Reason",
-      applyXp: "Apply XP",
-      makeAdmin: "Make Admin",
-      revokeAdmin: "Revoke Admin",
-      deleteUser: "Delete",
-      confirmDeleteTitle: "Delete User Account",
-      confirmDeleteDesc: "This permanently deletes this user profile, XP history, My List, and watch progress.",
-      cancel: "Cancel",
-      systemHealthy: "Connected",
-      systemMissing: "Not Configured",
-      noUsersFound: "No matching users found.",
-      noActivity: "No XP activity recorded yet.",
-      roleAdmin: "Admin",
-      roleUser: "User",
-      publicLabel: "Public",
-      privateLabel: "Private",
-      updatedSuccess: "User updated",
-      deletedSuccess: "User deleted",
     },
     shareCard: {
       title: "Create Share Card",

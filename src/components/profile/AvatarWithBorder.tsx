@@ -16,8 +16,6 @@ const SIZE_CLASSES: Record<AvatarSize, { box: string; icon: string }> = {
 };
 
 interface AvatarWithBorderProps {
-  src?: string | null;
-  alt: string;
   fallbackInitial?: string;
   tierColor: string;
   borderId?: string | null;
@@ -26,8 +24,6 @@ interface AvatarWithBorderProps {
 }
 
 export function AvatarWithBorder({
-  src,
-  alt,
   fallbackInitial,
   tierColor,
   borderId,
@@ -61,15 +57,7 @@ export function AvatarWithBorder({
           border ? undefined : { boxShadow: `0 0 0 2.5px ${tierColor}` }
         }
       >
-        {src ? (
-          <img
-            src={src}
-            alt={alt}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-        ) : fallbackInitial ? (
+        {fallbackInitial ? (
           <span>{fallbackInitial.slice(0, 1).toUpperCase()}</span>
         ) : (
           <UserIcon

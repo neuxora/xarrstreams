@@ -22,12 +22,12 @@ Sebelum menulis kode apa pun, baca secara lengkap:
 - Kerjakan SELURUH item di `TASKS.md` secara berurutan dari awal sampai selesai TANPA berhenti untuk meminta izin antar-fase.
 - Centang (`[x]`) setiap task di `TASKS.md` segera setelah terverifikasi selesai.
 - JANGAN pernah melompati error, memakai `any`, menaruh `sandbox` di iframe VidRift, membocorkan `TMDB_API_KEY` ke client, atau menghasilkan UI *AI slop*.
-- Hanya berhenti bertanya ke pengguna jika benar-benar terblokir (misal `TMDB_API_KEY` belum diisi di `.env.local` atau Composio MCP meminta konfirmasi otorisasi untuk Cloudflare / Neon).
+- Hanya berhenti bertanya ke pengguna jika benar-benar terblokir (misal `TMDB_API_KEY` belum diisi di `.env.local` atau Composio MCP meminta konfirmasi otorisasi untuk Cloudflare).
 
 ### URUTAN KERJA & GERBANG VERIFIKASI MANDIRI (SELF-HEAL LOOP)
 
 1. **Fondasi, Aset & Konfigurasi**
-   - Inisialisasi Next.js (App Router, TypeScript, Tailwind CSS) dan pasang seluruh paket di `UI_TOOLKIT.md` (shadcn/ui, Radix, Lucide, Motion, Embla Carousel, cmdk, Sonner, Floating UI, dnd kit, Recharts, Zod, Drizzle ORM, `@neondatabase/serverless`, Playwright, `@axe-core/playwright`, Storybook).
+   - Inisialisasi Next.js (App Router, TypeScript, Tailwind CSS) dan pasang seluruh paket di `UI_TOOLKIT.md` (shadcn/ui, Radix, Lucide, Motion, Embla Carousel, cmdk, Sonner, Floating UI, dnd kit, Recharts, Zod, Playwright, `@axe-core/playwright`, Storybook).
    - Salin `starter-configs/next.config.ts`, `starter-configs/manifest.json`, `starter-configs/playwright.config.ts`, `starter-configs/e2e/smoke-a11y.spec.ts`, dan seluruh aset logo dari `assets/` ke `public/`.
    - Terapkan design tokens `#09090B` + `#E11D48` dan tipografi sesuai `DESIGN.md`.
    - *Gate 1:* Jalankan `npx tsc --noEmit`. Perbaiki jika ada error sebelum lanjut.
@@ -46,14 +46,12 @@ Sebelum menulis kode apa pun, baca secara lengkap:
    - Bungkus dengan `<MotionConfig reducedMotion="user">`, tambahkan spring `Motion` halus dan maksimal 1 aksen `Magic UI` di Hero.
    - *Gate 3:* Jalankan `npx tsc --noEmit`, `npm run lint`, dan `npm run build`. Perbaiki hingga build produksi 100% bersih.
 
-4. **Database Neon & QA Otomatis**
-   - Implementasikan `src/db/schema.ts`, `src/db/index.ts`, `drizzle.config.ts`, serta endpoint `/api/my-list` dan `/api/progress` (tervalidasi `zod`, throttled).
+4. **QA Otomatis**
    - Buat Storybook stories (`default`, `loading`, `empty`, `error`) untuk komponen inti.
    - Jalankan `npx playwright test` (termasuk audit `@axe-core/playwright` dan pengecekan zero hydration error). Jika ada test atau a11y gagal, perbaiki kodenya dan jalankan ulang sampai 100% hijau.
 
-5. **Provisioning Neon & Deploy Cloudflare Workers via Composio MCP**
-   - Gunakan **Composio MCP** untuk membuat/mengambil proyek database **Neon** `XarrStreams` (pooled `DATABASE_URL`) dan jalankan `npx drizzle-kit push`.
-   - Gunakan **Composio MCP** untuk **Cloudflare Workers**, buat Worker `xarrstreams` dengan `@opennextjs/cloudflare` (`wrangler.jsonc`, `open-next.config.ts`, `public/_headers`), hubungkan repo GitHub (`npm run cf:build` + `npx wrangler deploy`), pasang secrets (`TMDB_API_KEY`, `DATABASE_URL`) dan custom domain `https://xarrstreams.neuxie.my.id`, lalu verifikasi URL produksi berjalan tanpa error.
+5. **Deploy Cloudflare Workers via Composio MCP**
+   - Gunakan **Composio MCP** untuk **Cloudflare Workers**, buat Worker `xarrstreams` dengan `@opennextjs/cloudflare` (`wrangler.jsonc`, `open-next.config.ts`, `public/_headers`), hubungkan repo GitHub (`npm run cf:build` + `npx opennextjs-cloudflare deploy`), pasang secret `TMDB_API_KEY` dan custom domain `https://xarrstreams.neuxie.my.id`, lalu verifikasi URL produksi berjalan tanpa error.
 
 ### LAPORAN AKHIR
 Setelah semuanya lulus, berikan ringkasan singkat berisi: status seluruh checklist `TASKS.md`, hasil `build` & `playwright test`, serta URL live **XarrStreams** di Cloudflare Workers (`https://xarrstreams.neuxie.my.id`).

@@ -76,15 +76,6 @@ export function PersonalRatingCard({
 
     if (isFirstSave) {
       const xpRes = awardLocalXp("diary_entry", title);
-      void fetch("/api/xp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          eventType: "diary_entry",
-          label: title,
-          clientBadges: xpRes.profile.unlockedBadges,
-        }),
-      }).catch(() => {});
       toast.success(
         `Saved "${title}" (${rating}/5) · +${xpRes.awarded + xpRes.streakBonus} XP`
       );

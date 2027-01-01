@@ -3,6 +3,7 @@ import { CatalogHeader } from "@/components/media/CatalogHeader";
 import { FilterableCatalog } from "@/components/media/FilterableCatalog";
 import { NetworkHubsStrip } from "@/components/home/NetworkHubsStrip";
 import { getDiscoverMedia, getTmdbGenres } from "@/lib/tmdb";
+import { shortenPageCache } from "@/lib/short-cache";
 
 export const revalidate = 43200;
 
@@ -21,6 +22,7 @@ export default async function DiscoverPage() {
       page: 1,
     }),
   ]);
+  if (items.length === 0) await shortenPageCache();
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 px-4 pb-24 pt-24 sm:px-8">

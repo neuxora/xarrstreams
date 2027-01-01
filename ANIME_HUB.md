@@ -26,7 +26,7 @@ Tambahkan menu **`Anime`** di `Navbar.tsx` sejajar dengan `Home`, `Movies`, `TV`
    - Khusus anime berformat `MOVIE`, path VidRift tidak wajib menyertakan nomor episode (`/embed/anilist/{anilist_id}`).
 2. **Pemilih Rentang Episode (Untuk Anime Panjang):**
    - Jika total episode `> 50` (misal *One Piece*, *Naruto*, *Bleach*), kelompokkan tombol episode per blok 50 (`1–50`, `51–100`, `101–150`, dst.) memakai Radix `Select` / `Tabs`.
-   - Sediakan input ringkas *"Lompat ke Ep..."* dan tandai episode yang sudah selesai ditonton (dari `localStorage` / Neon) dengan badge centang halus.
+   - Sediakan input ringkas *"Lompat ke Ep..."* dan tandai episode yang sudah selesai ditonton (dari `localStorage`) dengan badge centang halus.
 3. **Navigasi Urutan Nonton (*Watch Order / Relations*):**
    - Tampilkan seksi *"Season & Urutan Nonton"* di bawah daftar episode menggunakan field `relations` dari AniList, difilter ke `relationType` (`PREQUEL`, `SEQUEL`, `SIDE_STORY`, `PARENT`, `ALTERNATIVE`).
    - Tandai entri yang sedang ditonton saat ini agar pengguna mudah lanjut ke *Season/Cour* berikutnya setelah tamat.

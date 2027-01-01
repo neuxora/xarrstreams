@@ -74,11 +74,6 @@ export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
   const handleRemoveOne = (item: WatchProgressItem) => {
     const next = removeContinueWatchingItem(item.key);
     onChange(next);
-    void fetch("/api/progress", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ mediaKey: item.key }),
-    }).catch(() => {});
     toast.success(`Removed "${item.title}" from watch history.`);
   };
 
@@ -90,11 +85,6 @@ export function WatchHistoryList({ items, onChange }: WatchHistoryListProps) {
     clearContinueWatching();
     onChange([]);
     setConfirmClear(false);
-    void fetch("/api/progress", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ clearAll: true }),
-    }).catch(() => {});
     toast.success("Cleared all watch history.");
   };
 

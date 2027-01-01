@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { WatchPageClient } from "@/components/player/WatchPageClient";
 import { getAnimeDetail } from "@/lib/anilist";
+import { shortenPageCache } from "@/lib/short-cache";
 
 interface Props {
   params: Promise<{ id: string; episode: string }>;
 }
 
 export const revalidate = 43200;
+
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id, episode } = await params;
@@ -43,6 +48,7 @@ export default async function WatchAnimePage({ params }: Props) {
   const animeId = Number(id) || 16498;
   const episodeNum = Math.max(1, Number(episode) || 1);
   const anime = await getAnimeDetail(animeId);
+  if (!anime) await shortenPageCache();
 
   return (
     <WatchPageClient

@@ -16,6 +16,7 @@ import {
   getTrendingTv,
   getUpcomingMovies,
 } from "@/lib/tmdb";
+import { shortenPageCache } from "@/lib/short-cache";
 
 export const revalidate = 43200;
 
@@ -62,6 +63,23 @@ export default async function HomePage() {
     getDiscoverMedia({ mediaType: "movie", watchProvider: "9|119" }),
     getUpcomingMovies(1),
   ]);
+
+  const rows = [
+    trendingAll,
+    trendingTv,
+    trendingAnime,
+    dramaTv,
+    scifiTv,
+    comedyTv,
+    actionMovies,
+    adventureMovies,
+    thrillerMovies,
+    animationTv,
+    netflixCatalog,
+    primeCatalog,
+    upcomingMovies,
+  ];
+  if (rows.some((row) => row.length === 0)) await shortenPageCache();
 
   const rawSpotlights =
     trendingAll.length > 0 ? trendingAll.slice(0, 5) : trendingAnime.slice(0, 5);

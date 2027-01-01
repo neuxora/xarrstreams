@@ -1,6 +1,6 @@
 # XarrStreams
 
-Platform penemuan, streaming, dan download film, serial TV, dan anime berbasis Next.js 15 App Router tanpa meng-host file video sendiri (*zero-media-hosting*). Situs produksi berjalan di **Cloudflare Workers** (`https://xarrstreams.neuxie.my.id`) melalui adapter OpenNext (`@opennextjs/cloudflare`) dengan database **Neon Serverless Postgres**.
+Platform penemuan, streaming, dan download film, serial TV, dan anime berbasis Next.js 15 App Router tanpa meng-host file video sendiri (*zero-media-hosting*). Situs produksi berjalan di **Cloudflare Workers** (`https://xarrstreams.neuxie.my.id`) melalui adapter OpenNext (`@opennextjs/cloudflare`). Tidak ada login atau database: data penonton tersimpan di `localStorage` browser.
 
 ## Fitur Utama
 
@@ -14,7 +14,7 @@ Platform penemuan, streaming, dan download film, serial TV, dan anime berbasis N
 
 * **Framework:** Next.js 15+ (App Router), React 19, TypeScript
 * **UI & Interaksi:** Tailwind CSS v4, shadcn/ui (Radix UI), Lucide Icons, Motion, Embla Carousel, cmdk, Floating UI, dnd kit, Recharts, Sonner
-* **Data & Database:** TMDB API v3 (server-only), AniList GraphQL API, Drizzle ORM + Neon Serverless Postgres (`neon-http`)
+* **Data:** TMDB API v3 (server-only), AniList GraphQL API, `localStorage`
 * **Edge & Deployment:** Cloudflare Workers (`@opennextjs/cloudflare`, `wrangler`), Smart Placement, `public/_headers`, `Cloudflare-CDN-Cache-Control`, ISR 12–24 jam
 * **QA:** ESLint, TypeScript (`tsc --noEmit`), Storybook, Playwright + `@axe-core/playwright`
 
@@ -24,7 +24,7 @@ Platform penemuan, streaming, dan download film, serial TV, dan anime berbasis N
    ```bash
    cp .env.example .env.local
    ```
-2. Isi `TMDB_API_KEY` dan `DATABASE_URL` (pooled Neon Postgres `-pooler`) di `.env.local`.
+2. Isi `TMDB_API_KEY` di `.env.local`.
 3. Jalankan perintah pengembangan dan verifikasi:
    ```bash
    npm install
@@ -45,10 +45,10 @@ Platform penemuan, streaming, dan download film, serial TV, dan anime berbasis N
 | `DESIGN.md` | Aturan desain dark-mode (`#09090B` + `#E11D48`), tipografi, dan komponen. |
 | `UI_TOOLKIT.md` | Peta tools UI/UX & QA dan batas pemakaian. |
 | `ARCHITECTURE.md` | Arsitektur Next.js App Router, struktur direktori, skema `localStorage`, dan caching. |
-| `AGENTS.md` | Aturan keras AI coding agent (VidRift, TMDB server-only, Anti-AI-Slop, Cloudflare & Neon). |
+| `AGENTS.md` | Aturan keras AI coding agent (VidRift, TMDB server-only, Anti-AI-Slop, Cloudflare). |
 | `ANIME_HUB.md` | Spesifikasi `/anime` dan query GraphQL AniList. |
 | `INTEGRATIONS.md` | Integrasi VidRift, Streamrip, TMDB, dan AniList. |
-| `DATABASE_AND_DEPLOY.md` | Skema Drizzle ORM, Neon Postgres, optimasi edge, dan alur deploy Cloudflare Workers. |
+| `DATABASE_AND_DEPLOY.md` | Penyimpanan data di browser, optimasi edge, dan alur deploy Cloudflare Workers. |
 | `CLAUDE.md` | Pointer otomatis aturan proyek untuk AI IDE. |
 | `TASKS.md` | Checklist implementasi proyek. |
 | `PROMPTS.md` | Referensi prompt otomasi proyek. |

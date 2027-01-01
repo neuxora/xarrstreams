@@ -27,11 +27,9 @@ interface BorderGallerySectionProps {
     preview: string;
     locked: string;
   };
-  avatarSrc?: string | null;
   fallbackInitial: string;
   activeXp: number;
   activeBadges: string[];
-  activeIsAdmin: boolean;
   equippedBorderId: string | null;
   previewBorderId: string | null;
   onSelectBorder: (borderId: string, unlocked: boolean) => void | Promise<void>;
@@ -44,11 +42,9 @@ export function BorderGallerySection({
   subtitle,
   filterLabels,
   statusLabels,
-  avatarSrc,
   fallbackInitial,
   activeXp,
   activeBadges,
-  activeIsAdmin,
   equippedBorderId,
   previewBorderId,
   onSelectBorder,
@@ -61,13 +57,12 @@ export function BorderGallerySection({
       const unlocked = isBorderUnlocked(border, {
         xp: activeXp,
         unlockedBadges: activeBadges,
-        isAdmin: activeIsAdmin,
       });
       if (filter === "unlocked") return unlocked;
       if (filter === "locked") return !unlocked;
       return true;
     });
-  }, [activeXp, activeBadges, activeIsAdmin, filter]);
+  }, [activeXp, activeBadges, filter]);
 
   return (
     <section className="space-y-4">
@@ -113,7 +108,6 @@ export function BorderGallerySection({
           const unlocked = isBorderUnlocked(border, {
             xp: activeXp,
             unlockedBadges: activeBadges,
-            isAdmin: activeIsAdmin,
           });
           const equipped = equippedBorderId === border.id;
           const previewing = previewBorderId === border.id;
@@ -139,8 +133,6 @@ export function BorderGallerySection({
               )}
             >
               <AvatarWithBorder
-                src={avatarSrc}
-                alt={getBorderName(border, locale)}
                 fallbackInitial={fallbackInitial}
                 tierColor={border.accent}
                 borderId={border.id}

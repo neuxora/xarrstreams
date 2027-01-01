@@ -55,13 +55,6 @@ export function Footer() {
             {t.footer.myList}
           </Link>
           <Link
-            href="/leaderboard"
-            prefetch={false}
-            className="hover:text-[#FAFAFA] transition-colors"
-          >
-            {t.profile.leaderboardLabel}
-          </Link>
-          <Link
             href="/dmca"
             prefetch={false}
             className="hover:text-[#FAFAFA] transition-colors"

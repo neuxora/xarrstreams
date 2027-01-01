@@ -8,6 +8,7 @@ import {
   getHeroLogoForItem,
   getTmdbGenres,
 } from "@/lib/tmdb";
+import { shortenPageCache } from "@/lib/short-cache";
 
 export const revalidate = 43200;
 
@@ -44,6 +45,9 @@ export default async function TvPage() {
         page: 1,
       }),
     ]);
+
+  const rows = [popular, topRated, dramaSeries, scifiSeries];
+  if (rows.some((row) => row.length === 0)) await shortenPageCache();
 
   const rawHero = popular.slice(0, 5);
   const heroItems = await Promise.all(

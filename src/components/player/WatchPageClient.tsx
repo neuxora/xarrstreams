@@ -33,7 +33,6 @@ import { VidRiftPlayer } from "@/components/player/VidRiftPlayer";
 import { EpisodeSelector } from "@/components/player/EpisodeSelector";
 import { CastCarousel } from "@/components/player/CastCarousel";
 import { CollectionSagaCard } from "@/components/player/CollectionSagaCard";
-import { CommunityVotesWidget } from "@/components/player/CommunityVotesWidget";
 import { PersonalRatingCard } from "@/components/player/PersonalRatingCard";
 import { ReviewsSection } from "@/components/player/ReviewsSection";
 import { UpNextOverlay } from "@/components/player/UpNextOverlay";
@@ -793,12 +792,9 @@ export function WatchPageClient({
             {resolvedStudio && <span>{resolvedStudio}</span>}
           </div>
 
-          <div className="flex flex-wrap items-center gap-3">
-            <h1 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA] sm:text-3xl">
-              {resolvedTitle}
-            </h1>
-            <CommunityVotesWidget mediaKey={mediaKey} />
-          </div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA] sm:text-3xl">
+            {resolvedTitle}
+          </h1>
           {resolvedSubtitle &&
             resolvedSubtitle.trim().toLowerCase() !==
               resolvedTitle.trim().toLowerCase() && (

@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { NetworkHubClient } from "@/components/hub/NetworkHubClient";
-import { getNetworkHubBySlug } from "@/lib/hubs";
+import { getNetworkHubBySlug, NETWORK_HUBS } from "@/lib/hubs";
 import { getDiscoverMedia } from "@/lib/tmdb";
+import { shortenPageCache } from "@/lib/short-cache";
 
 export const revalidate = 86400;
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return NETWORK_HUBS.map(({ slug }) => ({ slug }));
+}
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -50,6 +57,12 @@ export default async function NetworkHubPage({ params }: Props) {
         })
       : Promise.resolve([]),
   ]);
+  if (
+    (hub.supportMovies && movies.length === 0) ||
+    (hub.supportTv && tvShows.length === 0)
+  ) {
+    await shortenPageCache();
+  }
 
   return (
     <NetworkHubClient

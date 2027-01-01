@@ -22,7 +22,6 @@ interface ProfileCardDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   name: string;
-  username: string;
   xp: number;
   streakDays: number;
   equippedBadge: string | null;
@@ -33,7 +32,6 @@ export function ProfileCardDialog({
   open,
   onOpenChange,
   name,
-  username,
   xp,
   streakDays,
   equippedBadge,
@@ -117,14 +115,14 @@ export function ProfileCardDialog({
       145
     );
 
-    // Name & handle
+    // Name & title
     ctx.fillStyle = "#FAFAFA";
     ctx.font = "700 54px sans-serif";
     ctx.fillText(name.slice(0, 26), 310, 208);
 
     ctx.fillStyle = "#A1A1AA";
     ctx.font = "500 26px sans-serif";
-    ctx.fillText(`@${username || "guest"}  ·  ${badgeTitle}`, 310, 254);
+    ctx.fillText(badgeTitle, 310, 254);
 
     // XP Bar
     const barX = 95;
@@ -174,10 +172,7 @@ export function ProfileCardDialog({
 
     ctx.fillStyle = "#A1A1AA";
     ctx.font = "500 22px sans-serif";
-    const footerUrl =
-      username && username !== "guest"
-        ? `xarrstreams.neuxie.my.id/u/${username}`
-        : "xarrstreams.neuxie.my.id";
+    const footerUrl = "xarrstreams.neuxie.my.id";
     const urlW = ctx.measureText(footerUrl).width;
     ctx.fillText(footerUrl, barX + barW - urlW, 592);
 
@@ -186,7 +181,6 @@ export function ProfileCardDialog({
     open,
     canvasEl,
     name,
-    username,
     xp,
     streakDays,
     equippedBadge,
@@ -199,7 +193,7 @@ export function ProfileCardDialog({
     if (!canvasEl) return;
     try {
       const link = document.createElement("a");
-      link.download = `xarrstreams-profile-${username || "guest"}.png`;
+      link.download = "xarrstreams-profile.png";
       link.href = canvasEl.toDataURL("image/png");
       link.click();
       toast.success(t.shareCard.downloaded);

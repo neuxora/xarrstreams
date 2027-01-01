@@ -39,7 +39,6 @@ import {
   STORAGE_SYNC_EVENT,
 } from "@/lib/storage";
 import { BackupControls } from "@/components/media/BackupControls";
-import { useAuth } from "@/components/layout/AuthProvider";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { AvatarWithBorder } from "@/components/profile/AvatarWithBorder";
 import { LiquidDock } from "@/components/layout/LiquidDock";
@@ -66,7 +65,6 @@ const NAV_ITEMS = [
 export function Navbar() {
   const pathname = usePathname();
   const { locale, setLocale, t } = useI18n();
-  const { authenticated, user } = useAuth();
   const [localXp, setLocalXp] = React.useState(0);
   const [localBorder, setLocalBorder] = React.useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = React.useState(false);
@@ -104,7 +102,7 @@ export function Navbar() {
     };
   }, []);
 
-  const navTier = getTierProgress(authenticated && user ? user.xp : localXp);
+  const navTier = getTierProgress(localXp);
 
   const handleInstallApp = async () => {
     if (!installPrompt) return;
@@ -184,17 +182,12 @@ export function Navbar() {
             className="liquid-glass inline-flex h-[42px] w-[42px] items-center justify-center gap-2 rounded-full p-0 text-xs font-medium text-[#FAFAFA] transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:h-auto sm:min-h-[44px] sm:w-auto sm:px-3 sm:py-1.5"
           >
             <AvatarWithBorder
-              src={authenticated ? user?.image : null}
-              alt={user?.name || "Profile"}
-              fallbackInitial={authenticated ? user?.name || user?.email : undefined}
               tierColor={navTier.tier.color}
-              borderId={authenticated && user ? user.equippedBorder : localBorder}
+              borderId={localBorder}
               size="xs"
             />
             <span className="hidden tabular-nums sm:inline">
-              {authenticated && user?.name
-                ? user.name.split(" ")[0]
-                : `Lv.${navTier.level}`}
+              {`Lv.${navTier.level}`}
             </span>
           </Link>
         </div>

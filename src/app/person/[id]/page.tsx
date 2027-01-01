@@ -5,12 +5,17 @@ import { CatalogGrid } from "@/components/media/CatalogGrid";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getPersonDetail } from "@/lib/tmdb";
+import { shortenPageCache } from "@/lib/short-cache";
 
 interface Props {
   params: Promise<{ id: string }>;
 }
 
 export const revalidate = 86400;
+
+export function generateStaticParams() {
+  return [];
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
@@ -43,6 +48,7 @@ export default async function PersonPage({ params }: Props) {
   const person = await getPersonDetail(personId);
 
   if (!person) {
+    await shortenPageCache();
     return (
       <div className="mx-auto max-w-4xl space-y-4 px-4 pb-24 pt-24 sm:px-8">
         <h1 className="font-display text-3xl font-bold text-[#FAFAFA]">
