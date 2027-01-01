@@ -37,6 +37,9 @@ export async function fetchAniList<T>(
   ttlSeconds = 1800,
   persist = true
 ): Promise<T | null> {
+  // AniList memblokir server kita; semua data anime diambil dari browser pengunjung.
+  if (typeof window === "undefined") return null;
+
   const cacheKey = `anilist:${query.slice(0, 64)}:${JSON.stringify(variables)}`;
   const cached = getCached<T>(cacheKey);
   if (cached !== null) return cached;
@@ -49,13 +52,10 @@ export async function fetchAniList<T>(
 
   const body = JSON.stringify({ query, variables });
 
-  const headers: Record<string, string> = {
+  const headers = {
     "Content-Type": "application/json",
     Accept: "application/json",
   };
-  if (typeof window === "undefined") {
-    headers["User-Agent"] = "XarrStreams/1.0";
-  }
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
