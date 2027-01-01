@@ -3,17 +3,22 @@
  *
  * Cloudflare kadang butuh 20 detik atau lebih untuk mengirim berkas baru pertama kalinya. Jadi versi
  * baru dipasang dulu untuk 0% pengunjung, semua berkasnya diambil sampai masuk cache, baru ditayangkan.
+ * Berkas itu juga disalin ke R2, untuk server yang belum pindah versi (lihat tanstack/asset-backup.ts).
  * ponytail: hanya memanaskan pusat data tempat skrip ini dijalankan (dari Indonesia: Singapura).
  */
 import { execSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 const [worker = "xarrstreams", site = "https://xarrstreams.neuxie.my.id"] = process.argv.slice(2);
 const WARM_MS = 90_000;
+const BUCKET = "xarrstreams-opennext-cache";
 const PAGES = ["/", "/movies", "/tv", "/anime", "/discover", "/my-list"];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-const wrangler = (command) =>
-  execSync(`npx wrangler ${command} --name ${worker} --config tanstack/wrangler.jsonc --profile xarrstreams`, {
+const wrangler = (command, target = `--name ${worker}`) =>
+  execSync(`npx wrangler ${command} ${target} --config tanstack/wrangler.jsonc --profile xarrstreams`, {
     encoding: "utf8",
     stdio: ["ignore", "pipe", "inherit"],
   });
@@ -36,7 +41,7 @@ async function fetchUntilOk(path) {
   while (Date.now() < deadline) {
     try {
       const res = await fetch(site + path, { headers, signal: AbortSignal.timeout(10_000) });
-      const body = await res.text();
+      const body = Buffer.from(await res.arrayBuffer());
       if (res.ok) return body;
     } catch {
       // Macet atau jaringan putus: coba lagi.
@@ -46,7 +51,7 @@ async function fetchUntilOk(path) {
   return null;
 }
 
-const entryOf = (html) => html?.match(/\/assets\/index-[\w-]+\.js/)?.[0];
+const entryOf = (html) => html?.toString().match(/\/assets\/index-[\w-]+\.js/)?.[0];
 const currentEntry = entryOf(await (await fetch(site + PAGES[0])).text());
 // Versi 0% butuh beberapa detik sampai dikenali. Kalau hanya kode server yang berubah, berkasnya memang sama.
 let entry;
@@ -56,14 +61,16 @@ for (let i = 0; i < 15 && (!entry || entry === currentEntry); i++) {
 }
 
 const seen = new Map();
+const bodies = new Map();
 function warm(path) {
   if (!seen.has(path)) {
     seen.set(
       path,
       fetchUntilOk(path).then(async (body) => {
         if (body === null) return [path];
+        if (!PAGES.includes(path)) bodies.set(path.slice(1), body);
         if (/\.woff2$/.test(path)) return [];
-        const files = [...body.matchAll(/(?:assets\/|\.\/)([\w.-]+\.(?:js|css|woff2))/g)];
+        const files = [...body.toString().matchAll(/(?:assets\/|\.\/)([\w.-]+\.(?:js|css|woff2))/g)];
         return (await Promise.all(files.map(([, file]) => warm(`/assets/${file}`)))).flat();
       })
     );
@@ -80,6 +87,22 @@ if (!entry || brokenPages.length > 0) {
   process.exit(1);
 }
 if (failed.length > 0) console.warn(`Belum siap, mungkin lambat sebentar: ${failed.join(", ")}`);
+
+const dir = mkdtempSync(join(tmpdir(), "xarr-rilis-"));
+try {
+  const list = [...bodies].map(([key, body], i) => {
+    const file = join(dir, String(i));
+    writeFileSync(file, body);
+    return { key, file };
+  });
+  writeFileSync(join(dir, "daftar.json"), JSON.stringify(list));
+  wrangler(`r2 bulk put ${BUCKET} --filename "${join(dir, "daftar.json")}" --remote`, "");
+  console.log(`${list.length} berkas disalin ke R2.`);
+} catch {
+  console.warn("Gagal menyalin berkas ke R2. Rilis tetap jalan, tapi sebagian halaman bisa galat sesaat.");
+} finally {
+  rmSync(dir, { recursive: true, force: true });
+}
 
 wrangler(`versions deploy ${next.id}@100% -y`);
 console.log(`Sudah tayang di ${site}`);
