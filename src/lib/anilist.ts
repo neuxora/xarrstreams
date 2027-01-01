@@ -1,5 +1,11 @@
 import type { PreviewDetailResponse } from "@/app/api/preview/route";
-import { readAnswer, saveAnswer, storeKey } from "@/lib/anilist-store";
+import {
+  isAniListPaused,
+  pauseAniList,
+  readAnswer,
+  saveAnswer,
+  storeKey,
+} from "@/lib/anilist-store";
 import { getCached, setCached } from "@/lib/memory-cache";
 import type {
   AiringScheduleItem,
@@ -25,18 +31,7 @@ export function getCurrentAnimeSeason(): { season: AnimeSeason; year: number } {
 const sleep = (ms: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
 
-function getRetryDelayMs(res: Response, attempt: number): number {
-  const retryAfter = res.headers.get("retry-after");
-  if (retryAfter) {
-    const parsed = Number(retryAfter);
-    if (Number.isFinite(parsed) && parsed > 0) {
-      return Math.min(5000, Math.max(1000, parsed * 1000));
-    }
-  }
-  return attempt === 0 ? 1200 : 2500;
-}
-
-async function fetchAniList<T>(
+export async function fetchAniList<T>(
   query: string,
   variables: Record<string, unknown> = {},
   ttlSeconds = 1800,
@@ -49,6 +44,8 @@ async function fetchAniList<T>(
   const key = storeKey(query, variables);
   const stored = persist ? await readAnswer<T>(key) : null;
   if (stored && Date.now() - stored.savedAt < ttlSeconds * 1000) return stored.data;
+  const fallback = stored?.data ?? null;
+  if (isAniListPaused()) return fallback;
 
   const body = JSON.stringify({ query, variables });
 
@@ -60,7 +57,7 @@ async function fetchAniList<T>(
     headers["User-Agent"] = "XarrStreams/1.0";
   }
 
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const res = await fetch(ANILIST_ENDPOINT, {
         method: "POST",
@@ -69,35 +66,30 @@ async function fetchAniList<T>(
         signal: AbortSignal.timeout(8000),
       });
 
-      if (res.status === 429 || res.status >= 500) {
-        if (stored) return stored.data;
-        // Batas AniList bisa 60 detik; mencoba lagi sebelum itu hanya membuat pengunjung menunggu.
-        if (Number(res.headers.get("retry-after")) > 5) return null;
-        if (attempt < 2) {
-          await sleep(getRetryDelayMs(res, attempt));
-          continue;
-        }
-        return null;
+      if (res.status === 429 || res.status === 403) {
+        pauseAniList(res.headers.get("x-ratelimit-reset"));
+        return fallback;
       }
+      if (res.status >= 500 && attempt === 0 && !stored) {
+        await sleep(1200);
+        continue;
+      }
+      if (!res.ok) return fallback;
 
-      if (!res.ok) return null;
       const json = (await res.json()) as { data?: T };
       if (json.data) {
         setCached(cacheKey, json.data, ttlSeconds);
         if (persist) void saveAnswer(key, json.data);
       }
-      return json.data ?? null;
-    } catch {
-      if (stored) return stored.data;
-      if (attempt < 2) {
-        await sleep(attempt === 0 ? 1200 : 2500);
-        continue;
-      }
-      return null;
+      return json.data ?? fallback;
+    } catch (error) {
+      // Sebagian balasan 429 tidak punya header CORS, jadi di browser tampak seperti gagal jaringan.
+      if (error instanceof TypeError && globalThis.navigator?.onLine) pauseAniList();
+      return fallback;
     }
   }
 
-  return null;
+  return fallback;
 }
 
 interface RawAniListMedia {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readAnswer, saveAnswer, storeKey } from "../src/lib/anilist-store.ts";
+import { isAniListPaused, pauseAniList, readAnswer, saveAnswer, storeKey } from "../src/lib/anilist-store.ts";
 
 test("storeKey mengabaikan jam tayang tapi membedakan variabel lain", () => {
   const q = "query Hub";
@@ -34,4 +34,36 @@ test("di server tidak menyimpan; di browser menyimpan, kedaluwarsa, dan dibatasi
   assert.equal(store.size, 120);
   assert.equal(await readAnswer("a"), null);
   assert.equal((await readAnswer("k124")).data, 124);
+});
+
+test("jeda mengikuti X-RateLimit-Reset, atau satu menit bila tidak masuk akal", () => {
+  const data = new Map();
+  globalThis.window = globalThis;
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: (k) => data.get(k) ?? null, setItem: (k, v) => void data.set(k, v) },
+  });
+  const real = Date.now;
+  const start = real();
+  const at = (sec) => (Date.now = () => start + sec * 1000);
+  try {
+    at(0);
+    assert.equal(isAniListPaused(), false);
+    pauseAniList(String(Math.floor(start / 1000) + 20));
+    at(15);
+    assert.equal(isAniListPaused(), true);
+    at(22);
+    assert.equal(isAniListPaused(), false);
+
+    for (const header of [null, "abc", "1", String(Math.floor(start / 1000) + 9999)]) {
+      at(0);
+      pauseAniList(header);
+      at(59);
+      assert.equal(isAniListPaused(), true);
+      at(61);
+      assert.equal(isAniListPaused(), false);
+    }
+  } finally {
+    Date.now = real;
+  }
 });

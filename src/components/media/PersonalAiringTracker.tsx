@@ -7,6 +7,7 @@ import { useI18n } from "@/components/layout/LanguageProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { fetchAniList } from "@/lib/anilist";
 import type { MyListItem, WatchProgressItem } from "@/types/media";
 
 interface AiringMediaItem {
@@ -122,27 +123,13 @@ export function PersonalAiringTracker({
     setLoading(true);
     setError(false);
 
-    fetch("https://graphql.anilist.co", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify({
-        query: ANILIST_BATCH_QUERY,
-        variables: { ids: animeIds },
-      }),
+    fetchAniList<{ Page?: { media?: AiringMediaItem[] } }>(ANILIST_BATCH_QUERY, {
+      ids: animeIds,
     })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return (await res.json()) as {
-          data?: { Page?: { media?: AiringMediaItem[] } };
-        };
-      })
-      .then((json) => {
+      .then((data) => {
         if (cancelled) return;
-        const list = json.data?.Page?.media || [];
-        setMediaList(list);
+        if (data) setMediaList(data.Page?.media || []);
+        else setError(true);
       })
       .catch(() => {
         if (!cancelled) setError(true);

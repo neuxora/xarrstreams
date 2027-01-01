@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { searchAniList } from "@/lib/anilist";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { searchTmdbMulti } from "@/lib/tmdb";
 
@@ -36,21 +35,18 @@ export async function GET(request: Request) {
 
   const { q, type, page } = parsed.data;
 
-  const [tmdbResults, animeResults] = await Promise.all([
+  // AniList memblokir server ini; anime dicari langsung dari browser (lihat CommandSearch).
+  const tmdbResults =
     type === "anime"
-      ? Promise.resolve([])
-      : searchTmdbMulti(q, type === "all" ? "all" : type, page),
-    type === "all" || type === "anime"
-      ? searchAniList(q, page, 8)
-      : Promise.resolve([]),
-  ]);
+      ? []
+      : await searchTmdbMulti(q, type === "all" ? "all" : type, page);
 
   return NextResponse.json(
     {
-      results: [...tmdbResults, ...animeResults],
+      results: tmdbResults,
       movies: tmdbResults.filter((item) => item.mediaType === "movie"),
       tv: tmdbResults.filter((item) => item.mediaType === "tv"),
-      anime: animeResults,
+      anime: [],
     },
     {
       headers: {

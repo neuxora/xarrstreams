@@ -7,6 +7,35 @@ const CACHE_NAME = "xarrstreams-anilist";
 const MAX_AGE_MS = 7 * 86400 * 1000;
 const MAX_ENTRIES = 120;
 
+const PAUSE_KEY = "xarrstreams_anilist_pause";
+const PAUSE_MS = 60_000;
+
+/**
+ * AniList memblokir klien yang mengabaikan 429. Jeda disimpan di localStorage supaya berlaku juga
+ * setelah muat ulang dan di tab lain. Browser tidak diizinkan membaca Retry-After, hanya X-RateLimit-Reset.
+ */
+export function pauseAniList(resetHeader?: string | null): void {
+  if (typeof window === "undefined") return;
+  const wait = Number(resetHeader) * 1000 - Date.now();
+  // Jam perangkat bisa meleset; di luar rentang wajar pakai satu menit penuh.
+  const until = Date.now() + (wait > 0 && wait <= PAUSE_MS ? wait + 1000 : PAUSE_MS);
+  try {
+    localStorage.setItem(PAUSE_KEY, String(until));
+  } catch {
+    // Penyimpanan ditolak browser: permintaan berikutnya akan ditolak AniList lagi.
+  }
+}
+
+export function isAniListPaused(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const left = Number(localStorage.getItem(PAUSE_KEY)) - Date.now();
+    return left > 0 && left <= PAUSE_MS + 1000;
+  } catch {
+    return false;
+  }
+}
+
 interface StoredAnswer<T> {
   data: T;
   savedAt: number;
