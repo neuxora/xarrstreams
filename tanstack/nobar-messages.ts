@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { LIMITS, REACTIONS, type ClientMessage } from "../src/lib/nobar.ts";
+import { LIMITS, NOBAR_SERVERS, REACTIONS, type ClientMessage } from "../src/lib/nobar.ts";
 
 const number = z.number().int().min(0).max(10_000);
 
@@ -18,6 +18,7 @@ const schema = z.discriminatedUnion("type", [
     episode: number,
     playing: z.boolean(),
     position: z.number().min(0).max(86_400),
+    server: z.enum(NOBAR_SERVERS).optional(),
   }),
   z.object({ type: z.literal("chat"), text: z.string().trim().min(1).max(LIMITS.chat) }),
   z.object({ type: z.literal("react"), emoji: z.enum(REACTIONS) }),

@@ -268,7 +268,7 @@
     background: #f7f4ef;
     color: #09090b;
   }
-  .srv.lock button:not([aria-pressed="true"]) {
+  .srv button[aria-disabled="true"]:not([aria-pressed="true"]) {
     color: #ffffff85;
   }
 

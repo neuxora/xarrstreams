@@ -3,6 +3,8 @@ import { AlertTriangle, Loader2, RefreshCw, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { AnikotoResolveResult } from "@/lib/anikoto";
+import type { NobarServer } from "@/lib/nobar";
+import { createPlayerLink, type PlaybackReport, type PlayerController } from "@/lib/player-link";
 import {
   BINGEAPI_ORIGINS,
   buildServerEmbedUrl,
@@ -37,21 +39,18 @@ import type { MediaType, VidRiftMessage } from "@/types/media";
 
 const anikotoResolveCache = new Map<string, AnikotoResolveResult>();
 
-export interface PlayerController {
-  play(): void;
-  pause(): void;
-  seek(seconds: number): void;
-}
-
-/** Penghubung ke nobar. Hanya bekerja di server VidRift. */
+/** Penghubung ke nobar. Hanya bekerja di server dalam `NOBAR_SERVERS`. */
 export interface PlayerSync {
   isGuest: boolean;
+  /** Server host yang harus dipakai peserta. */
+  server?: NobarServer;
   onReady(controller: PlayerController): void;
-  onPlayback(playback: { playing: boolean; position: number; duration: number }): void;
+  onPlayback(playback: PlaybackReport): void;
   onClickRequired(): void;
 }
 
 const SYNC_POLL_MS = 2_000;
+const LINK_POLL_MS = 1_000;
 
 interface VidRiftPlayerProps {
   sync?: PlayerSync;
@@ -790,6 +789,43 @@ export function VidRiftPlayer({
     };
   }, [effectiveServerId, episode, mediaType, season, sync]);
 
+  const iframeSrc = isAsyncServer ? resolvedAsyncUrl : embedUrl;
+  const iframeKey = `${reloadNonce}:${effectiveServerId}:${Boolean(sandboxValue)}`;
+  const syncRef = React.useRef(sync);
+  syncRef.current = sync;
+  const link = React.useMemo(() => {
+    if (!iframeSrc) return null;
+    const { origin } = new URL(iframeSrc);
+    const controls = createPlayerLink(effectiveServerId, (message) =>
+      iframeRef.current?.contentWindow?.postMessage(message, origin)
+    );
+    // iframeKey ikut di sini supaya status lama tidak terbawa ke iframe baru.
+    return controls && { controls, origin, iframeKey };
+  }, [effectiveServerId, iframeKey, iframeSrc]);
+
+  // Status dicatat sejak awal, karena player yang sedang pause tidak mengirim apa pun saat nobar dimulai.
+  React.useEffect(() => {
+    if (!link) return;
+    const handleLink = (event: MessageEvent) => {
+      if (event.origin !== link.origin) return;
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      const playback = link.controls.read(event.data);
+      if (playback) syncRef.current?.onPlayback(playback);
+    };
+    window.addEventListener("message", handleLink);
+    return () => window.removeEventListener("message", handleLink);
+  }, [link]);
+
+  React.useEffect(() => {
+    if (!link || !sync) return;
+    sync.onReady(link.controls);
+    const poll = window.setInterval(() => {
+      const playback = link.controls.poll();
+      if (playback) sync.onPlayback(playback);
+    }, LINK_POLL_MS);
+    return () => window.clearInterval(poll);
+  }, [link, sync]);
+
   const handleIframeLoad = React.useCallback(() => {
     if (
       effectiveServerId === "vidrift" &&
@@ -826,11 +862,11 @@ export function VidRiftPlayer({
           </div>
         )}
 
-        {(isAsyncServer ? resolvedAsyncUrl : embedUrl) && (
+        {iframeSrc && (
           <iframe
-            key={`${reloadNonce}:${effectiveServerId}:${Boolean(sandboxValue)}`}
+            key={iframeKey}
             ref={iframeRef}
-            src={(isAsyncServer ? resolvedAsyncUrl : embedUrl) || undefined}
+            src={iframeSrc}
             title={`${title} video player`}
             onLoad={handleIframeLoad}
             sandbox={sandboxValue}

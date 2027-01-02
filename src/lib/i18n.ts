@@ -203,7 +203,8 @@ export interface Messages {
     follow: string;
     clickVideo: string;
     hostGone: string;
-    serverLocked: string;
+    serverFollowsHost: string;
+    serverUnsupported: string;
     notFound: string;
     full: string;
     replaced: string;
@@ -619,7 +620,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       follow: "Ikuti host",
       clickVideo: "Klik video sekali untuk mulai sinkron",
       hostGone: "Host terputus. Video tetap berjalan.",
-      serverLocked: "Server tidak bisa diganti selama nobar.",
+      serverFollowsHost: "Selama nobar, server mengikuti pilihan host.",
+      serverUnsupported: "Server ini belum bisa dipakai nobar.",
       notFound: "Room ini tidak ada atau sudah berakhir.",
       full: "Room ini sudah penuh (10 orang).",
       replaced: "Nobar dibuka di tab lain.",
@@ -1040,7 +1042,8 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       follow: "Follow the host",
       clickVideo: "Click the video once to start syncing",
       hostGone: "The host disconnected. The video keeps playing.",
-      serverLocked: "The server cannot be changed while watching together.",
+      serverFollowsHost: "The host chooses the server while watching together.",
+      serverUnsupported: "This server does not support watching together yet.",
       notFound: "This room does not exist or has ended.",
       full: "This room is full (10 people).",
       replaced: "This room is open in another tab.",

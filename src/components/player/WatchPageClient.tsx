@@ -69,7 +69,7 @@ const PlayerShortcutsDialog = clientOnly(
   { ssr: false }
 );
 import { getAnimeDetail } from "@/lib/anilist";
-import { roomFromHash } from "@/lib/nobar";
+import { isNobarServer, roomFromHash } from "@/lib/nobar";
 import { getNobarSession } from "@/lib/nobar-session";
 import {
   getAvailableServers,
@@ -208,8 +208,11 @@ export function WatchPageClient({
     () => getAvailableServers(mediaType),
     [mediaType]
   );
-  // Nobar hanya bisa mengendalikan VidRift. Pilihan server pengguna tidak ikut berubah.
-  const playerServer: PlayerServerId = nobarSync ? "vidrift" : activeServer;
+  // Peserta memakai server host. Server yang tidak bisa dikendalikan diganti VidRift selama nobar.
+  const nobarServer = nobarSync?.server ?? (isNobarServer(activeServer) ? activeServer : "vidrift");
+  const playerServer: PlayerServerId = nobarSync ? nobarServer : activeServer;
+  const isServerLocked = (server: PlayerServerId) =>
+    Boolean(nobarSync && (nobarSync.isGuest || !isNobarServer(server)));
   const currentServerConfig =
     availableServers.find((s) => s.id === playerServer) || availableServers[0];
 
@@ -311,8 +314,12 @@ export function WatchPageClient({
 
   const handleSelectServer = React.useCallback(
     (nextServerId: PlayerServerId, label?: string) => {
-      if (nobarSync) {
-        toast.info(t.nobar.serverLocked);
+      if (nobarSync?.isGuest) {
+        toast.info(t.nobar.serverFollowsHost);
+        return;
+      }
+      if (nobarSync && !isNobarServer(nextServerId)) {
+        toast.info(t.nobar.serverUnsupported);
         return;
       }
       setActiveServer(nextServerId);
@@ -327,13 +334,16 @@ export function WatchPageClient({
   );
 
   const handleCycleServer = React.useCallback(() => {
-    if (availableServers.length <= 1) return;
-    const currentIdx = availableServers.findIndex((s) => s.id === activeServer);
-    const next = availableServers[(currentIdx + 1) % availableServers.length];
+    const choices = nobarSync
+      ? availableServers.filter((s) => isNobarServer(s.id))
+      : availableServers;
+    if (choices.length <= 1) return;
+    const currentIdx = choices.findIndex((s) => s.id === playerServer);
+    const next = choices[(currentIdx + 1) % choices.length];
     if (next) {
       handleSelectServer(next.id, next.label);
     }
-  }, [activeServer, availableServers, handleSelectServer]);
+  }, [availableServers, handleSelectServer, nobarSync, playerServer]);
 
   React.useEffect(() => {
     const sync = () => {
@@ -670,11 +680,14 @@ export function WatchPageClient({
               sync={nobarSync}
               popupShield={popupShield}
               theaterMode={theaterMode}
-              onFallbackToDefaultServer={() =>
-                handleSelectServer(
-                  getDefaultServerId(mediaType),
-                  availableServers[0]?.label
-                )
+              onFallbackToDefaultServer={
+                isServerLocked(getDefaultServerId(mediaType))
+                  ? undefined
+                  : () =>
+                      handleSelectServer(
+                        getDefaultServerId(mediaType),
+                        availableServers[0]?.label
+                      )
               }
               onEpisodeChange={(sn, ep) => {
                 if (sn) setActiveSeason(sn);
@@ -715,6 +728,7 @@ export function WatchPageClient({
               id={id}
               season={mediaType === "tv" ? activeSeason : 1}
               episode={mediaType === "movie" ? 1 : activeEpisode}
+              server={nobarServer}
               stage={stage}
               episodes={episodes}
               onNavigate={handleNobarNavigate}
@@ -739,7 +753,7 @@ export function WatchPageClient({
               <div
                 role="group"
                 aria-label="Server"
-                className={cn("srv", nobarSync && "lock")}
+                className="srv"
               >
                 <span>Server</span>
                 {availableServers.map((server, index) => (
@@ -749,6 +763,7 @@ export function WatchPageClient({
                     aria-label={server.label}
                     title={server.label}
                     aria-pressed={server.id === playerServer}
+                    aria-disabled={isServerLocked(server.id)}
                     onClick={() => handleSelectServer(server.id, server.label)}
                   >
                     {index + 1}

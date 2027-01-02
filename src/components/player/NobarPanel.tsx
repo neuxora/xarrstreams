@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { useNobar } from "@/components/player/use-nobar";
 import type { PlayerSync } from "@/components/player/VidRiftPlayer";
-import { LIMITS, REACTIONS, type Media } from "@/lib/nobar";
+import { LIMITS, REACTIONS, type Media, type NobarServer } from "@/lib/nobar";
 import { cn } from "@/lib/utils";
 
 interface NobarPanelProps {
@@ -14,6 +14,7 @@ interface NobarPanelProps {
   id: number;
   season: number;
   episode: number;
+  server: NobarServer;
   /** Bingkai pemutar, tempat ajakan "klik video" ditampilkan. */
   stage?: HTMLElement | null;
   /** Daftar episode, berbagi tempat dengan obrolan. */
@@ -113,6 +114,7 @@ export function NobarPanel({
   id,
   season,
   episode,
+  server,
   stage,
   episodes,
   onNavigate,
@@ -120,7 +122,7 @@ export function NobarPanel({
   onClose,
 }: NobarPanelProps) {
   const { t } = useI18n();
-  const nobar = useNobar({ media: { mediaType, id }, season, episode, onNavigate });
+  const nobar = useNobar({ media: { mediaType, id }, season, episode, server, onNavigate });
   const [name, setName] = React.useState("");
   const [draft, setDraft] = React.useState("");
   const [tab, setTab] = React.useState("chat");

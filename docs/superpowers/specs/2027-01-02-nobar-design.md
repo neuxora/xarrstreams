@@ -13,7 +13,7 @@ Beberapa orang menonton judul yang sama secara bersamaan dari perangkat masing-m
 - Satu room memakai satu request Worker per koneksi. Tidak ada polling atau heartbeat.
 - Peserta bergabung lewat link, tanpa akun.
 
-**Di luar versi pertama:** voice/video chat, daftar room publik, memindahkan peran host, ganti judul dalam room, riwayat chat, server selain VidRift, dan chat di atas video saat fullscreen.
+**Di luar versi pertama:** voice/video chat, daftar room publik, memindahkan peran host, ganti judul dalam room, riwayat chat, dan chat di atas video saat fullscreen.
 
 **Dianggap gagal bila** pengguna biasa ikut terbebani: halaman tonton tanpa nobar tidak boleh membuka WebSocket atau menambah request.
 
@@ -32,7 +32,7 @@ Angka di atas tidak termasuk membuka halaman dan menyambung ulang.
 1. Di halaman tonton, pengguna menekan **Nobar**, mengisi nama, lalu menjadi host.
 2. Link tersalin: `/watch/movie/123#room=K7P2QX9M`.
 3. Teman membuka link, mengisi nama, lalu menekan **Gabung**.
-4. Player otomatis memakai VidRift dan menuju posisi host.
+4. Player otomatis memakai server host (VidRift, BingeAPI, Megaplay, atau Vidtube) dan menuju posisi host.
 5. Bila VidRift meminta klik, muncul petunjuk **"Klik video sekali untuk mulai sinkron"**.
 
 ```
@@ -95,7 +95,7 @@ Semua pesan berupa JSON dan divalidasi zod di server.
 | Arah | Pesan | Isi |
 |---|---|---|
 | Browser ke server | `join` | nama, token host (opsional), judul saat membuat room |
-| Host ke server | `state` | season, episode, `playing`, `position` |
+| Host ke server | `state` | season, episode, `playing`, `position`, `server` |
 | Browser ke server | `chat`, `react` | teks, atau emoji dari daftar tetap |
 | Server ke browser | `welcome` | peran, peserta, status terakhir, `serverNow` |
 | Server ke browser | `state`, `members`, `chat`, `react`, `error` | perubahan terkait |

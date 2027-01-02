@@ -107,7 +107,7 @@ iframeRef.current?.contentWindow?.postMessage(
 
 ### 1.3 Kontrol player untuk nobar
 
-Dipakai hanya saat room nobar aktif (`sync` di `VidRiftPlayer.tsx`). Semua perintah dikirim ke `https://embed.vidrift.net`.
+Dipakai hanya saat room nobar aktif (`sync` di `VidRiftPlayer.tsx`). Host memilih server dan peserta mengikutinya, karena potongan video berbeda antar server. Perintah VidRift dikirim ke `https://embed.vidrift.net`:
 
 | Perintah | Kegunaan |
 |---|---|
@@ -118,6 +118,16 @@ Dipakai hanya saat room nobar aktif (`sync` di `VidRiftPlayer.tsx`). Semua perin
 
 - `vidrift:progress` berhenti dikirim setelah seek mundur, jadi posisi nobar dibaca dari `vidrift:state`.
 - `vidrift:command-error` dengan `reason: "click-required"` berarti penonton harus mengeklik video sekali.
+
+Server lain ditangani `src/lib/player-link.ts` (diuji di player asli, 2 Januari 2027):
+
+| Server | Perintah | Status |
+| --- | --- | --- |
+| BingeAPI | `{ source: "bingeapi_player_command", command: "play" / "pause" / "seek", value }` | `{ source: "bingeapi_player", event, info }` |
+| Megaplay, Vidtube | `{ cmd: "PLAY_TOGGLE" / "SEEK" / "GET_TIME", value }` | String JSON dengan `event: "time"` atau `"CURRENT_TIME"` |
+| Vidly, 1337embed | Tidak ada | Hanya melaporkan posisi, jadi tidak bisa dipakai nobar |
+
+- Megaplay dan Vidtube tidak mengirim event pause. Status putar dibaca dari gerak waktunya, dan pause oleh peserta tidak menghentikan mode ikuti host karena tidak bisa dibedakan dari buffering.
 
 ## 2. Streamrip Download Aggregator ([streamrip.fun](https://streamrip.fun))
 

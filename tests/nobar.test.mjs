@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as n from "../src/lib/nobar.ts";
+import { createPlayerLink } from "../src/lib/player-link.ts";
 import { parseClientMessage } from "../tanstack/nobar-messages.ts";
 import { NobarRoom, routeNobar } from "../tanstack/nobar-room.ts";
 
@@ -30,6 +31,59 @@ test("host mengirim hanya saat ada perubahan", () => {
   assert.equal(n.shouldBroadcast(received, { ...play, position: 111 }, 52_000), true);
   assert.equal(n.shouldBroadcast(received, { ...play, position: 107, playing: false }, 52_000), true);
   assert.equal(n.shouldBroadcast(received, { ...play, position: 107, episode: 3 }, 52_000), true);
+});
+
+test("host mengirim saat ganti server", () => {
+  const at = { ...play, position: 107 };
+  assert.equal(n.shouldBroadcast(received, { ...at, server: "bingeapi" }, 52_000), true);
+  const sent = n.receivedFromSelf({ ...at, server: "bingeapi" }, 52_000);
+  assert.equal(n.shouldBroadcast(sent, { ...at, server: "bingeapi" }, 52_000), false);
+});
+
+test("player BingeAPI: perintah dan status", () => {
+  const sent = [];
+  const link = createPlayerLink("bingeapi", (m) => sent.push(m));
+  const read = (event, info = null) => link.read({ source: "bingeapi_player", event, info });
+  assert.equal(read("play"), null);
+  assert.deepEqual(read("duration", 8348), { playing: true, position: 0, duration: 8348 });
+  assert.equal(read("time", 9.7).position, 9.7);
+  assert.equal(read("pause").playing, false);
+  // Seek saat pause tetap mengirim `time`.
+  assert.equal(read("seek", 300).playing, false);
+  assert.deepEqual(read("time", 300), { playing: false, position: 300, duration: 8348 });
+  assert.equal(link.poll().position, 300);
+  assert.equal(read("time", 301).playing, true);
+  assert.equal(link.read({ source: "lain", event: "play" }), null);
+  link.seek(60);
+  assert.deepEqual(sent, [{ source: "bingeapi_player_command", command: "seek", value: 60 }]);
+});
+
+test("player Megaplay: toggle hanya dikirim bila perlu", () => {
+  let now = 0;
+  const sent = [];
+  const link = createPlayerLink("anikoto_megaplay", (m) => sent.push(m.cmd), () => now);
+  const time = (value) => link.read(JSON.stringify({ channel: "megacloud", event: "time", time: value, duration: 1560 }));
+  const ask = (value) => link.read(JSON.stringify({ event: "CURRENT_TIME", time: value, duration: 1560 }));
+  assert.equal(link.read(JSON.stringify({ event: "CURRENT_TIME", time: 0, duration: 0 })), null);
+  assert.equal(link.read("{"), null);
+  assert.equal(ask(0).playing, false);
+  time(0.2);
+  assert.equal(ask(0.3).playing, true);
+  link.play();
+  assert.deepEqual(sent, []);
+  link.pause();
+  now = 1_000;
+  link.pause();
+  assert.deepEqual(sent, ["PLAY_TOGGLE"]);
+  now = 3_000;
+  assert.equal(ask(0.4).playing, false);
+  link.pause();
+  assert.equal(sent.length, 1);
+  // Lompatan karena seek bukan tanda video berjalan.
+  time(200);
+  assert.equal(ask(200).playing, false);
+  link.play();
+  assert.equal(sent.length, 2);
 });
 
 test("peserta menyesuaikan posisi, play, dan episode", () => {
@@ -84,6 +138,7 @@ test("pesan tidak valid ditolak", () => {
     { type: "join", name: "a".repeat(25) },
     { type: "react", emoji: "<b>" },
     { type: "state", ...play, position: -1 },
+    { type: "state", ...play, server: "vidly" },
     { type: "lain" },
   ]) {
     assert.equal(parse(bad), null);
@@ -159,11 +214,12 @@ test("room: pembuat menjadi host dan token tidak bocor", async () => {
 test("room: peserta menerima status terakhir", async () => {
   const r = makeRoom();
   const host = await r.host();
-  await r.say(host, { type: "state", ...play });
+  await r.say(host, { type: "state", ...play, server: "bingeapi" });
   assert.equal(host.last("state").state.position, 100);
   const guest = await r.join();
   assert.equal(guest.last("welcome").state.position, 100);
   assert.equal(guest.last("welcome").state.episode, 2);
+  assert.equal(guest.last("welcome").state.server, "bingeapi");
 });
 
 test("room: status dari peserta diabaikan", async () => {

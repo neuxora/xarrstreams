@@ -17,12 +17,22 @@ export const CLOSE = {
   codeTaken: 4005,
   replaced: 4006,
 };
+/** Server yang bisa dikendalikan dari halaman. Yang lain hanya melaporkan posisinya. */
+export const NOBAR_SERVERS = ["vidrift", "bingeapi", "anikoto_megaplay", "anikoto_vidtube"] as const;
 export const SYNC_SEC = 3;
 const SEEK_COOLDOWN_MS = 10_000;
 
 export type Role = "host" | "guest";
 export type Media = { mediaType: "movie" | "tv" | "anime"; id: number };
-export type Playback = { season: number; episode: number; playing: boolean; position: number };
+export type NobarServer = (typeof NOBAR_SERVERS)[number];
+export type Playback = {
+  season: number;
+  episode: number;
+  playing: boolean;
+  position: number;
+  /** Server host. Potongan video berbeda antar server, jadi peserta memakai yang sama. */
+  server?: NobarServer;
+};
 export type RoomState = Playback & { updatedAt: number };
 export type Member = { id: string; name: string; role: Role };
 
@@ -66,6 +76,10 @@ export function roomFromHash(hash: string): string | null {
   return isRoomCode(room) ? room : null;
 }
 
+export function isNobarServer(server: string): server is NobarServer {
+  return (NOBAR_SERVERS as readonly string[]).includes(server);
+}
+
 /** Posisi yang seharusnya sedang diputar, dalam detik. Tidak bergantung pada jam perangkat. */
 export function targetPosition({ state, serverNow, receivedAt }: Received, now: number): number {
   if (!state.playing) return state.position;
@@ -78,6 +92,7 @@ export function shouldBroadcast(last: Received | null, actual: Playback, now: nu
   return (
     !last ||
     last.state.playing !== actual.playing ||
+    last.state.server !== actual.server ||
     !sameEpisode(last.state, actual) ||
     Math.abs(targetPosition(last, now) - actual.position) > SYNC_SEC
   );

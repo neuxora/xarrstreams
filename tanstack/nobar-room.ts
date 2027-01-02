@@ -91,9 +91,9 @@ export class NobarRoom {
     } else if (member.role === "host") {
       const room = await this.ctx.storage.get<Room>("room");
       if (!room) return;
-      const { season, episode, playing, position } = message;
+      const { season, episode, playing, position, server } = message;
       const now = Date.now();
-      const state = { season, episode, playing, position, updatedAt: now };
+      const state = { season, episode, playing, position, server, updatedAt: now };
       await this.ctx.storage.put("room", { ...room, state });
       this.broadcast({ type: "state", state, serverNow: now });
     }

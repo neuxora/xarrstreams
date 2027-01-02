@@ -1,5 +1,5 @@
 import * as React from "react";
-import type { PlayerController, PlayerSync } from "@/components/player/VidRiftPlayer";
+import type { PlayerSync } from "@/components/player/VidRiftPlayer";
 import {
   CLOSE,
   createRoomCode,
@@ -15,6 +15,7 @@ import {
   type ClientMessage,
   type Media,
   type Member,
+  type NobarServer,
   type Playback,
   type Received,
   type Role,
@@ -27,6 +28,7 @@ import {
   saveNobarHostToken,
   saveNobarSession,
 } from "@/lib/nobar-session";
+import type { PlaybackReport, PlayerController } from "@/lib/player-link";
 
 export type NobarStatus =
   | "idle"
@@ -67,11 +69,13 @@ export function useNobar({
   media,
   season,
   episode,
+  server,
   onNavigate,
 }: {
   media: Media;
   season: number;
   episode: number;
+  server: NobarServer;
   onNavigate(season: number, episode: number): void;
 }) {
   const mediaKey = `${media.mediaType}:${media.id}`;
@@ -85,6 +89,7 @@ export function useNobar({
   const [feed, setFeed] = React.useState<FeedItem[]>([]);
   const [following, setFollowing] = React.useState(true);
   const [clickRequired, setClickRequired] = React.useState(false);
+  const [hostServer, setHostServer] = React.useState<NobarServer>();
 
   const live = React.useRef({
     ws: null as WebSocket | null,
@@ -94,7 +99,7 @@ export function useNobar({
     members: [] as Member[],
     controller: null as PlayerController | null,
     received: null as Received | null,
-    actual: null as { playing: boolean; position: number; duration: number } | null,
+    actual: null as PlaybackReport | null,
     following: true,
     welcomed: false,
     catchUp: false,
@@ -107,8 +112,8 @@ export function useNobar({
     sentAt: [] as number[],
     feedKey: 0,
   }).current;
-  const view = React.useRef({ media, mediaKey, season, episode, at, onNavigate });
-  view.current = { media, mediaKey, season, episode, at, onNavigate };
+  const view = React.useRef({ media, mediaKey, season, episode, at, server, onNavigate });
+  view.current = { media, mediaKey, season, episode, at, server, onNavigate };
 
   const follow = React.useCallback(
     (value: boolean) => {
@@ -132,6 +137,7 @@ export function useNobar({
   /** Menyamakan player dengan room, atau room dengan player host. */
   const sync = React.useCallback(() => {
     const { received, actual, role } = live;
+    if (role === "guest" && live.following && received) setHostServer(received.state.server);
     if (!actual || !role) return;
     const now = Date.now();
     const playback: Playback = {
@@ -139,6 +145,7 @@ export function useNobar({
       episode: view.current.episode,
       playing: actual.playing,
       position: actual.position,
+      server: view.current.server,
     };
 
     if (role === "host") {
@@ -150,7 +157,10 @@ export function useNobar({
       }
       const sameEpisode =
         received?.state.season === playback.season && received.state.episode === playback.episode;
-      const settled = !received || !sameEpisode || !shouldBroadcast(received, playback, now);
+      const settled =
+        !received ||
+        !sameEpisode ||
+        !shouldBroadcast(received, { ...playback, server: received.state.server }, now);
       if (settled || now > live.catchUpUntil) {
         live.catchUpUntil = 0;
         if (shouldBroadcast(received, playback, now) && now - live.lastSentAt >= 1_000) {
@@ -322,6 +332,7 @@ export function useNobar({
       live.actual = null;
       clearNobarSession();
       follow(true);
+      setHostServer(undefined);
       setFeed([]);
       setStatus("connecting");
       connect(code, clean);
@@ -369,7 +380,9 @@ export function useNobar({
     live.corrections = 0;
     live.playAttempts = 0;
     live.actual = null;
-  }, [active, at, follow, live, room]);
+    // Player baru mulai dari 0:00, jadi host mengejar posisi room dulu sebelum mengirim statusnya.
+    live.catchUp = live.received !== null;
+  }, [active, at, follow, live, room, server]);
 
   const isGuest = self?.role === "guest";
   const playerSync = React.useMemo<PlayerSync | undefined>(
@@ -377,6 +390,7 @@ export function useNobar({
       active
         ? {
             isGuest,
+            server: isGuest ? hostServer : undefined,
             onReady: (controller) => {
               live.controller = controller;
             },
@@ -390,6 +404,7 @@ export function useNobar({
               const pausedByViewer =
                 before?.playing &&
                 !next.playing &&
+                !next.pauseUncertain &&
                 live.role === "guest" &&
                 live.received?.state.playing &&
                 Date.now() - live.lastCommandAt > COMMAND_ECHO_MS &&
@@ -400,7 +415,7 @@ export function useNobar({
             onClickRequired: () => setClickRequired(true),
           }
         : undefined,
-    [active, follow, isGuest, live, sync]
+    [active, follow, hostServer, isGuest, live, sync]
   );
 
   /** false bila terlalu cepat, sebelum server memutus koneksi. */

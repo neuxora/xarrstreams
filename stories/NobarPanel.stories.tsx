@@ -55,6 +55,7 @@ const meta: Meta<typeof NobarPanel> = {
     id: 550,
     season: 1,
     episode: 1,
+    server: "vidrift",
     onNavigate: () => {},
     onSyncChange: () => {},
     onClose: () => {},
