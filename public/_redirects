@@ -1,0 +1,5 @@
+# Browser dan bot meminta nama-nama ini sendiri. Tanpa pengalihan, Worker merender halaman 404 tiap kali.
+/favicon.png /favicon-32-transparent.png 301
+/favicon.svg /favicon-32-transparent.png 301
+/apple-touch-icon.png /icon-192-transparent.png 301
+/apple-touch-icon-precomposed.png /icon-192-transparent.png 301

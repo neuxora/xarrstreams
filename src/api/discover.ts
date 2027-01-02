@@ -70,7 +70,9 @@ export async function GET(request: Request) {
     { results },
     {
       headers: {
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
+        // Disimpan juga di browser, karena jawaban dari cache edge tetap dihitung sebagai request Worker.
+        // Hasil kosong bisa berarti TMDB sedang gagal, jadi tidak ditahan di browser.
+        "Cache-Control": `public, max-age=${results.length > 0 ? 3600 : 0}, s-maxage=3600, stale-while-revalidate=86400`,
         "Cloudflare-CDN-Cache-Control":
           "public, max-age=3600, stale-while-revalidate=86400",
       },

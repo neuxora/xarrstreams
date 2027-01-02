@@ -38,7 +38,7 @@ Paket gratis membatasi 100.000 request Worker per hari dan CPU yang singkat per 
    * 5 menit: halaman yang data TMDB-nya tidak lengkap, supaya cepat pulih.
    * Header `X-Edge-Cache` berisi `MISS`, `HIT`, atau `STALE`.
    * ID versi Worker ikut menjadi kunci, jadi setiap rilis memulai cache baru.
-3. **Berkas statis tidak memanggil Worker:** JS, CSS, dan gambar dilayani Static Assets. `public/_headers` memberi cache 1 tahun untuk `/assets/*`.
+3. **Berkas statis tidak memanggil Worker:** JS, CSS, dan gambar dilayani Static Assets. `public/_headers` memberi cache 1 tahun untuk `/assets/*`, dan `public/_redirects` mengalihkan nama ikon bawaan browser. Hasil `/api/discover` disimpan 1 jam di browser.
 4. **Tanpa prefetch:** `defaultPreload: false` di `tanstack/router.tsx`. Kalau diaktifkan, setiap tautan yang terlihat memicu request.
 5. **Batasi bot:** `/robots.txt` melarang crawler di `/api/`, `/watch/`, `/person/`, `/collection/`, `/my-list`, dan memblokir scraper AI.
 6. **Query pelacak dibuang:** `?fbclid=...` dan sejenisnya dialihkan ke alamat bersih (`tanstack/tracking.ts`) supaya tidak membuat entri cache baru.
