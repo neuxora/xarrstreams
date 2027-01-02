@@ -4,14 +4,16 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { AnikotoResolveResult } from "@/lib/anikoto";
 import type { NobarServer } from "@/lib/nobar";
-import { createPlayerLink, type PlaybackReport, type PlayerController } from "@/lib/player-link";
 import {
-  BINGEAPI_ORIGINS,
+  createPlayerLink,
+  createProgressReader,
+  type PlaybackReport,
+  type PlayerController,
+} from "@/lib/player-link";
+import {
   buildServerEmbedUrl,
-  EMBED_1337_ORIGIN,
   getDefaultServerId,
   isAnikotoServer,
-  VIDLY_ORIGIN,
   VIDRIFT_ORIGIN,
   type PlayerServerId,
 } from "@/lib/servers";
@@ -51,6 +53,8 @@ export interface PlayerSync {
 
 const SYNC_POLL_MS = 2_000;
 const LINK_POLL_MS = 1_000;
+/** Megaplay melapor 4 kali per detik, jadi posisi disimpan tiap bergeser sejauh ini. */
+const SAVE_STEP_SEC = 5;
 
 interface VidRiftPlayerProps {
   sync?: PlayerSync;
@@ -475,148 +479,6 @@ export function VidRiftPlayer({
         }
         return;
       }
-
-      if (event.origin === EMBED_1337_ORIGIN) {
-        const raw =
-          typeof event.data === "string"
-            ? (() => {
-                try {
-                  return JSON.parse(event.data) as Record<string, unknown>;
-                } catch {
-                  return null;
-                }
-              })()
-            : (event.data as Record<string, unknown> | null);
-        if (
-          !raw ||
-          typeof raw !== "object" ||
-          raw.source !== "anigato-embed" ||
-          raw.type !== "time"
-        ) {
-          return;
-        }
-        const ct = Number(raw.time || 0);
-        const dur = Number(raw.duration || 0);
-        if (ct > 0) setLiveTimeSec(ct);
-        if (ct > 0 || dur > 0) {
-          saveContinueWatchingItem({
-            key: mediaKey,
-            id,
-            malId: malId ?? undefined,
-            mediaType,
-            title,
-            backdropPath: backdropUrl,
-            season: mediaType === "tv" ? season : undefined,
-            episode: mediaType !== "movie" ? episode : undefined,
-            currentTime: ct,
-            duration: dur,
-            updatedAt: Date.now(),
-          });
-          trackPlaybackXp(ct, dur, false);
-        }
-        return;
-      }
-
-      if (
-        BINGEAPI_ORIGINS.has(event.origin) ||
-        event.origin === VIDLY_ORIGIN
-      ) {
-        const raw =
-          typeof event.data === "string"
-            ? (() => {
-                try {
-                  return JSON.parse(event.data) as Record<string, unknown>;
-                } catch {
-                  return null;
-                }
-              })()
-            : (event.data as Record<string, unknown> | null);
-        if (!raw || typeof raw !== "object") return;
-
-        const ev =
-          raw.type === "PLAYER_EVENT" && raw.data && typeof raw.data === "object"
-            ? (raw.data as {
-                event?: string;
-                currentTime?: number;
-                duration?: number;
-              })
-            : typeof raw.event === "string"
-              ? (raw as {
-                  event?: string;
-                  currentTime?: number;
-                  duration?: number;
-                })
-              : null;
-
-        if (ev) {
-          const ct = Number(ev.currentTime || 0);
-          const dur = Number(ev.duration || 0);
-          if (ct > 0) setLiveTimeSec(ct);
-          if (ct > 0 || dur > 0) {
-            saveContinueWatchingItem({
-              key: mediaKey,
-              id,
-              malId: malId ?? undefined,
-              mediaType,
-              title,
-              backdropPath: backdropUrl,
-              season: mediaType === "tv" ? season : undefined,
-              episode: mediaType !== "movie" ? episode : undefined,
-              currentTime: ct,
-              duration: dur,
-              updatedAt: Date.now(),
-            });
-          }
-          if (ev.event === "ended") {
-            if (mediaType !== "movie") {
-              const watchedKey =
-                mediaType === "tv" ? `tv:${id}:s${season}` : mediaKey;
-              markEpisodeWatched(watchedKey, episode);
-            }
-            onEnded?.();
-          }
-          if (ct > 0 || dur > 0 || ev.event === "ended") {
-            trackPlaybackXp(ct, dur, ev.event === "ended");
-          }
-          return;
-        }
-
-        if (raw.type === "MEDIA_DATA" && raw.data && typeof raw.data === "object") {
-          const entries = Object.values(
-            raw.data as Record<
-              string,
-              {
-                progress?: { watched?: number; duration?: number };
-                last_season_watched?: string | number;
-                last_episode_watched?: string | number;
-              }
-            >
-          );
-          const latest = entries[0];
-          const watched = Number(latest?.progress?.watched || 0);
-          const dur = Number(latest?.progress?.duration || 0);
-          if (watched > 0) setLiveTimeSec(watched);
-          if (watched > 0 || dur > 0) {
-            const sn = Number(latest?.last_season_watched || season);
-            const ep = Number(latest?.last_episode_watched || episode);
-            saveContinueWatchingItem({
-              key: mediaKey,
-              id,
-              malId: malId ?? undefined,
-              mediaType,
-              title,
-              backdropPath: backdropUrl,
-              season: mediaType === "tv" ? sn : undefined,
-              episode: mediaType !== "movie" ? ep : undefined,
-              currentTime: watched,
-              duration: dur,
-              updatedAt: Date.now(),
-            });
-          }
-        }
-        return;
-      }
-
     };
 
     window.addEventListener("message", handleMessage);
@@ -825,6 +687,79 @@ export function VidRiftPlayer({
     }, LINK_POLL_MS);
     return () => window.clearInterval(poll);
   }, [link, sync]);
+
+  const progress = React.useMemo(() => {
+    if (!iframeSrc || effectiveServerId === "vidrift") return null;
+    return {
+      read: createProgressReader(effectiveServerId),
+      origin: new URL(iframeSrc).origin,
+      iframeKey,
+      savedAt: -Infinity,
+      resumed: false,
+    };
+  }, [effectiveServerId, iframeKey, iframeSrc]);
+
+  React.useEffect(() => {
+    if (!progress) return;
+    const handleProgress = (event: MessageEvent) => {
+      if (event.origin !== progress.origin) return;
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      const now = progress.read(event.data);
+      if (!now) return;
+
+      // Vidly dan 1337embed menerima posisi awal lewat URL. Saat nobar, posisi mengikuti ruang.
+      if (!progress.resumed) {
+        progress.resumed = true;
+        if (link && !syncRef.current && savedStartAt > 5 && savedStartAt < now.duration * 0.95) {
+          link.controls.seek(savedStartAt);
+          return;
+        }
+      }
+
+      setLiveTimeSec(now.position);
+      trackPlaybackXp(now.position, now.duration, now.ended);
+      const playedSeason = now.season ?? season;
+      const playedEpisode = now.episode ?? episode;
+      if (now.ended || Math.abs(now.position - progress.savedAt) >= SAVE_STEP_SEC) {
+        progress.savedAt = now.position;
+        saveContinueWatchingItem({
+          key: mediaKey,
+          id,
+          malId: malId ?? undefined,
+          mediaType,
+          title,
+          backdropPath: backdropUrl,
+          season: mediaType === "tv" ? playedSeason : undefined,
+          episode: mediaType !== "movie" ? playedEpisode : undefined,
+          currentTime: now.position,
+          duration: now.duration,
+          updatedAt: Date.now(),
+        });
+      }
+      if (now.ended) {
+        if (mediaType !== "movie") {
+          markEpisodeWatched(mediaType === "tv" ? `tv:${id}:s${playedSeason}` : mediaKey, playedEpisode);
+        }
+        onEnded?.();
+      }
+    };
+    window.addEventListener("message", handleProgress);
+    return () => window.removeEventListener("message", handleProgress);
+  }, [
+    backdropUrl,
+    episode,
+    id,
+    link,
+    malId,
+    mediaKey,
+    mediaType,
+    onEnded,
+    progress,
+    savedStartAt,
+    season,
+    title,
+    trackPlaybackXp,
+  ]);
 
   const handleIframeLoad = React.useCallback(() => {
     if (

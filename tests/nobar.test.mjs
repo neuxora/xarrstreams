@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import * as n from "../src/lib/nobar.ts";
-import { createPlayerLink } from "../src/lib/player-link.ts";
+import { createPlayerLink, createProgressReader } from "../src/lib/player-link.ts";
 import { parseClientMessage } from "../tanstack/nobar-messages.ts";
 import { NobarRoom, routeNobar } from "../tanstack/nobar-room.ts";
 
@@ -84,6 +84,33 @@ test("player Megaplay: toggle hanya dikirim bila perlu", () => {
   assert.equal(ask(200).playing, false);
   link.play();
   assert.equal(sent.length, 2);
+});
+
+test("posisi Lanjut Tonton terbaca dari pesan tiap player", () => {
+  const binge = createProgressReader("bingeapi");
+  const say = (event, info = null) => binge({ source: "bingeapi_player", event, info });
+  assert.equal(say("time", 906), null);
+  assert.equal(say("duration", 8348), null);
+  assert.equal(say("time", 907).position, 907);
+  assert.equal(say("ended").ended, true);
+
+  const vidly = createProgressReader("vidly");
+  const data = { event: "timeupdate", currentTime: 312.4, duration: 1440, mediaType: "tv", season: 2, episode: 3 };
+  assert.deepEqual(vidly({ type: "VIDLY_PLAYER_EVENT", data }), {
+    position: 312.4, duration: 1440, ended: false, season: 2, episode: 3,
+  });
+  assert.equal(vidly({ type: "SYNC_HISTORY", data }), null);
+  assert.equal(vidly({ type: "VIDLY_PLAYER_EVENT" }), null);
+
+  const embed = createProgressReader("embed1337");
+  assert.equal(embed({ source: "anigato-embed", type: "time", season: null, episode: 1, time: 7962, duration: 7984 }).position, 7962);
+
+  const mega = createProgressReader("anikoto_megaplay");
+  const cloud = (event, time) => mega(JSON.stringify({ channel: "megacloud", event, time, duration: 1560 }));
+  assert.equal(cloud("time", 300).position, 300);
+  assert.equal(cloud("complete", 1560).ended, true);
+  assert.equal(mega(JSON.stringify({ type: "watching-log", currentTime: 300, duration: 1560 })), null);
+  assert.equal(mega("{"), null);
 });
 
 test("peserta menyesuaikan posisi, play, dan episode", () => {

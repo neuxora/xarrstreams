@@ -2,10 +2,6 @@ import type { MediaType } from "@/types/media";
 
 export const VIDRIFT_ORIGIN = "https://embed.vidrift.net";
 export const BINGEAPI_ORIGIN = "https://bingeapi.st";
-export const BINGEAPI_ORIGINS = new Set([
-  "https://bingeapi.st",
-  "https://bingeapi.com",
-]);
 export const VIDLY_ORIGIN = "https://vidly.pro";
 export const EMBED_1337_ORIGIN = "https://1337embed.wtf";
 export const ANIKOTO_MEGAPLAY_ORIGIN = "https://megaplay.buzz";
@@ -184,7 +180,7 @@ export function buildServerEmbedUrl(
       episodeSelector: "true",
     });
     if (opts.startAt && opts.startAt > 5) {
-      query.set("progress", String(Math.floor(opts.startAt)));
+      query.set("t", String(Math.floor(opts.startAt)));
     }
     const qs = query.toString();
 

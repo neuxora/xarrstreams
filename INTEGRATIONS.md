@@ -128,6 +128,7 @@ Server lain ditangani `src/lib/player-link.ts` (diuji di player asli, 2 Januari 
 | Vidly, 1337embed | Tidak ada | Hanya melaporkan posisi, jadi tidak bisa dipakai nobar |
 
 - Megaplay dan Vidtube tidak mengirim event pause. Status putar dibaca dari gerak waktunya, dan pause oleh peserta tidak menghentikan mode ikuti host karena tidak bisa dibedakan dari buffering.
+- Lanjut Tonton di server selain VidRift dibaca lewat `createProgressReader`. Vidly dan 1337embed melanjutkan lewat parameter URL, sedangkan BingeAPI, Megaplay, dan Vidtube lewat perintah seek setelah laporan posisi pertama.
 
 ## 2. Streamrip Download Aggregator ([streamrip.fun](https://streamrip.fun))
 

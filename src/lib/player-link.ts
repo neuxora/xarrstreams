@@ -20,6 +20,15 @@ export interface PlayerLink extends PlayerController {
   poll(): PlaybackReport | null;
 }
 
+/** Posisi yang dicatat ke Lanjut Tonton. */
+export interface PlayerProgress {
+  position: number;
+  duration: number;
+  ended: boolean;
+  season?: number;
+  episode?: number;
+}
+
 type Post = (message: Record<string, unknown>) => void;
 
 /** Lompatan lebih besar dari ini berarti seek, bukan video yang berjalan. */
@@ -28,6 +37,15 @@ const MOVING_MS = 1_500;
 const TOGGLE_GUARD_MS = 2_500;
 
 const isStep = (from: number, to: number) => to > from && to - from < MAX_STEP_SEC;
+
+function parseMessage(data: unknown): Record<string, unknown> | null {
+  if (typeof data !== "string") return data as Record<string, unknown> | null;
+  try {
+    return JSON.parse(data);
+  } catch {
+    return null;
+  }
+}
 
 function bingeLink(post: Post): PlayerLink {
   const command = (name: string, value?: number) =>
@@ -79,14 +97,7 @@ function megaLink(post: Post, now: () => number): PlayerLink {
       return null;
     },
     read(data) {
-      let message = data as { event?: string; time?: unknown; duration?: unknown } | null;
-      if (typeof data === "string") {
-        try {
-          message = JSON.parse(data);
-        } catch {
-          return null;
-        }
-      }
+      const message = parseMessage(data);
       if (message?.event !== "time" && message?.event !== "CURRENT_TIME") return null;
       const time = Number(message.time) || 0;
       if (message.event === "time" && isStep(position, time)) movedAt = now();
@@ -106,4 +117,47 @@ export function createPlayerLink(
   if (serverId === "bingeapi") return bingeLink(post);
   if (serverId === "anikoto_megaplay" || serverId === "anikoto_vidtube") return megaLink(post, now);
   return null;
+}
+
+/** Pembaca posisi untuk player selain VidRift. Buat satu per iframe, karena BingeAPI mengirim durasi terpisah. */
+export function createProgressReader(
+  serverId: PlayerServerId
+): (data: unknown) => PlayerProgress | null {
+  let position = 0;
+  let duration = 0;
+  return (data) => {
+    let message = parseMessage(data);
+    let ended = false;
+    if (serverId === "bingeapi") {
+      if (message?.source !== "bingeapi_player") return null;
+      if (message.event === "duration") duration = Number(message.info) || 0;
+      if (message.event === "time") position = Number(message.info) || 0;
+      else if (message.event === "ended") ended = true;
+      else return null;
+    } else if (serverId === "vidly") {
+      if (message?.type !== "VIDLY_PLAYER_EVENT") return null;
+      message = parseMessage(message.data);
+      position = Number(message?.currentTime) || 0;
+      duration = Number(message?.duration) || 0;
+      ended = message?.event === "ended";
+    } else {
+      if (serverId === "embed1337") {
+        if (message?.source !== "anigato-embed" || message.type !== "time") return null;
+      } else {
+        if (message?.channel !== "megacloud") return null;
+        ended = message.event === "complete";
+        if (!ended && message.event !== "time") return null;
+      }
+      position = Number(message.time) || 0;
+      duration = Number(message.duration) || 0;
+    }
+    if (position <= 0 || duration <= 0) return null;
+    return {
+      position,
+      duration,
+      ended,
+      season: Number(message?.season) || undefined,
+      episode: Number(message?.episode) || undefined,
+    };
+  };
 }
