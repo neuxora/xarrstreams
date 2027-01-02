@@ -2,6 +2,7 @@ import test from "node:test";
 import { matchAnimeEpisode } from "../src/lib/ani-zip.ts";
 import assert from "node:assert/strict";
 import {
+  lastStartedCue,
   fetchAnimeTracks,
   fetchOpenSubtitlesTracks,
   findActiveCues,
@@ -72,6 +73,12 @@ Dialog A`);
   // -2s advances subtitle: appears when video is at 8..10s
   assert.equal(findActiveCues(cues, 9, -2).length, 1);
   assert.equal(findActiveCues(cues, 11.5, -2).length, 0);
+});
+
+test("lastStartedCue: baris terakhir yang sudah dimulai, juga di sela dialog", () => {
+  const cues = [1, 5, 9].map((startTime, i) => ({ id: String(i), startTime, endTime: startTime + 2, text: "" }));
+  assert.deepEqual([0, 1, 4, 9, 99].map((t) => lastStartedCue(cues, t)), [-1, 0, 0, 2, 2]);
+  assert.equal(lastStartedCue([], 5), -1);
 });
 
 test("formatOffsetSec and normalizeSubtitleLangCode format cleanly", () => {

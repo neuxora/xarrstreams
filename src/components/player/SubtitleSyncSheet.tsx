@@ -1,14 +1,9 @@
 import * as React from "react";
-import { Minus, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { createPortal } from "react-dom";
+import { Check, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useI18n } from "@/components/layout/LanguageProvider";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { SubtitleScript, SubtitleSizePicker } from "@/components/player/SubtitleScript";
 import { Dialog, DialogFull, DialogTitle } from "@/components/ui/dialog";
 import { getAnimeDetail } from "@/lib/anilist";
 import {
@@ -23,6 +18,7 @@ import {
   fetchAnimeTracks,
   fetchOpenSubtitlesTracks,
   getSubtitleSizeClass,
+  lastStartedCue,
   MAX_SUBTITLE_FILE_BYTES,
   parseSubtitleText,
   pickByTiming,
@@ -35,16 +31,26 @@ import {
 } from "@/lib/subtitles";
 import type { MediaType } from "@/types/media";
 
+/** `script`: naskah di samping video. `pick`: layar penuh pilihan bahasa. */
+export type SubtitleView = "script" | "pick" | null;
+
+export interface SubtitleStatus {
+  loaded: boolean;
+  active: boolean;
+  offsetSec: number;
+}
+
 interface SubtitleSyncSheetProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  view: SubtitleView;
+  onViewChange: (view: SubtitleView) => void;
+  slot: HTMLElement | null;
   mediaType: MediaType;
   id: number;
   title: string;
   season?: number;
   episode?: number;
   activeLabel: string | null;
-  cueCount: number;
+  cues: SubtitleCue[];
   enabled: boolean;
   onEnabledChange: (enabled: boolean) => void;
   offsetSec: number;
@@ -56,6 +62,8 @@ interface SubtitleSyncSheetProps {
   onLoadCues: (cues: SubtitleCue[], label: string) => void;
   onClearCues: () => void;
   currentTimeSec: number;
+  playing: boolean;
+  reportGapSec: number;
   backdropUrl?: string | null;
 }
 
@@ -80,28 +88,23 @@ async function downloadCues(track: SubtitleTrack): Promise<SubtitleCue[]> {
   return parseSubtitleText(await res.text());
 }
 
-const SIZE_OPTIONS: Array<{
-  value: SubtitleSize;
-  px: number;
-  id: string;
-  en: string;
-}> = [
-  { value: "sm", px: 17, id: "Kecil", en: "Small" },
-  { value: "md", px: 22, id: "Normal", en: "Normal" },
-  { value: "lg", px: 28, id: "Besar", en: "Large" },
-  { value: "xl", px: 36, id: "Ekstra", en: "Extra" },
-];
+const sourceName = (track: SubtitleTrack) =>
+  track.source === "wyzie" ? "Wyzie Subs" : "OpenSubtitles";
+
+const trackLabel = (track: SubtitleTrack, index: number) =>
+  `${track.langLabel} #${index + 1} (${sourceName(track)})`;
 
 export function SubtitleSyncSheet({
-  open,
-  onOpenChange,
+  view,
+  onViewChange,
+  slot,
   mediaType,
   id,
   title,
   season = 1,
   episode = 1,
   activeLabel,
-  cueCount,
+  cues,
   enabled,
   onEnabledChange,
   offsetSec,
@@ -113,15 +116,19 @@ export function SubtitleSyncSheet({
   onLoadCues,
   onClearCues,
   currentTimeSec,
+  playing,
+  reportGapSec,
   backdropUrl,
 }: SubtitleSyncSheetProps) {
-  const isId = useI18n().locale === "id";
+  const { locale } = useI18n();
+  const isId = locale === "id";
   const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const openerRef = React.useRef<HTMLElement | null>(null);
   const [tracks, setTracks] = React.useState<SubtitleTrack[]>([]);
   const [isSearching, setIsSearching] = React.useState(false);
-  const [hasSearched, setHasSearched] = React.useState(false);
+  const [searchedFor, setSearchedFor] = React.useState<string | null>(null);
+  const [searchFailed, setSearchFailed] = React.useState(false);
   const [loadingTrackId, setLoadingTrackId] = React.useState<string | null>(null);
-  const [offsetDraft, setOffsetDraft] = React.useState(offsetSec.toFixed(1));
   const [source, setSource] = React.useState<SourceSubtitle | null>(null);
   const [percent, setPercent] = React.useState<number | null>(null);
   const translationRef = React.useRef<AbortController | null>(null);
@@ -135,10 +142,6 @@ export function SubtitleSyncSheet({
     translationRef.current = null;
     setPercent(null);
   }, []);
-
-  React.useEffect(() => {
-    setOffsetDraft(offsetSec.toFixed(1));
-  }, [offsetSec]);
 
   const keep = React.useCallback(
     (saved: SavedSubtitle) => {
@@ -203,7 +206,7 @@ export function SubtitleSyncSheet({
 
   React.useEffect(() => {
     setTracks([]);
-    setHasSearched(false);
+    setSearchedFor(null);
     setSource(null);
     savedRef.current = null;
     let stale = false;
@@ -224,9 +227,17 @@ export function SubtitleSyncSheet({
     };
   }, [runTranslation, stopTranslation, storeKey]);
 
+  const searchKey = `${storeKey}:${lang}`;
+  const searchKeyRef = React.useRef(searchKey);
+  searchKeyRef.current = searchKey;
+
   const handleSearch = React.useCallback(async () => {
+    // Penonton bisa mengganti bahasa sebelum jawaban sebelumnya datang.
+    const isStale = () => searchKeyRef.current !== searchKey;
+    setTracks([]);
     setIsSearching(true);
-    setHasSearched(true);
+    setSearchFailed(false);
+    setSearchedFor(searchKey);
     try {
       const params = new URLSearchParams({
         mediaType,
@@ -277,17 +288,18 @@ export function SubtitleSyncSheet({
           if (found.length === 0) throw error;
         }
       }
-      const list = rankSubtitleTracks(found, lang);
-      setTracks(list);
-      if (list.length === 0) {
-        toast.info("Subtitle tidak ditemukan. Coba upload file .srt atau .vtt.");
-      }
+      if (!isStale()) setTracks(rankSubtitleTracks(found, lang));
     } catch {
-      toast.error("Gagal mencari subtitle otomatis.");
+      if (!isStale()) setSearchFailed(true);
     } finally {
-      setIsSearching(false);
+      if (!isStale()) setIsSearching(false);
     }
-  }, [episode, id, lang, mediaType, season]);
+  }, [episode, id, lang, mediaType, searchKey, season]);
+
+  // Bahasa langsung dicari begitu layar pilihan dibuka atau bahasanya diganti.
+  React.useEffect(() => {
+    if (view === "pick" && searchedFor !== searchKey) void handleSearch();
+  }, [handleSearch, searchKey, searchedFor, view]);
 
   const handleSelectTrack = React.useCallback(
     async (
@@ -305,15 +317,14 @@ export function SubtitleSyncSheet({
           toast.error("File subtitle kosong atau format tidak didukung.");
           return null;
         }
-        const providerName =
-          track.source === "wyzie" ? "Wyzie Subs" : "OpenSubtitles";
-        const label = `${track.langLabel} #${index + 1} (${providerName})`;
+        const label = trackLabel(track, index);
         onLoadCues(cues, label);
         onEnabledChange(true);
         toast.success(`Subtitle dimuat: ${label}`);
         const loaded = { cues, label, lang: track.lang };
         setSource(loaded);
         keep({ source: loaded, cues, label });
+        onViewChange("script");
         return loaded;
       } catch {
         toast.error("Gagal mengunduh file subtitle.");
@@ -322,7 +333,7 @@ export function SubtitleSyncSheet({
         setLoadingTrackId(null);
       }
     },
-    [keep, onEnabledChange, onLoadCues, stopTranslation, storeKey]
+    [keep, onEnabledChange, onLoadCues, onViewChange, stopTranslation, storeKey]
   );
 
   const handleFileChange = React.useCallback(
@@ -349,12 +360,13 @@ export function SubtitleSyncSheet({
         keep({ source: loaded, cues, label: file.name });
         onLoadCues(cues, file.name);
         onEnabledChange(true);
+        onViewChange("script");
         toast.success(`Subtitle lokal dimuat (${cues.length} baris).`);
       } catch {
         toast.error("Gagal membaca file subtitle.");
       }
     },
-    [keep, onEnabledChange, onLoadCues, stopTranslation]
+    [keep, onEnabledChange, onLoadCues, onViewChange, stopTranslation]
   );
 
   const englishIndex = tracks.findIndex((track) => track.lang === "en");
@@ -371,253 +383,213 @@ export function SubtitleSyncSheet({
       if (!(await handleSelectTrack(english[best], tracks.indexOf(english[best]), files[best]))) return;
     }
     const saved = savedRef.current;
+    onViewChange("script");
     if (saved) await runTranslation(saved, saved.translation?.title ?? title);
   };
 
-  const applyOffsetInput = () => {
-    const parsed = Number(offsetDraft.replace(",", "."));
-    if (!Number.isFinite(parsed)) {
-      setOffsetDraft(offsetSec.toFixed(1));
-      return;
-    }
-    const clamped = Math.max(-300, Math.min(300, Math.round(parsed * 10) / 10));
-    onOffsetChange(clamped);
-    setOffsetDraft(clamped.toFixed(1));
+  const languageName = React.useMemo(() => {
+    const names = new Intl.DisplayNames([locale], { type: "language" });
+    return (code: string) => names.of(code) ?? code;
+  }, [locale]);
+
+  const translating = percent !== null && percent < 100;
+  const isAi = percent !== null || activeLabel?.startsWith("Indonesia (AI)");
+  const name = isAi
+    ? "Indonesia (AI)"
+    : source?.lang
+      ? languageName(source.lang)
+      : (activeLabel ?? (isId ? "Belum ada subtitle" : "No subtitles loaded"));
+  const detail = translating
+    ? `${isId ? "Menerjemahkan" : "Translating"} ${percent}%`
+    : source?.lang || isAi
+      ? (activeLabel ?? "")
+      : isId
+        ? "File sendiri"
+        : "Your own file";
+
+  const removeSubtitle = () => {
+    stopTranslation();
+    setSource(null);
+    savedRef.current = null;
+    deleteSavedSubtitle(storeKey);
+    onClearCues();
+    onViewChange(null);
   };
 
-  const sourceName = (track: SubtitleTrack) =>
-    track.source === "wyzie" ? "Wyzie Subs" : "OpenSubtitles";
+  const sample =
+    cues[Math.max(0, lastStartedCue(cues, currentTimeSec - offsetSec))]?.text ??
+    (isId ? "Contoh teks subtitle di layar" : "This is how subtitles look");
+  // Tetap terpasang di balik layar pilihan, supaya fokus kembali ke tombol "Ganti".
+  const showScript = view !== null && slot && cues.length > 0;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogFull side>
-        <div className="sb">
-          <div className="pv" aria-hidden="true">
-            {backdropUrl && <img src={backdropUrl} alt="" />}
-            <p className={getSubtitleSizeClass(size)}>
-              {isId ? "Contoh teks subtitle di layar" : "This is how subtitles look"}
-            </p>
-          </div>
+    <>
+      {showScript &&
+        createPortal(
+          <SubtitleScript
+            cues={cues}
+            name={name}
+            detail={detail}
+            translating={translating}
+            enabled={enabled}
+            onEnabledChange={onEnabledChange}
+            offsetSec={offsetSec}
+            onOffsetChange={onOffsetChange}
+            size={size}
+            onSizeChange={onSizeChange}
+            currentTimeSec={currentTimeSec}
+            playing={playing}
+            reportGapSec={reportGapSec}
+            onPick={() => onViewChange("pick")}
+            onRemove={removeSubtitle}
+            onClose={() => onViewChange(null)}
+          />,
+          slot
+        )}
 
-          <DialogTitle className="head">Subtitle</DialogTitle>
-
-          <div className="ln">
-            <span>
-              <b>
-                {activeLabel ||
-                  (isId ? "Belum ada subtitle" : "No subtitles loaded")}
-              </b>
-              {cueCount > 0 && (
-                <small className="dim num">
-                  {cueCount} {isId ? "baris, video di detik" : "lines, video at second"}{" "}
-                  {Math.floor(currentTimeSec)}
-                </small>
-              )}
-            </span>
-            {cueCount > 0 && (
-              <span className="flex items-center gap-2">
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={enabled}
-                  aria-label={isId ? "Tampilkan subtitle" : "Show subtitles"}
-                  className="sw"
-                  onClick={() => onEnabledChange(!enabled)}
-                >
-                  <i />
-                </button>
-                <button
-                  type="button"
-                  className="ic"
-                  onClick={() => {
-                    stopTranslation();
-                    setSource(null);
-                    savedRef.current = null;
-                    deleteSavedSubtitle(storeKey);
-                    onClearCues();
-                  }}
-                  aria-label={isId ? "Hapus subtitle" : "Remove subtitles"}
-                >
-                  <Trash2 className="h-5 w-5" strokeWidth={1.75} />
-                </button>
-              </span>
+      <Dialog
+        open={view === "pick"}
+        onOpenChange={(open) => {
+          if (!open) onViewChange(cues.length > 0 ? "script" : null);
+        }}
+      >
+        {/* Dibuka tanpa DialogTrigger, jadi Radix tidak tahu ke mana fokus harus kembali. */}
+        <DialogFull
+          onOpenAutoFocus={() => {
+            openerRef.current = document.activeElement as HTMLElement | null;
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            openerRef.current?.focus();
+          }}
+        >
+          <div className="pk">
+            {backdropUrl && (
+              <div className="pkb" aria-hidden="true">
+                <img src={backdropUrl} alt="" />
+              </div>
             )}
-          </div>
-          {currentTimeSec <= 0 && cueCount > 0 && (
-            <p>
-              {isId
-                ? "Putar videonya dulu supaya subtitle ikut berjalan."
-                : "Play the video first so the subtitles can follow it."}
-            </p>
-          )}
+            <DialogTitle className="sr-only">
+              {isId ? "Pilih subtitle" : "Choose subtitles"}
+            </DialogTitle>
 
-          <h3>{isId ? "Geser waktu" : "Shift timing"}</h3>
-          <div className="wk">
-            <button
-              type="button"
-              className="ic"
-              aria-label={isId ? "Percepat 0,5 detik" : "0.5 seconds earlier"}
-              onClick={() => onOffsetChange(Math.round((offsetSec - 0.5) * 10) / 10)}
+            <div
+              className="bhs"
+              role="group"
+              aria-label={isId ? "Bahasa subtitle" : "Subtitle language"}
             >
-              <Minus className="h-5 w-5" />
-            </button>
-            <input
-              type="text"
-              inputMode="decimal"
-              className="num"
-              aria-label={isId ? "Geser dalam detik" : "Shift in seconds"}
-              value={offsetDraft}
-              onChange={(e) => setOffsetDraft(e.target.value)}
-              onBlur={applyOffsetInput}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") applyOffsetInput();
-              }}
-            />
-            <button
-              type="button"
-              className="ic"
-              aria-label={isId ? "Lambatkan 0,5 detik" : "0.5 seconds later"}
-              onClick={() => onOffsetChange(Math.round((offsetSec + 0.5) * 10) / 10)}
-            >
-              <Plus className="h-5 w-5" />
-            </button>
-            <button
-              type="button"
-              className="ic"
-              onClick={() => onOffsetChange(0)}
-              aria-label={isId ? "Kembalikan ke 0" : "Reset to 0"}
-            >
-              <RotateCcw className="h-5 w-5" strokeWidth={1.75} />
-            </button>
-          </div>
-          <p className="dim">
-            {isId
-              ? "Dalam detik. Saat menonton, tekan G untuk lebih cepat atau H untuk lebih lambat."
-              : "In seconds. While watching, press G for earlier or H for later."}
-          </p>
+              {SUBTITLE_LANGUAGES.map(({ code }) => (
+                <button
+                  key={code}
+                  type="button"
+                  aria-pressed={code === lang}
+                  onClick={() => onLangChange(code)}
+                >
+                  {languageName(code)}
+                </button>
+              ))}
+            </div>
 
-          <h3>{isId ? "Ukuran" : "Size"}</h3>
-          <div className="uk">
-            {SIZE_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                aria-pressed={size === opt.value}
-                onClick={() => onSizeChange(opt.value)}
-              >
-                <b style={{ fontSize: opt.px }} aria-hidden="true">
-                  Aa
-                </b>
-                <small>{opt[isId ? "id" : "en"]}</small>
-              </button>
-            ))}
-          </div>
-
-          <h3>{isId ? "Cari subtitle" : "Find subtitles"}</h3>
-          <div className="cr">
-            <Select value={lang} onValueChange={onLangChange}>
-              <SelectTrigger
-                className="pick"
-                aria-label={isId ? "Bahasa subtitle" : "Subtitle language"}
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {SUBTITLE_LANGUAGES.map((entry) => (
-                  <SelectItem key={entry.code} value={entry.code}>
-                    {entry.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <button
-              type="button"
-              className="solid"
-              onClick={handleSearch}
-              disabled={isSearching}
-            >
-              {isSearching ? (isId ? "Mencari…" : "Searching…") : isId ? "Cari" : "Search"}
-            </button>
-          </div>
-
-          {hasSearched && !isSearching && tracks.length === 0 && (
-            <p>
-              {isId
-                ? "Tidak ada subtitle untuk judul ini. Coba bahasa lain atau pakai file sendiri."
-                : "No subtitles for this title. Try another language or use your own file."}
-            </p>
-          )}
-          {canTranslate && percent !== 100 && (
-            <>
-              <button
-                type="button"
-                className="solid"
-                onClick={handleTranslate}
-                disabled={percent !== null || loadingTrackId !== null}
-              >
-                {percent === null
-                  ? isId
-                    ? "Buat sub Indonesia (AI)"
-                    : "Make Indonesian subtitles (AI)"
-                  : `${isId ? "Menerjemahkan" : "Translating"} ${percent}%`}
-              </button>
-              <p className="dim" role="status">
-                {percent === null
-                  ? isId
-                    ? `Diterjemahkan dari ${source?.label ?? "sub Inggris"}. Hasil AI bisa keliru.`
-                    : `Translated from ${source?.label ?? "the English subtitles"}. AI can make mistakes.`
-                  : isId
-                    ? "Panel ini boleh ditutup. Bagian yang belum selesai tampil dalam bahasa aslinya."
-                    : "You can close this panel. Unfinished parts show in the original language."}
-              </p>
-            </>
-          )}
-          {tracks.length > 0 && (
-            <p className="dim">
-              {isId
-                ? "Tidak sinkron? Pilih rilis lain, atau geser waktunya di atas."
-                : "Out of sync? Pick another release, or shift the timing above."}
-            </p>
-          )}
-          {tracks.length > 0 && (
-            <ul className="hs">
-              {tracks.map((track, idx) => (
-                <li key={`${track.id}-${idx}`}>
+            <div className="pkl">
+              {canTranslate && percent !== 100 && (
+                <div className="pka">
                   <button
                     type="button"
-                    disabled={loadingTrackId === track.id}
-                    onClick={() => handleSelectTrack(track, idx)}
+                    className="solid"
+                    onClick={handleTranslate}
+                    disabled={percent !== null || loadingTrackId !== null}
                   >
-                    {track.langLabel} {idx + 1}
-                    <small className="dim min-w-0 truncate" title={track.release}>
-                      {loadingTrackId === track.id
-                        ? isId
-                          ? "Memuat…"
-                          : "Loading…"
-                        : (track.release ?? sourceName(track))}
-                    </small>
+                    {percent === null
+                      ? isId
+                        ? "Buat sub Indonesia (AI)"
+                        : "Make Indonesian subtitles (AI)"
+                      : `${isId ? "Menerjemahkan" : "Translating"} ${percent}%`}
                   </button>
-                </li>
-              ))}
-            </ul>
-          )}
+                  <p className="dim">
+                    {isId
+                      ? `Diterjemahkan dari ${source?.label ?? "sub Inggris"}. Hasil AI bisa keliru.`
+                      : `Translated from ${source?.label ?? "the English subtitles"}. AI can make mistakes.`}
+                  </p>
+                </div>
+              )}
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".srt,.vtt,text/vtt,text/plain"
-            className="hidden"
-            onChange={handleFileChange}
-          />
-          <button
-            type="button"
-            className="soft"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {isId ? "Pakai file .srt atau .vtt" : "Use a .srt or .vtt file"}
-          </button>
-        </div>
-      </DialogFull>
-    </Dialog>
+              <p role="status" className={tracks.length > 0 ? "sr-only" : undefined}>
+                {isSearching || searchedFor !== searchKey
+                  ? isId
+                    ? `Mencari subtitle ${languageName(lang)}…`
+                    : `Searching ${languageName(lang)} subtitles…`
+                  : searchFailed
+                    ? isId
+                      ? "Pencarian gagal. Periksa koneksi, lalu coba lagi."
+                      : "Search failed. Check your connection, then try again."
+                    : tracks.length > 0
+                      ? isId
+                        ? `${tracks.length} subtitle ditemukan`
+                        : `${tracks.length} subtitles found`
+                      : isId
+                        ? `Tidak ada subtitle ${languageName(lang)} untuk judul ini. Coba bahasa lain atau pakai file sendiri.`
+                        : `No ${languageName(lang)} subtitles for this title. Try another language or use your own file.`}
+              </p>
+              {searchFailed && (
+                <button type="button" className="solid" onClick={handleSearch}>
+                  {isId ? "Cari lagi" : "Search again"}
+                </button>
+              )}
+
+              {tracks.length > 0 && (
+                <ul className="hs">
+                  {tracks.map((track, idx) => {
+                    const used = source?.label === trackLabel(track, idx);
+                    return (
+                      <li key={`${track.id}-${idx}`}>
+                        <button
+                          type="button"
+                          aria-pressed={used}
+                          disabled={loadingTrackId !== null}
+                          onClick={() => handleSelectTrack(track, idx)}
+                        >
+                          <span>
+                            <b title={track.release}>
+                              {track.release ?? `${languageName(track.lang)} ${idx + 1}`}
+                            </b>
+                            <small className="dim">
+                              {loadingTrackId === track.id
+                                ? isId
+                                  ? "Memuat…"
+                                  : "Loading…"
+                                : `${languageName(track.lang)}, ${sourceName(track)}`}
+                            </small>
+                          </span>
+                          {used && <Check className="h-5 w-5" strokeWidth={1.75} />}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".srt,.vtt,text/vtt,text/plain"
+                className="hidden"
+                onChange={handleFileChange}
+              />
+              <button type="button" className="soft" onClick={() => fileInputRef.current?.click()}>
+                <Upload className="h-5 w-5" strokeWidth={1.75} />
+                {isId ? "Pakai file .srt atau .vtt" : "Use a .srt or .vtt file"}
+              </button>
+            </div>
+
+            <div className="pkr">
+              <p className={getSubtitleSizeClass(size)} aria-hidden="true">
+                {sample}
+              </p>
+              <SubtitleSizePicker size={size} onSizeChange={onSizeChange} />
+            </div>
+          </div>
+        </DialogFull>
+      </Dialog>
+    </>
   );
 }

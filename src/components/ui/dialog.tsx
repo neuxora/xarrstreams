@@ -78,14 +78,11 @@ interface DialogFullProps
   extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
   /** Gambar yang diburamkan jadi latar. */
   artUrl?: string | null;
-  /** Panel di sisi kanan, bukan layar penuh. */
-  side?: boolean;
 }
 
 // Dipasang di dalam Portal supaya titik asalnya dibaca tepat saat dialog dibuka.
 function DialogFullContent({
   artUrl,
-  side,
   className,
   children,
   ...props
@@ -94,7 +91,7 @@ function DialogFullContent({
   return (
     <DialogPrimitive.Content
       aria-describedby={undefined}
-      className={cn("xd", side ? "xd-side" : "xd-full", className)}
+      className={cn("xd xd-full", className)}
       style={from as React.CSSProperties}
       {...props}
     >

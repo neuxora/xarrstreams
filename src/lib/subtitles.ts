@@ -281,6 +281,23 @@ export function parseSubtitleText(raw: string): SubtitleCue[] {
   return cues;
 }
 
+/** Indeks baris terakhir yang sudah dimulai pada `timeSec`, atau -1. */
+export function lastStartedCue(cues: SubtitleCue[], timeSec: number): number {
+  let low = 0;
+  let high = cues.length - 1;
+  let pivot = -1;
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (cues[mid].startTime <= timeSec) {
+      pivot = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+  return pivot;
+}
+
 /**
  * Returns cues active at `currentTimeSec` adjusted by `offsetSec`.
  * Positive offset delays subtitles (appear later), matching VLC/mpv convention.
@@ -295,21 +312,7 @@ export function findActiveCues(
   const targetTime = currentTimeSec - offsetSec;
   if (targetTime < 0) return [];
 
-  // Binary search for the rightmost cue with startTime <= targetTime
-  let low = 0;
-  let high = cues.length - 1;
-  let pivot = -1;
-
-  while (low <= high) {
-    const mid = (low + high) >> 1;
-    if (cues[mid].startTime <= targetTime) {
-      pivot = mid;
-      low = mid + 1;
-    } else {
-      high = mid - 1;
-    }
-  }
-
+  const pivot = lastStartedCue(cues, targetTime);
   if (pivot === -1) return [];
 
   const active: SubtitleCue[] = [];

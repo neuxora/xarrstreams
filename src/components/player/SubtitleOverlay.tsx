@@ -5,6 +5,7 @@ import {
   type SubtitleCue,
   type SubtitleSize,
 } from "@/lib/subtitles";
+import { usePlaybackClock } from "@/lib/use-playback-clock";
 import { cn } from "@/lib/utils";
 
 interface SubtitleOverlayProps {
@@ -27,30 +28,17 @@ export function SubtitleOverlay({
   size,
   enabled,
 }: SubtitleOverlayProps) {
-  const [elapsed, setElapsed] = React.useState({ since: 0, sec: 0 });
-  // Hitungan dari laporan sebelumnya tidak boleh ditambahkan ke laporan baru, nanti baris yang salah berkedip.
-  const elapsedSec = elapsed.since === currentTimeSec ? elapsed.sec : 0;
-
-  // Player hanya melapor sesekali, jadi waktu di antaranya dihitung sendiri. Dibatasi karena
-  // sebagian player berhenti melapor saat pause tanpa memberi tahu.
-  React.useEffect(() => {
-    setElapsed({ since: currentTimeSec, sec: 0 });
-    if (!playing || !enabled || cues.length === 0) return;
-    const maxGapSec = reportGapSec + 0.5;
-    const startedAt = performance.now();
-    const timer = window.setInterval(() => {
-      const sec = (performance.now() - startedAt) / 1000;
-      setElapsed({ since: currentTimeSec, sec: Math.min(sec, maxGapSec) });
-      if (sec >= maxGapSec) window.clearInterval(timer);
-    }, 200);
-    return () => window.clearInterval(timer);
-  }, [cues.length, currentTimeSec, enabled, playing, reportGapSec]);
+  const timeSec = usePlaybackClock(
+    currentTimeSec,
+    playing && enabled && cues.length > 0,
+    reportGapSec
+  );
 
   const activeCues = React.useMemo(() => {
     // Waktu 0 berarti player belum mulai.
     if (!enabled || cues.length === 0 || currentTimeSec <= 0) return [];
-    return findActiveCues(cues, currentTimeSec + elapsedSec, offsetSec);
-  }, [cues, currentTimeSec, elapsedSec, offsetSec, enabled]);
+    return findActiveCues(cues, timeSec, offsetSec);
+  }, [cues, currentTimeSec, timeSec, offsetSec, enabled]);
 
   if (!enabled || activeCues.length === 0) {
     return null;

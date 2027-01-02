@@ -32,7 +32,11 @@ import {
 } from "@/lib/storage";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { SubtitleOverlay } from "@/components/player/SubtitleOverlay";
-import { SubtitleSyncSheet } from "@/components/player/SubtitleSyncSheet";
+import {
+  SubtitleSyncSheet,
+  type SubtitleStatus,
+  type SubtitleView,
+} from "@/components/player/SubtitleSyncSheet";
 import {
   formatOffsetSec,
   type SubtitleCue,
@@ -78,9 +82,11 @@ interface VidRiftPlayerProps {
   fallbackServer?: { label: string; onSelect: () => void };
   onEpisodeChange?: (season: number | undefined, episode: number) => void;
   onEnded?: () => void;
-  subtitleSheetOpen?: boolean;
-  onSubtitleSheetOpenChange?: (open: boolean) => void;
-  onSubtitleStatusChange?: (status: { active: boolean; offsetSec: number }) => void;
+  subtitleView?: SubtitleView;
+  onSubtitleViewChange?: (view: SubtitleView) => void;
+  /** Kolom di samping video tempat panel naskah ditempelkan. */
+  subtitleSlot?: HTMLElement | null;
+  onSubtitleStatusChange?: (status: SubtitleStatus) => void;
   onRegisterFullscreen?: (toggle: () => void) => void;
 }
 
@@ -102,8 +108,9 @@ export function VidRiftPlayer({
   fallbackServer,
   onEpisodeChange,
   onEnded,
-  subtitleSheetOpen = false,
-  onSubtitleSheetOpenChange,
+  subtitleView = null,
+  onSubtitleViewChange,
+  subtitleSlot = null,
   onSubtitleStatusChange,
   onRegisterFullscreen,
   sync,
@@ -216,6 +223,7 @@ export function VidRiftPlayer({
 
   React.useEffect(() => {
     onSubtitleStatusChange?.({
+      loaded: subtitleCues.length > 0,
       active: subtitleEnabled && subtitleCues.length > 0,
       offsetSec: subtitleOffset,
     });
@@ -855,7 +863,7 @@ export function VidRiftPlayer({
             onLoad={handleIframeLoad}
             sandbox={sandboxValue}
             className={`absolute inset-0 h-full w-full border-0 ${
-              subtitleSheetOpen ? "max-sm:pointer-events-none max-sm:opacity-0" : ""
+              subtitleView === "pick" ? "max-sm:pointer-events-none max-sm:opacity-0" : ""
             }`}
             allowFullScreen
             allow="autoplay; fullscreen; picture-in-picture; encrypted-media"
@@ -910,17 +918,18 @@ export function VidRiftPlayer({
         )}
       </div>
 
-      {onSubtitleSheetOpenChange && (
+      {onSubtitleViewChange && (
         <SubtitleSyncSheet
-          open={subtitleSheetOpen}
-          onOpenChange={onSubtitleSheetOpenChange}
+          view={subtitleView}
+          onViewChange={onSubtitleViewChange}
+          slot={subtitleSlot}
           mediaType={mediaType}
           id={id}
           title={title}
           season={season}
           episode={episode}
           activeLabel={subtitleLabel}
-          cueCount={subtitleCues.length}
+          cues={subtitleCues}
           enabled={subtitleEnabled}
           onEnabledChange={setSubtitleEnabled}
           offsetSec={subtitleOffset}
@@ -939,6 +948,8 @@ export function VidRiftPlayer({
             toast.info("Subtitle overlay dihapus.");
           }}
           currentTimeSec={liveTimeSec}
+          playing={isPlaying}
+          reportGapSec={reportGapSec(effectiveServerId)}
           backdropUrl={backdropUrl}
         />
       )}

@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import * as Tabs from "@radix-ui/react-tabs";
 import { toast } from "sonner";
+import type { SubtitleStatus, SubtitleView } from "@/components/player/SubtitleSyncSheet";
 import { VidRiftPlayer, type PlayerSync } from "@/components/player/VidRiftPlayer";
 import { EpisodeSelector } from "@/components/player/EpisodeSelector";
 import { CastCarousel } from "@/components/player/CastCarousel";
@@ -172,11 +173,20 @@ export function WatchPageClient({
   const [playlistOpen, setPlaylistOpen] = React.useState(false);
   const [shareCardOpen, setShareCardOpen] = React.useState(false);
   const [shortcutsOpen, setShortcutsOpen] = React.useState(false);
-  const [subtitleSheetOpen, setSubtitleSheetOpen] = React.useState(false);
-  const [subtitleStatus, setSubtitleStatus] = React.useState<{
-    active: boolean;
-    offsetSec: number;
-  }>({ active: false, offsetSec: 0 });
+  const [subtitleView, setSubtitleView] = React.useState<SubtitleView>(null);
+  const subtitleButtonRef = React.useRef<HTMLButtonElement>(null);
+  const changeSubtitleView = React.useCallback((view: SubtitleView) => {
+    setSubtitleView(view);
+    // Tombol yang barusan ditekan ikut hilang bersama panelnya.
+    if (view === null) subtitleButtonRef.current?.focus();
+  }, []);
+  const [subtitleSlot, setSubtitleSlot] = React.useState<HTMLElement | null>(null);
+  const [subtitleStatus, setSubtitleStatus] = React.useState<SubtitleStatus>({
+    loaded: false,
+    active: false,
+    offsetSec: 0,
+  });
+  const scriptOpen = subtitleView !== null && subtitleStatus.loaded;
   const toggleFullscreenRef = React.useRef<(() => void) | null>(null);
   const [playlists, setPlaylists] = React.useState<CustomPlaylist[]>([]);
   const [autoNextSec, setAutoNextSec] = React.useState<number | null>(null);
@@ -597,10 +607,10 @@ export function WatchPageClient({
     };
   }, []);
 
-  // Dock menyingkir selama kursi dan obrolan nobar masih di layar.
+  // Dock menyingkir selama kursi dan obrolan nobar, atau naskah subtitle, masih di layar.
   React.useEffect(() => {
     const room = roomRef.current;
-    if (!nobarOpen || !room) return;
+    if ((!nobarOpen && !scriptOpen) || !room) return;
     const observer = new IntersectionObserver(
       ([entry]) =>
         document.body.classList.toggle("nobar-on", Boolean(entry?.isIntersecting)),
@@ -611,7 +621,7 @@ export function WatchPageClient({
       observer.disconnect();
       document.body.classList.remove("nobar-on");
     };
-  }, [nobarOpen]);
+  }, [nobarOpen, scriptOpen]);
 
   const isSeries =
     mediaType === "tv" || (mediaType === "anime" && !resolvedIsAnimeMovie);
@@ -668,7 +678,7 @@ export function WatchPageClient({
           </div>
         )}
 
-        <div className={cn("duo", nobarOpen && "nb")}>
+        <div className={cn("duo", nobarOpen && "nb", scriptOpen && "nk")}>
           <div ref={setStage} className="hold">
             <VidRiftPlayer
               mediaType={mediaType}
@@ -702,8 +712,9 @@ export function WatchPageClient({
                   setAutoNextSec(10);
                 }
               }}
-              subtitleSheetOpen={subtitleSheetOpen}
-              onSubtitleSheetOpenChange={setSubtitleSheetOpen}
+              subtitleView={subtitleView}
+              onSubtitleViewChange={changeSubtitleView}
+              subtitleSlot={subtitleSlot}
               onSubtitleStatusChange={setSubtitleStatus}
               onRegisterFullscreen={(fn) => {
                 toggleFullscreenRef.current = fn;
@@ -745,6 +756,10 @@ export function WatchPageClient({
                 {episodes}
               </aside>
             )
+          )}
+
+          {scriptOpen && (
+            <aside ref={setSubtitleSlot} className="sep scp" aria-label="Subtitle" />
           )}
         </div>
 
@@ -823,8 +838,14 @@ export function WatchPageClient({
               <button
                 type="button"
                 className="act"
+                ref={subtitleButtonRef}
                 aria-pressed={subtitleStatus.active}
-                onClick={() => setSubtitleSheetOpen(true)}
+                aria-expanded={subtitleView !== null}
+                onClick={() =>
+                  setSubtitleView(
+                    !subtitleStatus.loaded ? "pick" : scriptOpen ? null : "script"
+                  )
+                }
               >
                 <Captions strokeWidth={1.75} />
                 <span className="num">
