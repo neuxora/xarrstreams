@@ -43,10 +43,11 @@ function WatchAnimePage() {
   const anime = Route.useLoaderData();
   const router = useRouter();
   const missing = !anime;
+  const [retried, setRetried] = React.useState(false);
 
   // Kunjungan langsung: loader dijalankan ulang di browser, sehingga judul dan meta ikut terisi.
   React.useEffect(() => {
-    if (missing) void router.invalidate();
+    if (missing) void router.invalidate({ sync: true }).finally(() => setRetried(true));
   }, [missing, router]);
 
   return (
@@ -69,6 +70,7 @@ function WatchAnimePage() {
       relations={anime?.relations || []}
       recommendations={anime?.recommendations || []}
       studio={anime?.studio || null}
+      metadataPending={missing && !retried}
     />
   );
 }

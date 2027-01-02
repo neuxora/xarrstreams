@@ -258,32 +258,48 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await expectNoSevereA11y(page);
   });
 
-  test("Watch Anime loads XarrStreams 1 (Vidly) default WITHOUT sandbox, supports SUB/DUB toggle, and switches to XarrStreams 2 & 3", async ({
+  test("Watch Anime loads XarrStreams 1 (Megaplay) default WITHOUT sandbox, supports SUB/DUB toggle, and switches to XarrStreams 2, 3 & 4", async ({
     page,
   }) => {
+    await page.route("**/api/anime/anikoto?*", (route) => {
+      const kind = route.request().url().includes("dub=1") ? "dub" : "sub";
+      return route.fulfill({
+        json: {
+          megaplayUrl: `https://megaplay.buzz/stream/s-2/3303/${kind}`,
+          vidtubeUrl: null,
+          usedDub: kind === "dub",
+          fellBackToSub: false,
+        },
+      });
+    });
     await page.goto("/watch/anime/16498/1");
 
-    const vidlyIframe = page.locator(
-      'iframe[src*="vidly.pro/anime/16498/1/sub"]'
+    const megaplayIframe = page.locator(
+      'iframe[src*="megaplay.buzz/stream/s-2/3303/sub"]'
     );
-    await expect(vidlyIframe).toBeVisible();
-    await expect(vidlyIframe).not.toHaveAttribute("sandbox", /.*/);
+    await expect(megaplayIframe).toBeVisible();
+    await expect(megaplayIframe).not.toHaveAttribute("sandbox", /.*/);
 
     const dubToggle = page.getByRole("button", { name: /^dub$/i });
     await expect(dubToggle).toBeVisible();
     await dubToggle.click();
     await expect(
-      page.locator('iframe[src*="vidly.pro/anime/16498/1/dub"]')
+      page.locator('iframe[src*="megaplay.buzz/stream/s-2/3303/dub"]')
     ).toBeVisible();
 
     await page.getByRole("button", { name: /^xarrstreams 2$/i }).click();
+    await expect(
+      page.locator('iframe[src*="vidly.pro/anime/16498/1/dub"]')
+    ).toBeVisible();
+
+    await page.getByRole("button", { name: /^xarrstreams 3$/i }).click();
     const vidriftAnimeIframe = page.locator(
       'iframe[src*="embed.vidrift.net/embed/anilist/16498/1"]'
     );
     await expect(vidriftAnimeIframe).toBeVisible();
     await expect(vidriftAnimeIframe).not.toHaveAttribute("sandbox", /.*/);
 
-    await page.getByRole("button", { name: /^xarrstreams 3$/i }).click();
+    await page.getByRole("button", { name: /^xarrstreams 4$/i }).click();
     await expect(
       page.locator('iframe[src*="1337embed.wtf/embed/anime/16498/1"]')
     ).toBeVisible();

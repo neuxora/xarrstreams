@@ -56,29 +56,29 @@ const STANDARD_SERVERS: PlayerServerConfig[] = [
 
 const ANIME_SERVERS: PlayerServerConfig[] = [
   {
-    id: "vidly",
+    id: "anikoto_megaplay",
     label: "XarrStreams 1",
+    supportsSandbox: true,
+    supportsAnime: true,
+    isAsyncResolved: true,
+  },
+  {
+    id: "vidly",
+    label: "XarrStreams 2",
     supportsSandbox: true,
     supportsAnime: true,
   },
   {
     id: "vidrift",
-    label: "XarrStreams 2",
+    label: "XarrStreams 3",
     supportsSandbox: false,
     supportsAnime: true,
   },
   {
     id: "embed1337",
-    label: "XarrStreams 3",
-    supportsSandbox: true,
-    supportsAnime: true,
-  },
-  {
-    id: "anikoto_megaplay",
     label: "XarrStreams 4",
     supportsSandbox: true,
     supportsAnime: true,
-    isAsyncResolved: true,
   },
   {
     id: "anikoto_vidtube",
@@ -90,7 +90,7 @@ const ANIME_SERVERS: PlayerServerConfig[] = [
 ];
 
 export function getDefaultServerId(mediaType: MediaType): PlayerServerId {
-  return mediaType === "anime" ? "vidly" : "vidrift";
+  return mediaType === "anime" ? "anikoto_megaplay" : "vidrift";
 }
 
 export function getAvailableServers(

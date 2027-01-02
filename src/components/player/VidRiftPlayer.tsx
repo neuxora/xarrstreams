@@ -72,7 +72,9 @@ interface VidRiftPlayerProps {
   serverId?: PlayerServerId;
   popupShield?: boolean;
   theaterMode?: boolean;
-  onFallbackToDefaultServer?: () => void;
+  /** Judul dan MAL ID asli masih dimuat, jadi sumber anime belum bisa dicari. */
+  metadataPending?: boolean;
+  fallbackServer?: { label: string; onSelect: () => void };
   onEpisodeChange?: (season: number | undefined, episode: number) => void;
   onEnded?: () => void;
   subtitleSheetOpen?: boolean;
@@ -95,7 +97,8 @@ export function VidRiftPlayer({
   serverId,
   popupShield = false,
   theaterMode = false,
-  onFallbackToDefaultServer,
+  metadataPending = false,
+  fallbackServer,
   onEpisodeChange,
   onEnded,
   subtitleSheetOpen = false,
@@ -505,6 +508,13 @@ export function VidRiftPlayer({
       return;
     }
 
+    if (metadataPending) {
+      setIsResolvingServer(true);
+      setResolvedAsyncUrl(null);
+      setPlayerError(null);
+      return;
+    }
+
     const applyResolvedData = (data: AnikotoResolveResult) => {
       if (
         data.fellBackToSub &&
@@ -602,6 +612,7 @@ export function VidRiftPlayer({
     episode,
     isAsyncServer,
     malId,
+    metadataPending,
     reloadNonce,
     title,
     year,
@@ -846,17 +857,16 @@ export function VidRiftPlayer({
                 <RefreshCw className="h-3.5 w-3.5" />
                 Retry
               </Button>
-              {onFallbackToDefaultServer &&
-                effectiveServerId !== getDefaultServerId(mediaType) && (
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={onFallbackToDefaultServer}
-                  >
-                    Switch to XarrStreams 1
-                  </Button>
-                )}
+              {fallbackServer && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={fallbackServer.onSelect}
+                >
+                  Switch to {fallbackServer.label}
+                </Button>
+              )}
             </div>
           </div>
         )}

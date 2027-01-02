@@ -6,10 +6,10 @@ import {
   getDefaultServerId,
 } from "../src/lib/servers.ts";
 
-test("getDefaultServerId uses VidRift for movies/tv and Vidly for anime", () => {
+test("getDefaultServerId uses VidRift for movies/tv and Megaplay for anime", () => {
   assert.equal(getDefaultServerId("movie"), "vidrift");
   assert.equal(getDefaultServerId("tv"), "vidrift");
-  assert.equal(getDefaultServerId("anime"), "vidly");
+  assert.equal(getDefaultServerId("anime"), "anikoto_megaplay");
 });
 
 test("getAvailableServers exposes branded XarrStreams labels without leaking source names", () => {
@@ -40,10 +40,10 @@ test("getAvailableServers exposes branded XarrStreams labels without leaking sou
   assert.deepEqual(
     animeServers.map((s) => s.id),
     [
+      "anikoto_megaplay",
       "vidly",
       "vidrift",
       "embed1337",
-      "anikoto_megaplay",
       "anikoto_vidtube",
     ]
   );

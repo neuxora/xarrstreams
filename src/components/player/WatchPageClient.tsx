@@ -129,6 +129,7 @@ interface WatchPageClientProps {
   reviews?: MediaReview[];
   studio?: string | null;
   initialDownloadOpen?: boolean;
+  metadataPending?: boolean;
 }
 
 export function WatchPageClient({
@@ -158,6 +159,7 @@ export function WatchPageClient({
   reviews = [],
   studio,
   initialDownloadOpen = false,
+  metadataPending = false,
 }: WatchPageClientProps) {
   const router = useRouter();
   const { locale, t } = useI18n();
@@ -215,6 +217,9 @@ export function WatchPageClient({
     Boolean(nobarSync && (nobarSync.isGuest || !isNobarServer(server)));
   const currentServerConfig =
     availableServers.find((s) => s.id === playerServer) || availableServers[0];
+  const fallbackServer = availableServers.find(
+    (s) => s.id !== playerServer && !isServerLocked(s.id)
+  );
 
   const mediaKey = `${mediaType}:${id}`;
 
@@ -680,14 +685,13 @@ export function WatchPageClient({
               sync={nobarSync}
               popupShield={popupShield}
               theaterMode={theaterMode}
-              onFallbackToDefaultServer={
-                isServerLocked(getDefaultServerId(mediaType))
-                  ? undefined
-                  : () =>
-                      handleSelectServer(
-                        getDefaultServerId(mediaType),
-                        availableServers[0]?.label
-                      )
+              metadataPending={metadataPending}
+              fallbackServer={
+                fallbackServer && {
+                  label: fallbackServer.label,
+                  // Tidak disimpan sebagai pilihan, karena yang gagal hanya judul ini.
+                  onSelect: () => setActiveServer(fallbackServer.id),
+                }
               }
               onEpisodeChange={(sn, ep) => {
                 if (sn) setActiveSeason(sn);
