@@ -25,9 +25,15 @@ export interface PlayerProgress {
   position: number;
   duration: number;
   ended: boolean;
+  paused?: boolean;
   season?: number;
   episode?: number;
 }
+
+/** Jeda antarlaporan waktu, diukur di player-nya. Server lain melapor tiap detik atau lebih sering. */
+const REPORT_GAP_SEC: Partial<Record<PlayerServerId, number>> = { vidly: 10, embed1337: 5 };
+
+export const reportGapSec = (serverId: PlayerServerId) => REPORT_GAP_SEC[serverId] ?? 1;
 
 type Post = (message: Record<string, unknown>) => void;
 
@@ -128,6 +134,7 @@ export function createProgressReader(
   return (data) => {
     let message = parseMessage(data);
     let ended = false;
+    let paused = false;
     if (serverId === "bingeapi") {
       if (message?.source !== "bingeapi_player") return null;
       if (message.event === "duration") duration = Number(message.info) || 0;
@@ -140,6 +147,7 @@ export function createProgressReader(
       position = Number(message?.currentTime) || 0;
       duration = Number(message?.duration) || 0;
       ended = message?.event === "ended";
+      paused = message?.event === "pause";
     } else {
       if (serverId === "embed1337") {
         if (message?.source !== "anigato-embed" || message.type !== "time") return null;
@@ -156,6 +164,7 @@ export function createProgressReader(
       position,
       duration,
       ended,
+      paused,
       season: Number(message?.season) || undefined,
       episode: Number(message?.episode) || undefined,
     };

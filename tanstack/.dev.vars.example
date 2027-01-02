@@ -6,3 +6,7 @@ TMDB_API_KEY=your_tmdb_v3_api_key_here
 
 # Opsional, untuk subtitle dari Wyzie. Tanpa ini hanya OpenSubtitles yang dipakai.
 WYZIE_API_KEY=
+
+# Opsional, untuk membuat sub Indonesia dengan AI. Model adalah nama model atau combo di 9Router.
+NINE_ROUTER_API_KEY=
+SUBTITLE_AI_MODEL=

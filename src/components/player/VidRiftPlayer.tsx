@@ -7,6 +7,7 @@ import type { NobarServer } from "@/lib/nobar";
 import {
   createPlayerLink,
   createProgressReader,
+  reportGapSec,
   type PlaybackReport,
   type PlayerController,
 } from "@/lib/player-link";
@@ -189,10 +190,10 @@ export function VidRiftPlayer({
   const [isResolvingServer, setIsResolvingServer] = React.useState(false);
   const notifiedDubFallbackRef = React.useRef<string>("");
 
-  const supportsSubtitleSync = mediaType === "movie" || mediaType === "tv";
   const subtitleOffsetKey =
     mediaType === "movie" ? mediaKey : `${mediaKey}:s${season}:e${episode}`;
   const [liveTimeSec, setLiveTimeSec] = React.useState(0);
+  const [isPlaying, setIsPlaying] = React.useState(true);
   const [subtitleCues, setSubtitleCues] = React.useState<SubtitleCue[]>([]);
   const [subtitleLabel, setSubtitleLabel] = React.useState<string | null>(null);
   const [subtitleEnabled, setSubtitleEnabled] = React.useState(true);
@@ -201,12 +202,11 @@ export function VidRiftPlayer({
   const [subtitleLang, setSubtitleLang] = React.useState("id");
 
   React.useEffect(() => {
-    if (!supportsSubtitleSync) return;
     const prefs = getSubtitlePrefs();
     setSubtitleSize(prefs.size);
     setSubtitleLang(prefs.lang);
     setSubtitleOffset(getSubtitleOffsetForKey(subtitleOffsetKey));
-  }, [supportsSubtitleSync, subtitleOffsetKey]);
+  }, [subtitleOffsetKey]);
 
   React.useEffect(() => {
     setSubtitleCues([]);
@@ -259,7 +259,7 @@ export function VidRiftPlayer({
   }, [handleToggleContainerFullscreen, onRegisterFullscreen]);
 
   React.useEffect(() => {
-    if (!supportsSubtitleSync || subtitleCues.length === 0) return;
+    if (subtitleCues.length === 0) return;
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
@@ -289,7 +289,6 @@ export function VidRiftPlayer({
     handleSubtitleOffsetChange,
     subtitleCues.length,
     subtitleOffset,
-    supportsSubtitleSync,
   ]);
 
   const effectiveServerId = serverId ?? getDefaultServerId(mediaType);
@@ -662,8 +661,46 @@ export function VidRiftPlayer({
     };
   }, [effectiveServerId, episode, mediaType, season, sync]);
 
+  // `vidrift:progress` hanya datang tiap 5 detik, terlalu jarang untuk subtitle.
+  const pollForSubtitles =
+    effectiveServerId === "vidrift" && subtitleEnabled && subtitleCues.length > 0;
+  React.useEffect(() => {
+    if (!pollForSubtitles) return;
+    const setNativeSubtitle = (subtitle: string) =>
+      iframeRef.current?.contentWindow?.postMessage({ type: "vidrift:set", subtitle }, VIDRIFT_ORIGIN);
+    let nativeSubtitle: string | null = null;
+    const handleState = (event: MessageEvent) => {
+      if (event.origin !== VIDRIFT_ORIGIN) return;
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      const data = event.data as VidRiftMessage | null;
+      if (data?.type !== "vidrift:state") return;
+      setIsPlaying(!data.paused);
+      setLiveTimeSec(Number(data.currentTime) || 0);
+      // Sub bawaan dimatikan sekali supaya tidak bertumpuk. Kalau penonton menyalakannya lagi, biarkan.
+      if (!nativeSubtitle && data.subtitle && data.subtitle !== "off") {
+        nativeSubtitle = data.subtitle;
+        setNativeSubtitle("off");
+      }
+    };
+    window.addEventListener("message", handleState);
+    const poll = window.setInterval(() => {
+      iframeRef.current?.contentWindow?.postMessage({ type: "vidrift:get-state" }, VIDRIFT_ORIGIN);
+    }, 1000);
+    return () => {
+      window.removeEventListener("message", handleState);
+      window.clearInterval(poll);
+      if (nativeSubtitle) setNativeSubtitle(nativeSubtitle);
+      setIsPlaying(true);
+    };
+  }, [pollForSubtitles]);
+
   const iframeSrc = isAsyncServer ? resolvedAsyncUrl : embedUrl;
   const iframeKey = `${reloadNonce}:${effectiveServerId}:${Boolean(sandboxValue)}`;
+  React.useEffect(() => {
+    setLiveTimeSec(0);
+    setIsPlaying(true);
+  }, [iframeKey]);
+
   const syncRef = React.useRef(sync);
   syncRef.current = sync;
   const link = React.useMemo(() => {
@@ -728,6 +765,7 @@ export function VidRiftPlayer({
       }
 
       setLiveTimeSec(now.position);
+      setIsPlaying(!now.paused);
       trackPlaybackXp(now.position, now.duration, now.ended);
       const playedSeason = now.season ?? season;
       const playedEpisode = now.episode ?? episode;
@@ -825,15 +863,15 @@ export function VidRiftPlayer({
           />
         )}
 
-        {supportsSubtitleSync && (
-          <SubtitleOverlay
-            cues={subtitleCues}
-            currentTimeSec={liveTimeSec}
-            offsetSec={subtitleOffset}
-            size={subtitleSize}
-            enabled={subtitleEnabled}
-          />
-        )}
+        <SubtitleOverlay
+          cues={subtitleCues}
+          currentTimeSec={liveTimeSec}
+          playing={isPlaying}
+          reportGapSec={reportGapSec(effectiveServerId)}
+          offsetSec={subtitleOffset}
+          size={subtitleSize}
+          enabled={subtitleEnabled && !playerError}
+        />
 
         {playerError && (
           <div className="absolute inset-x-4 bottom-4 flex flex-col items-start justify-between gap-3 rounded-xl border border-white/10 bg-[#121215]/95 p-4 backdrop-blur-xl sm:flex-row sm:items-center">
@@ -872,12 +910,13 @@ export function VidRiftPlayer({
         )}
       </div>
 
-      {supportsSubtitleSync && onSubtitleSheetOpenChange && (
+      {onSubtitleSheetOpenChange && (
         <SubtitleSyncSheet
           open={subtitleSheetOpen}
           onOpenChange={onSubtitleSheetOpenChange}
           mediaType={mediaType}
           id={id}
+          title={title}
           season={season}
           episode={episode}
           activeLabel={subtitleLabel}

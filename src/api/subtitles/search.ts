@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { matchAnimeEpisode, type AnimeEpisodeMatch } from "@/lib/ani-zip";
 import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   getSubtitleLanguageLabel,
@@ -8,7 +9,7 @@ import {
 import { getTmdbImdbId } from "@/lib/tmdb";
 
 const searchQuerySchema = z.object({
-  mediaType: z.enum(["movie", "tv"]),
+  mediaType: z.enum(["movie", "tv", "anime"]),
   id: z.coerce.number().int().positive(),
   season: z.coerce.number().int().min(1).max(200).optional(),
   episode: z.coerce.number().int().min(1).max(5000).optional(),
@@ -117,12 +118,26 @@ export async function GET(request: Request) {
     );
   }
 
-  const { mediaType, id, season = 1, episode = 1, lang } = parsed.data;
+  const { id, lang } = parsed.data;
   const wyzieKey = process.env.WYZIE_API_KEY?.trim() || "";
 
   try {
-    const imdbId = await getTmdbImdbId(mediaType, id);
-    if (!imdbId) {
+    const { mediaType: requestedType, season: requestedSeason = 1, episode: requestedEpisode = 1 } =
+      parsed.data;
+    const match: AnimeEpisodeMatch | null =
+      requestedType === "anime"
+        ? await matchAnimeEpisode(id, requestedEpisode)
+        : {
+            mediaType: requestedType,
+            imdbId: null,
+            tmdbId: id,
+            season: requestedSeason,
+            episode: requestedEpisode,
+          };
+    const imdbId =
+      match?.imdbId ??
+      (match?.tmdbId ? await getTmdbImdbId(match.mediaType, match.tmdbId) : null);
+    if (!match || !imdbId) {
       return Response.json(
         { imdbId: null, tracks: [] as SubtitleTrack[] },
         {
@@ -133,6 +148,7 @@ export async function GET(request: Request) {
       );
     }
 
+    const { mediaType, season, episode, episodeTitle, title } = match;
     let tracks: SubtitleTrack[] = [];
     let failed = false;
     if (wyzieKey) {
@@ -154,7 +170,7 @@ export async function GET(request: Request) {
 
     // Kegagalan tidak disimpan di cache, supaya pencarian berikutnya mencoba lagi.
     return Response.json(
-      { imdbId, tracks },
+      { imdbId, mediaType, season, episode, episodeTitle, title, tracks },
       {
         headers: failed
           ? { "Cache-Control": "no-store" }

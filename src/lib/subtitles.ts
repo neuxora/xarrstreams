@@ -11,6 +11,9 @@ export interface SubtitleTrack {
   langLabel: string;
   url: string;
   source: "opensubtitles" | "wyzie" | "local";
+  /** Nama rilis video asal subtitle, petunjuk apakah waktunya cocok. */
+  release?: string;
+  fileName?: string;
 }
 
 export type SubtitleSize = "sm" | "md" | "lg" | "xl";
@@ -83,7 +86,13 @@ export async function fetchOpenSubtitlesTracks(
   if (!res.ok) throw new Error(`OpenSubtitles HTTP ${res.status}`);
 
   const json = (await res.json()) as {
-    subtitles?: Array<{ id?: string; url?: string; lang?: string } | null>;
+    subtitles?: Array<{
+      id?: string;
+      url?: string;
+      lang?: string;
+      movieReleaseName?: string;
+      subtitleFileName?: string;
+    } | null>;
   };
   const items = Array.isArray(json.subtitles) ? json.subtitles : [];
   return items.flatMap((item, index) => {
@@ -95,8 +104,68 @@ export async function fetchOpenSubtitlesTracks(
       langLabel: getSubtitleLanguageLabel(item.lang || lang),
       url: item.url,
       source: "opensubtitles" as const,
+      release: item.movieReleaseName || item.subtitleFileName || undefined,
+      fileName: item.subtitleFileName || undefined,
     };
   });
+}
+
+const toWords = (text: string) => text.toLowerCase().match(/[a-z0-9]{3,}/g) ?? [];
+
+/** Apakah nama rilis memuat judul ini, walau terjemahan judulnya sedikit berbeda. */
+function hasTitle(track: SubtitleTrack, title: string): boolean {
+  const wanted = new Set(toWords(title));
+  const found = new Set(toWords(`${track.release} ${track.fileName}`));
+  return wanted.size > 0 && [...wanted].filter((word) => found.has(word)).length / wanted.size >= 0.6;
+}
+
+/** "Demon Slayer: Hashira Training Arc" menjadi "Hashira Training Arc". "Season 2" bukan nama arc. */
+const toArcTitles = (titles: string[]) =>
+  titles
+    .flatMap((title) => title.split(/:\s+/).slice(1))
+    .filter((arc) => !/\b(season|part|cour)\b/i.test(arc));
+
+/**
+ * Nomor musim anime di OpenSubtitles bisa bergeser satu dari TVDB, sehingga nomor yang sama berisi
+ * musim lain. Nama arc paling bisa dipercaya: judul episode kadang ikut file yang salah tempat.
+ */
+export async function fetchAnimeTracks(params: {
+  imdbId: string;
+  season: number;
+  episode: number;
+  titles: string[];
+  episodeTitle?: string;
+}): Promise<SubtitleTrack[]> {
+  const { imdbId, season, episode, titles, episodeTitle = "" } = params;
+  const seasons = await Promise.all([
+    fetchOpenSubtitlesTracks("tv", imdbId, season, episode),
+    ...[season - 1, season + 1]
+      .filter((number) => number > 0)
+      .map((number) => fetchOpenSubtitlesTracks("tv", imdbId, number, episode).catch(() => [])),
+  ]);
+  const arcs = toArcTitles(titles);
+  const isArc = (track: SubtitleTrack) => arcs.some((arc) => hasTitle(track, arc));
+  const isEpisode = (track: SubtitleTrack) => hasTitle(track, episodeTitle);
+  const best =
+    seasons.find((tracks) => tracks.some(isArc)) ??
+    seasons.find((tracks) => tracks.some(isEpisode)) ??
+    seasons[0];
+
+  // Ada file Inggris milik anime lain. Bahasa lain dibiarkan karena judulnya sering diterjemahkan.
+  const known = new Set(titles.flatMap(toWords));
+  const isForeign = (track: SubtitleTrack) => {
+    const name = track.release?.replace(/\[[^\]]*\]/g, "").match(/^(.*?)s\d+\W*e\d+/i)?.[1] ?? "";
+    const [first] = toWords(name);
+    return track.lang === "en" && known.size > 0 && first !== undefined && !known.has(first);
+  };
+  const score = (track: SubtitleTrack) => Number(isArc(track) || isEpisode(track));
+  // Musim lain kadang memuat episode yang sama. Judul satu kata terlalu umum untuk dijadikan bukti.
+  const others = new Set(toWords(episodeTitle)).size > 1
+    ? seasons.filter((tracks) => tracks !== best).flat().filter(isEpisode)
+    : [];
+  return [...best, ...others]
+    .filter((track) => !isForeign(track))
+    .sort((a, b) => score(b) - score(a));
 }
 
 /** Bahasa pilihan dulu, lalu Indonesia, Inggris, Melayu, sisanya. Maksimal 60. */
@@ -254,6 +323,86 @@ export function findActiveCues(
   }
 
   return active;
+}
+
+const TRANSLATE_PART = 50;
+
+/**
+ * Indeks file yang waktunya paling sama dengan file lain. File dari potongan video lain, episode
+ * lain, atau yang hanya berisi teks papan akan berbeda sendiri. Seri dimenangkan file pertama.
+ */
+export function pickByTiming(files: SubtitleCue[][]): number {
+  const agreement = (a: SubtitleCue[], b: SubtitleCue[]) =>
+    a.filter((cue) => b.some((other) => Math.abs(other.startTime - cue.startTime) <= 0.6)).length /
+    Math.max(a.length, b.length);
+  const scores = files.map((file) =>
+    file.length === 0
+      ? -1
+      : files.reduce(
+          (sum, other) => (other === file || other.length === 0 ? sum : sum + agreement(file, other)),
+          0
+        )
+  );
+  return scores.indexOf(Math.max(...scores));
+}
+
+/** Awal tiap bagian: dari posisi menonton sampai akhir, lalu kembali ke bagian yang terlewat. */
+export function translationOrder(cues: SubtitleCue[], timeSec: number): number[] {
+  const starts: number[] = [];
+  for (let i = 0; i < cues.length; i += TRANSLATE_PART) starts.push(i);
+  const next = cues.findIndex((cue) => cue.endTime >= timeSec);
+  const current = Math.floor(Math.max(0, next) / TRANSLATE_PART);
+  return [...starts.slice(current), ...starts.slice(0, current)];
+}
+
+export const countTranslationParts = (cues: SubtitleCue[]) => Math.ceil(cues.length / TRANSLATE_PART);
+
+/**
+ * Menerjemahkan bertahap. `onPart` menerima semua dialog, yang belum selesai masih bahasa asal.
+ * `translated` dan `finished` dari `onPart` terakhir melanjutkan pekerjaan yang terputus.
+ */
+export async function translateCues(options: {
+  cues: SubtitleCue[];
+  title: string;
+  /** Dibaca sebelum tiap bagian, supaya bagian yang sedang ditonton didahulukan walau penonton melompat. */
+  getTimeSec: () => number;
+  signal: AbortSignal;
+  translated?: SubtitleCue[];
+  finished?: number[];
+  onPart: (cues: SubtitleCue[], finished: number[]) => void;
+}): Promise<void> {
+  const { cues, title, getTimeSec, signal, onPart } = options;
+  const result = [...(options.translated ?? cues)];
+  const finished = [...(options.finished ?? [])];
+  const texts = cues.map((cue) => cue.text.slice(0, 500));
+  const nextPart = () =>
+    translationOrder(cues, getTimeSec()).find((start) => !finished.includes(start));
+
+  for (let start = nextPart(); start !== undefined; start = nextPart()) {
+    const from = start;
+    const request = () =>
+      fetch("/api/subtitles/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: title.slice(0, 200),
+          before: texts.slice(Math.max(0, from - 3), from),
+          lines: texts.slice(from, from + TRANSLATE_PART),
+        }),
+        signal,
+      });
+    let res = await request();
+    // Model gratis kadang menjawab tidak lengkap, jadi dicoba sekali lagi.
+    if (res.status === 502) res = await request();
+    const data = (await res.json()) as { lines?: string[]; error?: string };
+    if (!res.ok || !data.lines) throw new Error(data.error ?? `HTTP ${res.status}`);
+    signal.throwIfAborted();
+    data.lines.forEach((text, i) => {
+      result[from + i] = { ...cues[from + i], text };
+    });
+    finished.push(from);
+    onPart([...result], [...finished]);
+  }
 }
 
 export function formatOffsetSec(offsetSec: number): string {

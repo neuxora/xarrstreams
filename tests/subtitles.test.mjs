@@ -1,14 +1,20 @@
 import test from "node:test";
+import { matchAnimeEpisode } from "../src/lib/ani-zip.ts";
 import assert from "node:assert/strict";
 import {
+  fetchAnimeTracks,
   fetchOpenSubtitlesTracks,
   findActiveCues,
   formatOffsetSec,
   normalizeSubtitleLangCode,
   parseSubtitleText,
   parseTimestampToSeconds,
+  pickByTiming,
   rankSubtitleTracks,
+  translateCues,
+  translationOrder,
 } from "../src/lib/subtitles.ts";
+import { parseTranslation, translateSubtitle } from "../tanstack/subtitle-translate.ts";
 
 test("parseTimestampToSeconds handles SRT comma and VTT dot formats", () => {
   assert.equal(parseTimestampToSeconds("00:01:02,500"), 62.5);
@@ -90,6 +96,179 @@ test("OpenSubtitles: alamat TV benar, entri rusak dibuang, 429 dianggap gagal", 
 
   reply({}, 429);
   await assert.rejects(fetchOpenSubtitlesTracks("movie", "tt1", 1, 1), /429/);
+});
+
+test("matchAnimeEpisode: musim terpisah, film, dan episode tak dikenal", async (t) => {
+  const reply = (body, status = 200) =>
+    t.mock.method(globalThis, "fetch", async () => new Response(JSON.stringify(body), { status }));
+  reply({
+    titles: { en: "Demon Slayer: Swordsmith Village Arc" },
+    mappings: { type: "TV", imdb_id: "tt9335498", themoviedb_id: "85937" },
+    episodes: { 3: { seasonNumber: 4, episodeNumber: 3, title: { en: "A Sword" } } },
+  });
+  assert.deepEqual(await matchAnimeEpisode(145139, 3), {
+    mediaType: "tv",
+    imdbId: "tt9335498",
+    tmdbId: 85937,
+    season: 4,
+    episode: 3,
+    episodeTitle: "A Sword",
+    title: "Demon Slayer: Swordsmith Village Arc",
+  });
+  assert.equal(await matchAnimeEpisode(145139, 99), null);
+
+  reply({ mappings: { type: "MOVIE", imdb_id: null, themoviedb_id: 372058 }, episodes: {} });
+  const movie = await matchAnimeEpisode(21519, 1);
+  assert.deepEqual([movie.mediaType, movie.imdbId, movie.tmdbId], ["movie", null, 372058]);
+
+  reply({}, 404);
+  assert.equal(await matchAnimeEpisode(1, 1), null);
+  reply({}, 500);
+  await assert.rejects(matchAnimeEpisode(1, 1), /500/);
+});
+
+test("fetchAnimeTracks: musim dari nama arc, file anime lain dibuang", async (t) => {
+  const names = {
+    2: ["Farming Life - S02E03", "Demon Slayer S02E03"],
+    3: ["[SubsPlease] Kimetsu no Yaiba - Katanakaji no Sato-hen - 03 (1080p)", "Demon Slayer S03E03"],
+    4: ["Demon Slayer - S04E03 - A Sword From Over 300 Years Ago", "Demon Slayer S04E03"],
+  };
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const season = url.match(/:(\d+):3\.json/)[1];
+    if (!names[season]) return new Response("", { status: 500 });
+    return Response.json({
+      subtitles: names[season].map((name) => ({ url: "https://a", lang: "eng", id: name, movieReleaseName: name })),
+    });
+  });
+  const pick = async (season, title, episodeTitle) => {
+    const titles = ["Demon Slayer", title];
+    const found = await fetchAnimeTracks({ imdbId: "tt1", season, episode: 3, titles, episodeTitle });
+    return found.map((track) => track.release);
+  };
+  const sword = "A Sword from Over 300 Years Ago";
+  assert.deepEqual(await pick(4, "Kimetsu no Yaiba: Katanakaji no Sato-hen", sword), [...names[3].slice(0, 1), names[4][0], names[3][1]]);
+  assert.deepEqual(await pick(3, "Kimetsu no Yaiba", sword), names[4]);
+  assert.deepEqual(await pick(4, "Kimetsu no Yaiba"), names[4]);
+  assert.deepEqual(await pick(2, "Kimetsu no Yaiba"), ["Demon Slayer S02E03"]);
+});
+
+test("pickByTiming: melewati file yang melar, kosong, dan tidak lengkap", () => {
+  const file = (count, shift = 0, rate = 1) =>
+    Array.from({ length: count }, (_, i) => ({ id: i, startTime: i * 4 * rate + shift, endTime: i * 4 * rate + shift + 2, text: "x" }));
+  assert.ok([3, 4].includes(pickByTiming([file(100, 0, 1.04), [], file(15), file(100), file(98, 0.4)])));
+  assert.equal(pickByTiming([[], file(10)]), 1);
+  assert.equal(pickByTiming([file(10)]), 0);
+});
+
+test("translateCues: melanjutkan tanpa mengulang bagian yang selesai", async (t) => {
+  const cues = Array.from({ length: 120 }, (_, i) => ({ id: i, startTime: i, endTime: i + 1, text: `t${i}` }));
+  const sent = [];
+  let broken = true;
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const { lines } = JSON.parse(init.body);
+    if (broken && lines[0] === "t50") return Response.json({ error: "rate" }, { status: 429 });
+    sent.push(lines[0]);
+    return Response.json({ lines: lines.map((line) => `id ${line}`) });
+  });
+  let last;
+  const run = (extra) =>
+    translateCues({
+      cues,
+      title: "Film",
+      getTimeSec: () => 0,
+      signal: new AbortController().signal,
+      onPart: (translated, finished) => (last = { translated, finished }),
+      ...extra,
+    });
+  await assert.rejects(run(), /rate/);
+  assert.deepEqual(last.finished, [0]);
+  broken = false;
+  await run(last);
+  assert.deepEqual(sent, ["t0", "t50", "t100"]);
+  assert.ok(last.translated.every((cue, i) => cue.text === `id t${i}`));
+
+  sent.length = 0;
+  await run({ getTimeSec: () => (sent.length === 0 ? 0 : 110) });
+  assert.deepEqual(sent, ["t0", "t100", "t50"]);
+});
+
+test("translationOrder: mulai dari bagian yang sedang ditonton", () => {
+  const cues = Array.from({ length: 250 }, (_, i) => ({ id: i, startTime: i, endTime: i + 1, text: "x" }));
+  assert.deepEqual(translationOrder(cues, 0), [0, 50, 100, 150, 200]);
+  assert.deepEqual(translationOrder(cues, 160), [150, 200, 0, 50, 100]);
+  assert.deepEqual(translationOrder(cues, 9999), [0, 50, 100, 150, 200]);
+});
+
+test("parseTranslation: menerima teks tambahan, menolak nomor yang hilang", () => {
+  const answer = '<think>{"1":"x"}</think>\n{"1":"Halo","2":"Apa\\nkabar"}\nSelesai';
+  assert.deepEqual(parseTranslation(answer, 2), ["Halo", "Apa\nkabar"]);
+  assert.equal(parseTranslation('{"1":"Halo"}', 2), null);
+  assert.equal(parseTranslation("maaf", 1), null);
+  const broken = String.raw`{"1":"Salahmu\karena","2":"Maaf,\tapi","3":"Kata \"ya\"\nlalu \\ caf\u00e9"}`;
+  assert.deepEqual(parseTranslation(broken, 3), ["Salahmu\nkarena", "Maaf,\ntapi", "Kata \"ya\"\nlalu \\ café"]);
+});
+
+test("translateSubtitle: cache, batas harian, dan situs lain", async (t) => {
+  const store = new Map();
+  const bucket = {
+    get: async (key) => (store.has(key) ? { text: async () => store.get(key) } : null),
+    put: async (key, value) => store.set(key, value),
+    list: async ({ prefix, limit }) => ({
+      objects: [...store.keys()].filter((key) => key.startsWith(prefix)).slice(0, limit),
+    }),
+  };
+  const env = { ASSET_BACKUP: bucket, NINE_ROUTER_API_KEY: "k", SUBTITLE_AI_MODEL: "m" };
+  const ai = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ choices: [{ message: { content: '{"1":"Halo"}' } }] })
+  );
+  const send = (line, origin = "https://x.test") =>
+    translateSubtitle(
+      new Request("https://x.test/api/subtitles/translate", {
+        method: "POST",
+        headers: { Origin: origin },
+        body: JSON.stringify({ title: "Film", before: [], lines: [line] }),
+      }),
+      env
+    );
+
+  assert.equal(await translateSubtitle(new Request("https://x.test/"), env), null);
+  assert.equal((await send("Hello", "https://lain.test")).status, 403);
+  assert.deepEqual(await (await send("Hello")).json(), { lines: ["Halo"] });
+  assert.deepEqual(await (await send("Hello")).json(), { lines: ["Halo"] });
+  assert.equal(ai.mock.callCount(), 1);
+  assert.equal((await send("")).status, 400);
+
+  const day = new Date().toISOString().slice(0, 10);
+  for (let i = 0; i < 1000; i++) store.set(`subtitle-quota/${day}/${i}`, "");
+  assert.equal((await send("Hello")).status, 200);
+  assert.equal((await send("Bye")).status, 429);
+  assert.equal(ai.mock.callCount(), 1);
+});
+
+test("translateSubtitle: jawaban yang kurang satu nomor dibagi dua, bukan dipakai", async (t) => {
+  const sizes = [];
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const { lines } = JSON.parse(JSON.parse(init.body).messages[1].content);
+    const numbers = Object.keys(lines);
+    sizes.push(numbers.length);
+    if (numbers.length === 4) numbers.pop();
+    const answer = Object.fromEntries(numbers.map((n) => [n, `id ${lines[n]}`]));
+    return Response.json({ choices: [{ message: { content: JSON.stringify(answer) } }] });
+  });
+  const res = await translateSubtitle(
+    new Request("https://x.test/api/subtitles/translate", {
+      method: "POST",
+      headers: { Origin: "https://x.test" },
+      body: JSON.stringify({ title: "Film", before: [], lines: ["a", "b", "c", "d"] }),
+    }),
+    {
+      ASSET_BACKUP: { get: async () => null, put: async () => {}, list: async () => ({ objects: [] }) },
+      NINE_ROUTER_API_KEY: "k",
+      SUBTITLE_AI_MODEL: "m",
+    }
+  );
+  assert.deepEqual(await res.json(), { lines: ["id a", "id b", "id c", "id d"] });
+  assert.deepEqual(sizes, [4, 2, 2]);
 });
 
 test("rankSubtitleTracks: bahasa pilihan dulu, Wyzie sebelum OpenSubtitles", () => {

@@ -820,33 +820,29 @@ export function WatchPageClient({
                 {t.watch.theater}
               </button>
 
-              {(mediaType === "movie" || mediaType === "tv") && (
-                <>
-                  <button
-                    type="button"
-                    className="act"
-                    aria-pressed={subtitleStatus.active}
-                    onClick={() => setSubtitleSheetOpen(true)}
-                  >
-                    <Captions strokeWidth={1.75} />
-                    <span className="num">
-                      Subtitle
-                      {subtitleStatus.active && subtitleStatus.offsetSec !== 0
-                        ? ` (${subtitleStatus.offsetSec > 0 ? "+" : ""}${subtitleStatus.offsetSec.toFixed(1)}s)`
-                        : ""}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="act"
-                    onClick={() => toggleFullscreenRef.current?.()}
-                    title={t.watch.fullscreenTip}
-                  >
-                    <Fullscreen strokeWidth={1.75} />
-                    {t.watch.fullscreen}
-                  </button>
-                </>
-              )}
+              <button
+                type="button"
+                className="act"
+                aria-pressed={subtitleStatus.active}
+                onClick={() => setSubtitleSheetOpen(true)}
+              >
+                <Captions strokeWidth={1.75} />
+                <span className="num">
+                  Subtitle
+                  {subtitleStatus.active && subtitleStatus.offsetSec !== 0
+                    ? ` (${subtitleStatus.offsetSec > 0 ? "+" : ""}${subtitleStatus.offsetSec.toFixed(1)}s)`
+                    : ""}
+                </span>
+              </button>
+              <button
+                type="button"
+                className="act"
+                onClick={() => toggleFullscreenRef.current?.()}
+                title={t.watch.fullscreenTip}
+              >
+                <Fullscreen strokeWidth={1.75} />
+                {t.watch.fullscreen}
+              </button>
 
               {currentServerConfig.supportsSandbox ? (
                 <button

@@ -126,6 +126,7 @@ export interface AnimeDetail {
   id: number;
   idMal: number | null;
   title: string;
+  romajiTitle: string | null;
   nativeTitle: string | null;
   overview: string;
   format: string | null;
@@ -268,6 +269,7 @@ export interface VidRiftStateEvent {
   season?: number | null;
   episode?: number | null;
   anilist?: { id: number; mal?: number; episode: number } | null;
+  subtitle?: string;
 }
 
 export interface VidRiftCommandErrorEvent {

@@ -16,13 +16,14 @@ Pengecualiannya room nobar: Durable Object menyimpan judul, status pemutaran, da
 
 * **Worker live:** `xarrstreams`, dengan custom domain `xarrstreams.neuxie.my.id`.
 * **Konfigurasi:** `tanstack/wrangler.jsonc`. Build Vite menyalinnya ke `dist/server/wrangler.json`.
-* **R2 `xarrstreams-opennext-cache`:** salinan berkas JS/CSS tiap rilis, dengan lifecycle rule hapus setelah 30 hari. **Jangan hapus bucket ini.** Namanya saja yang lama.
+* **R2 `xarrstreams-opennext-cache`:** salinan berkas JS/CSS tiap rilis, dan hasil terjemahan subtitle (`subtitle-id/`, `subtitle-quota/`), dengan lifecycle rule hapus setelah 30 hari. **Jangan hapus bucket ini.** Namanya saja yang lama.
 * **Durable Object `DOQueueHandler`:** room nobar, satu objek per room (`tanstack/nobar-room.ts`). Namanya sisa versi lama. Mengganti atau menghapusnya butuh migrasi, yang tidak bisa dijalankan lewat `wrangler versions upload`, jadi nama itu dipertahankan. Data room dihapus 10 menit setelah kosong.
 * **Secret Worker** (`Settings -> Variables and Secrets`):
   * `TMDB_API_KEY`: wajib.
   * `WYZIE_API_KEY`: opsional, untuk subtitle dari Wyzie.
+  * `NINE_ROUTER_API_KEY` dan `SUBTITLE_AI_MODEL`: opsional, untuk membuat sub Indonesia dengan AI. Model adalah nama model atau combo di 9Router.
 
-Kedua kunci hanya dibaca di server. Nama situs, alamat, dan warna brand ditulis langsung di kode, jadi tidak perlu variabel publik.
+Semua kunci hanya dibaca di server. Nama situs, alamat, dan warna brand ditulis langsung di kode, jadi tidak perlu variabel publik.
 
 ---
 

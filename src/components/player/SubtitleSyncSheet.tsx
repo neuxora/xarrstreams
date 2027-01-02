@@ -10,23 +10,37 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Dialog, DialogFull, DialogTitle } from "@/components/ui/dialog";
+import { getAnimeDetail } from "@/lib/anilist";
 import {
+  deleteSavedSubtitle,
+  readSavedSubtitle,
+  saveSubtitle,
+  type SavedSubtitle,
+  type SourceSubtitle,
+} from "@/lib/subtitle-store";
+import {
+  countTranslationParts,
+  fetchAnimeTracks,
   fetchOpenSubtitlesTracks,
   getSubtitleSizeClass,
   MAX_SUBTITLE_FILE_BYTES,
   parseSubtitleText,
+  pickByTiming,
   rankSubtitleTracks,
   SUBTITLE_LANGUAGES,
+  translateCues,
   type SubtitleCue,
   type SubtitleSize,
   type SubtitleTrack,
 } from "@/lib/subtitles";
+import type { MediaType } from "@/types/media";
 
 interface SubtitleSyncSheetProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  mediaType: "movie" | "tv";
+  mediaType: MediaType;
   id: number;
+  title: string;
   season?: number;
   episode?: number;
   activeLabel: string | null;
@@ -43,6 +57,27 @@ interface SubtitleSyncSheetProps {
   onClearCues: () => void;
   currentTimeSec: number;
   backdropUrl?: string | null;
+}
+
+const TRANSLATE_ERRORS: Record<string, { id: string; en: string }> = {
+  "daily-limit": {
+    id: "Kuota terjemahan hari ini habis. Coba lagi besok.",
+    en: "Today's translation quota is used up. Try again tomorrow.",
+  },
+  rate: {
+    id: "Terlalu banyak permintaan. Tunggu satu menit, lalu lanjutkan.",
+    en: "Too many requests. Wait a minute, then continue.",
+  },
+  "not-configured": {
+    id: "Terjemahan AI belum diaktifkan di situs ini.",
+    en: "AI translation is not enabled on this site yet.",
+  },
+};
+
+async function downloadCues(track: SubtitleTrack): Promise<SubtitleCue[]> {
+  const res = await fetch(`/api/subtitles/fetch?url=${encodeURIComponent(track.url)}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return parseSubtitleText(await res.text());
 }
 
 const SIZE_OPTIONS: Array<{
@@ -62,6 +97,7 @@ export function SubtitleSyncSheet({
   onOpenChange,
   mediaType,
   id,
+  title,
   season = 1,
   episode = 1,
   activeLabel,
@@ -86,15 +122,107 @@ export function SubtitleSyncSheet({
   const [hasSearched, setHasSearched] = React.useState(false);
   const [loadingTrackId, setLoadingTrackId] = React.useState<string | null>(null);
   const [offsetDraft, setOffsetDraft] = React.useState(offsetSec.toFixed(1));
+  const [source, setSource] = React.useState<SourceSubtitle | null>(null);
+  const [percent, setPercent] = React.useState<number | null>(null);
+  const translationRef = React.useRef<AbortController | null>(null);
+  const savedRef = React.useRef<SavedSubtitle | null>(null);
+  const storeKey = `${mediaType}:${id}:${season}:${episode}`;
+  const latestRef = React.useRef({ isId, onLoadCues, storeKey, timeSec: 0 });
+  latestRef.current = { isId, onLoadCues, storeKey, timeSec: currentTimeSec - offsetSec };
+
+  const stopTranslation = React.useCallback(() => {
+    translationRef.current?.abort();
+    translationRef.current = null;
+    setPercent(null);
+  }, []);
 
   React.useEffect(() => {
     setOffsetDraft(offsetSec.toFixed(1));
   }, [offsetSec]);
 
+  const keep = React.useCallback(
+    (saved: SavedSubtitle) => {
+      savedRef.current = saved;
+      saveSubtitle(storeKey, saved);
+    },
+    [storeKey]
+  );
+
+  const runTranslation = React.useCallback(
+    async (saved: SavedSubtitle, title: string) => {
+      const { source: from, translation } = saved;
+      const controller = new AbortController();
+      translationRef.current = controller;
+      const toPercent = (finished: number[]) =>
+        Math.round((finished.length / countTranslationParts(from.cues)) * 100);
+      const finished = translation?.finished ?? [];
+      setPercent(toPercent(finished));
+      // Setelah dimuat ulang posisi video belum diketahui, jadi mulai dari posisi semula.
+      const getTimeSec = () =>
+        latestRef.current.timeSec > 0
+          ? latestRef.current.timeSec
+          : (from.cues[finished[0] ?? 0]?.startTime ?? 0);
+      // Disimpan sebelum bagian pertama selesai, supaya reload saat itu juga tetap dilanjutkan.
+      if (!translation) keep({ ...saved, translation: { title, finished } });
+      try {
+        await translateCues({
+          cues: from.cues,
+          title,
+          getTimeSec,
+          signal: controller.signal,
+          translated: translation ? saved.cues : undefined,
+          finished,
+          onPart: (cues, done) => {
+            const word = latestRef.current.isId ? "dari" : "from";
+            const label = `Indonesia (AI), ${word} ${from.label}`;
+            latestRef.current.onLoadCues(cues, label);
+            keep({ source: from, cues, label, translation: { title, finished: done } });
+            setPercent(toPercent(done));
+          },
+        });
+        toast.success(
+          latestRef.current.isId
+            ? "Sub Indonesia selesai dibuat."
+            : "Indonesian subtitles are ready."
+        );
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        const lang = latestRef.current.isId ? "id" : "en";
+        const known = TRANSLATE_ERRORS[error instanceof Error ? error.message : ""];
+        toast.error(
+          known?.[lang] ??
+            (lang === "id"
+              ? "Terjemahan terhenti. Klik lagi untuk melanjutkan."
+              : "Translation stopped. Click again to continue.")
+        );
+        setPercent(null);
+      }
+    },
+    [keep]
+  );
+
   React.useEffect(() => {
     setTracks([]);
     setHasSearched(false);
-  }, [mediaType, id, season, episode]);
+    setSource(null);
+    savedRef.current = null;
+    let stale = false;
+    void readSavedSubtitle(storeKey).then((saved) => {
+      // Pilihan yang dibuat selagi simpanan dibaca lebih baru daripada simpanannya.
+      if (stale || !saved || savedRef.current) return;
+      savedRef.current = saved;
+      setSource(saved.source);
+      latestRef.current.onLoadCues(saved.cues, saved.label);
+      if (!saved.translation) return;
+      const { title, finished } = saved.translation;
+      if (finished.length >= countTranslationParts(saved.source.cues)) setPercent(100);
+      else void runTranslation(saved, title);
+    });
+    return () => {
+      stale = true;
+      stopTranslation();
+    };
+  }, [runTranslation, stopTranslation, storeKey]);
 
   const handleSearch = React.useCallback(async () => {
     setIsSearching(true);
@@ -105,23 +233,45 @@ export function SubtitleSyncSheet({
         id: String(id),
         lang,
       });
-      if (mediaType === "tv") {
-        params.set("season", String(season));
-        params.set("episode", String(episode));
-      }
+      if (mediaType === "tv") params.set("season", String(season));
+      if (mediaType !== "movie") params.set("episode", String(episode));
       const res = await fetch(`/api/subtitles/search?${params.toString()}`);
       if (!res.ok) {
         throw new Error(`HTTP ${res.status}`);
       }
-      const data = (await res.json()) as {
-        imdbId: string | null;
-        tracks?: SubtitleTrack[];
-      };
+      const data = (await res.json()) as
+        | { imdbId: null; tracks?: SubtitleTrack[] }
+        | {
+            imdbId: string;
+            mediaType: "movie" | "tv";
+            season: number;
+            episode: number;
+            episodeTitle?: string;
+            title?: string;
+            tracks?: SubtitleTrack[];
+          };
       const found = Array.isArray(data.tracks) ? data.tracks : [];
       if (data.imdbId) {
         try {
+          const detail =
+            mediaType === "anime" ? await getAnimeDetail(id).catch(() => null) : null;
           found.push(
-            ...(await fetchOpenSubtitlesTracks(mediaType, data.imdbId, season, episode))
+            ...(mediaType === "anime" && data.mediaType === "tv"
+              ? await fetchAnimeTracks({
+                  ...data,
+                  // Tanpa titik dua: judul Inggris AniList menyelipkan nama seri ke nama arc-nya.
+                  titles: [
+                    data.title,
+                    detail?.romajiTitle,
+                    detail?.title.replaceAll(":", " "),
+                  ].filter((name) => name != null),
+                })
+              : await fetchOpenSubtitlesTracks(
+                  data.mediaType,
+                  data.imdbId,
+                  data.season,
+                  data.episode
+                ))
           );
         } catch (error) {
           if (found.length === 0) throw error;
@@ -140,20 +290,20 @@ export function SubtitleSyncSheet({
   }, [episode, id, lang, mediaType, season]);
 
   const handleSelectTrack = React.useCallback(
-    async (track: SubtitleTrack, index: number) => {
+    async (
+      track: SubtitleTrack,
+      index: number,
+      downloaded?: SubtitleCue[]
+    ): Promise<SourceSubtitle | null> => {
+      stopTranslation();
       setLoadingTrackId(track.id);
       try {
-        const res = await fetch(
-          `/api/subtitles/fetch?url=${encodeURIComponent(track.url)}`
-        );
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
-        const text = await res.text();
-        const cues = parseSubtitleText(text);
+        const cues = downloaded ?? (await downloadCues(track));
+        // Penonton sudah pindah episode selagi file diunduh.
+        if (latestRef.current.storeKey !== storeKey) return null;
         if (cues.length === 0) {
           toast.error("File subtitle kosong atau format tidak didukung.");
-          return;
+          return null;
         }
         const providerName =
           track.source === "wyzie" ? "Wyzie Subs" : "OpenSubtitles";
@@ -161,13 +311,18 @@ export function SubtitleSyncSheet({
         onLoadCues(cues, label);
         onEnabledChange(true);
         toast.success(`Subtitle dimuat: ${label}`);
+        const loaded = { cues, label, lang: track.lang };
+        setSource(loaded);
+        keep({ source: loaded, cues, label });
+        return loaded;
       } catch {
         toast.error("Gagal mengunduh file subtitle.");
+        return null;
       } finally {
         setLoadingTrackId(null);
       }
     },
-    [onEnabledChange, onLoadCues]
+    [keep, onEnabledChange, onLoadCues, stopTranslation, storeKey]
   );
 
   const handleFileChange = React.useCallback(
@@ -188,6 +343,10 @@ export function SubtitleSyncSheet({
           toast.error("File .srt/.vtt tidak valid atau tidak berisi dialog.");
           return;
         }
+        stopTranslation();
+        const loaded = { cues, label: file.name, lang: "" };
+        setSource(loaded);
+        keep({ source: loaded, cues, label: file.name });
         onLoadCues(cues, file.name);
         onEnabledChange(true);
         toast.success(`Subtitle lokal dimuat (${cues.length} baris).`);
@@ -195,8 +354,25 @@ export function SubtitleSyncSheet({
         toast.error("Gagal membaca file subtitle.");
       }
     },
-    [onEnabledChange, onLoadCues]
+    [keep, onEnabledChange, onLoadCues, stopTranslation]
   );
+
+  const englishIndex = tracks.findIndex((track) => track.lang === "en");
+  const canTranslate = source
+    ? source.lang !== "id"
+    : englishIndex >= 0 && !tracks.some((track) => track.lang === "id");
+
+  const handleTranslate = async () => {
+    if (!source) {
+      const english = tracks.filter((track) => track.lang === "en").slice(0, 8);
+      setLoadingTrackId(english[0].id);
+      const files = await Promise.all(english.map((track) => downloadCues(track).catch(() => [])));
+      const best = pickByTiming(files);
+      if (!(await handleSelectTrack(english[best], tracks.indexOf(english[best]), files[best]))) return;
+    }
+    const saved = savedRef.current;
+    if (saved) await runTranslation(saved, saved.translation?.title ?? title);
+  };
 
   const applyOffsetInput = () => {
     const parsed = Number(offsetDraft.replace(",", "."));
@@ -253,7 +429,13 @@ export function SubtitleSyncSheet({
                 <button
                   type="button"
                   className="ic"
-                  onClick={onClearCues}
+                  onClick={() => {
+                    stopTranslation();
+                    setSource(null);
+                    savedRef.current = null;
+                    deleteSavedSubtitle(storeKey);
+                    onClearCues();
+                  }}
                   aria-label={isId ? "Hapus subtitle" : "Remove subtitles"}
                 >
                   <Trash2 className="h-5 w-5" strokeWidth={1.75} />
@@ -365,6 +547,38 @@ export function SubtitleSyncSheet({
                 : "No subtitles for this title. Try another language or use your own file."}
             </p>
           )}
+          {canTranslate && percent !== 100 && (
+            <>
+              <button
+                type="button"
+                className="solid"
+                onClick={handleTranslate}
+                disabled={percent !== null || loadingTrackId !== null}
+              >
+                {percent === null
+                  ? isId
+                    ? "Buat sub Indonesia (AI)"
+                    : "Make Indonesian subtitles (AI)"
+                  : `${isId ? "Menerjemahkan" : "Translating"} ${percent}%`}
+              </button>
+              <p className="dim" role="status">
+                {percent === null
+                  ? isId
+                    ? `Diterjemahkan dari ${source?.label ?? "sub Inggris"}. Hasil AI bisa keliru.`
+                    : `Translated from ${source?.label ?? "the English subtitles"}. AI can make mistakes.`
+                  : isId
+                    ? "Panel ini boleh ditutup. Bagian yang belum selesai tampil dalam bahasa aslinya."
+                    : "You can close this panel. Unfinished parts show in the original language."}
+              </p>
+            </>
+          )}
+          {tracks.length > 0 && (
+            <p className="dim">
+              {isId
+                ? "Tidak sinkron? Pilih rilis lain, atau geser waktunya di atas."
+                : "Out of sync? Pick another release, or shift the timing above."}
+            </p>
+          )}
           {tracks.length > 0 && (
             <ul className="hs">
               {tracks.map((track, idx) => (
@@ -375,12 +589,12 @@ export function SubtitleSyncSheet({
                     onClick={() => handleSelectTrack(track, idx)}
                   >
                     {track.langLabel} {idx + 1}
-                    <small className="dim">
+                    <small className="dim min-w-0 truncate" title={track.release}>
                       {loadingTrackId === track.id
                         ? isId
                           ? "Memuat…"
                           : "Loading…"
-                        : sourceName(track)}
+                        : (track.release ?? sourceName(track))}
                     </small>
                   </button>
                 </li>

@@ -187,5 +187,11 @@ Untuk daftar penuh terbaru, selalu sediakan fallback fetch ke `GET /genre/movie/
 
 * **Wyzie:** dipanggil server di `/api/subtitles/search` dengan `WYZIE_API_KEY` sebagai parameter `key`. Tanpa kunci, sumber ini dilewati.
 * **OpenSubtitles:** dipanggil langsung oleh browser, karena batas request-nya dihitung per IP dan IP Worker dipakai bersama banyak situs (429).
+* **Anime:** ID AniList dan nomor episodenya dicocokkan dulu ke IMDb lewat `api.ani.zip` (`src/lib/ani-zip.ts`), karena AniList memisah tiap musim. Nomor musim di OpenSubtitles bisa bergeser satu, jadi `fetchAnimeTracks()` memilih musim yang nama rilisnya memuat nama arc, lalu judul episode.
 * **Berkas subtitle:** diambil lewat `/api/subtitles/fetch`, lalu ditampilkan `SubtitleOverlay.tsx`.
 * Hasil kedua sumber digabung dan diurutkan `rankSubtitleTracks()`: bahasa pilihan dulu, lalu Wyzie. Jika salah satu gagal, hasil sumber lain tetap tampil.
+* **Sub Indonesia dengan AI:** browser mengirim 50 dialog per permintaan ke `POST /api/subtitles/translate` (`tanstack/subtitle-translate.ts`), yang memanggil 9Router dan menyimpan hasilnya di R2. Batasnya 1000 bagian baru per hari untuk seluruh situs. Pilih model tanpa mode berpikir: model berpikir butuh hampir satu menit per 100 dialog.
+* **Tahan reload:** subtitle terakhir tiap judul dan bagian terjemahan yang selesai disimpan di Cache Storage (`src/lib/subtitle-store.ts`, maksimal 40 judul). Setelah halaman dimuat ulang, subtitle tampil lagi dan terjemahan yang terputus dilanjutkan sendiri.
+* **Memilih rilis:** sebelum menerjemahkan, hingga 8 berkas Inggris diunduh dan `pickByTiming()` memilih yang waktunya paling sama dengan berkas lain, supaya rilis yang meleset tidak terpakai.
+* **Waktu overlay:** selama subtitle dipakai, posisi VidRift ditanyakan tiap detik lewat `vidrift:get-state`, karena `vidrift:progress` hanya datang tiap 5 detik. Vidly melapor tiap 10 detik dan 1337embed tiap 5 detik, jadi waktu di antaranya dihitung sendiri (`reportGapSec()`).
+* **Sub bawaan VidRift:** dimatikan lewat `vidrift:set` selama overlay dipakai, lalu dikembalikan. Player lain tidak punya perintah ini, jadi penonton mematikannya sendiri.

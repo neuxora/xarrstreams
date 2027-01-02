@@ -97,8 +97,9 @@ test("posisi Lanjut Tonton terbaca dari pesan tiap player", () => {
   const vidly = createProgressReader("vidly");
   const data = { event: "timeupdate", currentTime: 312.4, duration: 1440, mediaType: "tv", season: 2, episode: 3 };
   assert.deepEqual(vidly({ type: "VIDLY_PLAYER_EVENT", data }), {
-    position: 312.4, duration: 1440, ended: false, season: 2, episode: 3,
+    position: 312.4, duration: 1440, ended: false, paused: false, season: 2, episode: 3,
   });
+  assert.equal(vidly({ type: "VIDLY_PLAYER_EVENT", data: { ...data, event: "pause" } }).paused, true);
   assert.equal(vidly({ type: "SYNC_HISTORY", data }), null);
   assert.equal(vidly({ type: "VIDLY_PLAYER_EVENT" }), null);
 

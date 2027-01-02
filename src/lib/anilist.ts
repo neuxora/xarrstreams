@@ -651,6 +651,7 @@ export async function getAnimeDetail(id: number): Promise<AnimeDetail | null> {
     id: m.id,
     idMal: m.idMal ?? null,
     title: m.title?.english || m.title?.romaji || `Anime #${id}`,
+    romajiTitle: m.title?.romaji || null,
     nativeTitle: m.title?.native || null,
     overview: stripHtml(m.description),
     format: m.format || null,

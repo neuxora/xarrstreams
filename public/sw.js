@@ -23,7 +23,7 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key !== CACHE_NAME)
+            .filter((key) => key.startsWith("xarrstreams-static-") && key !== CACHE_NAME)
             .map((key) => caches.delete(key))
         )
       )
