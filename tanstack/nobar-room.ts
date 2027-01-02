@@ -64,7 +64,7 @@ export class NobarRoom {
     this.ctx = ctx;
   }
 
-  async fetch(_request: Request): Promise<Response> {
+  async fetch(): Promise<Response> {
     if (this.ctx.getWebSockets().length >= MAX_SOCKETS) {
       return new Response("Room penuh", { status: 503 });
     }

@@ -164,6 +164,40 @@ export interface Messages {
     wallEmpty: string;
     wallFailed: string;
   };
+  nobar: {
+    start: string;
+    intro: string;
+    invited: string;
+    yourName: string;
+    create: string;
+    join: string;
+    leave: string;
+    close: string;
+    copyLink: string;
+    members: string;
+    host: string;
+    you: string;
+    chat: string;
+    chatEmpty: string;
+    message: string;
+    send: string;
+    react: string;
+    slowDown: string;
+    connecting: string;
+    reconnecting: string;
+    hosting: string;
+    synced: string;
+    notFollowing: string;
+    follow: string;
+    clickVideo: string;
+    hostGone: string;
+    serverLocked: string;
+    notFound: string;
+    full: string;
+    replaced: string;
+    tooFast: string;
+    error: string;
+  };
   watch: {
     prevEp: string;
     nextEp: string;
@@ -513,6 +547,40 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       animeThisSeason: "anime yang tayang musim ini",
       wallEmpty: "Tidak ada judul yang cocok. Ganti salah satu kata atau saringannya.",
       wallFailed: "Judul belum bisa dimuat. Periksa koneksi, lalu coba lagi.",
+    },
+    nobar: {
+      start: "Nobar",
+      intro: "Tonton bareng teman dari perangkat masing-masing. Kamu yang mengatur play, pause, dan episode.",
+      invited: "Kamu diundang nobar. Isi nama untuk bergabung.",
+      yourName: "Nama kamu",
+      create: "Buat room",
+      join: "Gabung",
+      leave: "Keluar",
+      close: "Tutup nobar",
+      copyLink: "Salin link",
+      members: "Peserta",
+      host: "host",
+      you: "kamu",
+      chat: "Chat nobar",
+      chatEmpty: "Belum ada pesan.",
+      message: "Tulis pesan",
+      send: "Kirim pesan",
+      react: "Kirim reaksi",
+      slowDown: "Pesan belum terkirim. Tunggu sebentar.",
+      connecting: "Menyambungkan…",
+      reconnecting: "Menyambung ulang…",
+      hosting: "Kamu host. Semua orang mengikuti videomu.",
+      synced: "Tersinkron dengan host",
+      notFollowing: "Kamu menonton sendiri.",
+      follow: "Ikuti host",
+      clickVideo: "Klik video sekali untuk mulai sinkron",
+      hostGone: "Host terputus. Video tetap berjalan.",
+      serverLocked: "Server tidak bisa diganti selama nobar.",
+      notFound: "Room ini tidak ada atau sudah berakhir.",
+      full: "Room ini sudah penuh (10 orang).",
+      replaced: "Nobar dibuka di tab lain.",
+      tooFast: "Terlalu banyak pesan. Coba gabung lagi.",
+      error: "Nobar terputus. Coba gabung lagi.",
     },
     watch: {
       prevEp: "Ep Sebelumnya",
@@ -868,6 +936,40 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       animeThisSeason: "anime airing this season",
       wallEmpty: "No titles match. Change one of the words or filters.",
       wallFailed: "Titles could not be loaded. Check your connection, then try again.",
+    },
+    nobar: {
+      start: "Watch together",
+      intro: "Watch with friends on your own devices. You control play, pause and episodes.",
+      invited: "You are invited to watch together. Enter your name to join.",
+      yourName: "Your name",
+      create: "Create room",
+      join: "Join",
+      leave: "Leave",
+      close: "Close watch together",
+      copyLink: "Copy link",
+      members: "People",
+      host: "host",
+      you: "you",
+      chat: "Watch party chat",
+      chatEmpty: "No messages yet.",
+      message: "Write a message",
+      send: "Send message",
+      react: "Send reaction",
+      slowDown: "Message not sent. Wait a moment.",
+      connecting: "Connecting…",
+      reconnecting: "Reconnecting…",
+      hosting: "You are the host. Everyone follows your video.",
+      synced: "In sync with the host",
+      notFollowing: "You are watching on your own.",
+      follow: "Follow the host",
+      clickVideo: "Click the video once to start syncing",
+      hostGone: "The host disconnected. The video keeps playing.",
+      serverLocked: "The server cannot be changed while watching together.",
+      notFound: "This room does not exist or has ended.",
+      full: "This room is full (10 people).",
+      replaced: "This room is open in another tab.",
+      tooFast: "Too many messages. Try joining again.",
+      error: "The connection was lost. Try joining again.",
     },
     watch: {
       prevEp: "Prev Ep",

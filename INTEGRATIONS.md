@@ -105,6 +105,20 @@ iframeRef.current?.contentWindow?.postMessage(
 
 ---
 
+### 1.3 Kontrol player untuk nobar
+
+Dipakai hanya saat room nobar aktif (`sync` di `VidRiftPlayer.tsx`). Semua perintah dikirim ke `https://embed.vidrift.net`.
+
+| Perintah | Kegunaan |
+|---|---|
+| `vidrift:play`, `vidrift:pause` | Menyamakan status putar |
+| `vidrift:resume` dengan `currentTime` | Pindah posisi, maju atau mundur |
+| `vidrift:get-state` | Meminta `vidrift:state` tiap 2 detik |
+| `vidrift:nextup-info` dengan `next: null` | Menyembunyikan kartu episode berikutnya dari peserta |
+
+- `vidrift:progress` berhenti dikirim setelah seek mundur, jadi posisi nobar dibaca dari `vidrift:state`.
+- `vidrift:command-error` dengan `reason: "click-required"` berarti penonton harus mengeklik video sekali.
+
 ## 2. Streamrip Download Aggregator ([streamrip.fun](https://streamrip.fun))
 
 * **Autentikasi:** Tanpa API key.

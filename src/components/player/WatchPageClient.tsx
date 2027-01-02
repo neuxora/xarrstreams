@@ -23,11 +23,12 @@ import {
   ShieldCheck,
   ShieldOff,
   Star,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { VidRiftPlayer } from "@/components/player/VidRiftPlayer";
+import { VidRiftPlayer, type PlayerSync } from "@/components/player/VidRiftPlayer";
 import { EpisodeSelector } from "@/components/player/EpisodeSelector";
 import { CastCarousel } from "@/components/player/CastCarousel";
 import { CollectionSagaCard } from "@/components/player/CollectionSagaCard";
@@ -37,6 +38,10 @@ import { UpNextOverlay } from "@/components/player/UpNextOverlay";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { useI18n } from "@/components/layout/LanguageProvider";
 
+const NobarPanel = clientOnly(
+  () => import("@/components/player/NobarPanel").then((m) => m.NobarPanel),
+  { ssr: false }
+);
 const DownloadModal = clientOnly(
   () => import("@/components/player/DownloadModal").then((m) => m.DownloadModal),
   { ssr: false }
@@ -65,6 +70,8 @@ const PlayerShortcutsDialog = clientOnly(
   { ssr: false }
 );
 import { getAnimeDetail } from "@/lib/anilist";
+import { roomFromHash } from "@/lib/nobar";
+import { getNobarSession } from "@/lib/nobar-session";
 import {
   getAvailableServers,
   getDefaultServerId,
@@ -177,6 +184,9 @@ export function WatchPageClient({
   const [activeServer, setActiveServer] = React.useState<PlayerServerId>(() =>
     getDefaultServerId(mediaType)
   );
+  const [nobarOpen, setNobarOpen] = React.useState(false);
+  const [nobarInvite, setNobarInvite] = React.useState(0);
+  const [nobarSync, setNobarSync] = React.useState<PlayerSync | undefined>();
   const [popupShield, setPopupShield] = React.useState(false);
   const [savedTimeSec, setSavedTimeSec] = React.useState(0);
   const [hydratedAnime, setHydratedAnime] = React.useState<AnimeDetail | null>(
@@ -187,10 +197,36 @@ export function WatchPageClient({
     () => getAvailableServers(mediaType),
     [mediaType]
   );
+  // Nobar hanya bisa mengendalikan VidRift. Pilihan server pengguna tidak ikut berubah.
+  const playerServer: PlayerServerId = nobarSync ? "vidrift" : activeServer;
   const currentServerConfig =
-    availableServers.find((s) => s.id === activeServer) || availableServers[0];
+    availableServers.find((s) => s.id === playerServer) || availableServers[0];
 
   const mediaKey = `${mediaType}:${id}`;
+
+  React.useEffect(() => {
+    const openIfInvited = () => {
+      if (roomFromHash(window.location.hash) || getNobarSession()?.mediaKey === mediaKey) {
+        setNobarOpen(true);
+      }
+    };
+    openIfInvited();
+    // Link undangan lain yang dibuka di tab ini hanya mengganti hash, jadi panel dipasang ulang.
+    const handleHashChange = () => {
+      setNobarInvite((count) => count + 1);
+      openIfInvited();
+    };
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
+  }, [mediaKey]);
+
+  const handleNobarNavigate = React.useCallback(
+    (nextSeason: number, nextEpisode: number) => {
+      if (mediaType === "tv") router.push(`/watch/tv/${id}/${nextSeason}/${nextEpisode}`);
+      else if (mediaType === "anime") router.push(`/watch/anime/${id}/${nextEpisode}`);
+    },
+    [id, mediaType, router]
+  );
 
   React.useEffect(() => {
     setHydratedAnime(null);
@@ -263,6 +299,10 @@ export function WatchPageClient({
 
   const handleSelectServer = React.useCallback(
     (nextServerId: PlayerServerId, label?: string) => {
+      if (nobarSync) {
+        toast.info(t.nobar.serverLocked);
+        return;
+      }
       setActiveServer(nextServerId);
       savePreferredServer(mediaType, nextServerId);
       const resolvedLabel =
@@ -271,7 +311,7 @@ export function WatchPageClient({
         nextServerId;
       toast.success(`Switched player to ${resolvedLabel}`);
     },
-    [availableServers, mediaType]
+    [availableServers, mediaType, nobarSync, t]
   );
 
   const handleCycleServer = React.useCallback(() => {
@@ -506,7 +546,8 @@ export function WatchPageClient({
           "mx-auto space-y-4",
           theaterMode
             ? "relative z-40 max-w-7xl"
-            : (mediaType === "tv" ||
+            : (nobarOpen ||
+                mediaType === "tv" ||
                 (mediaType === "anime" && !resolvedIsAnimeMovie))
               ? "max-w-7xl lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-5 lg:space-y-0"
               : "max-w-6xl"
@@ -525,7 +566,8 @@ export function WatchPageClient({
             episode={activeEpisode}
             isAnimeMovie={resolvedIsAnimeMovie}
             dub={dub}
-            serverId={activeServer}
+            serverId={playerServer}
+            sync={nobarSync}
             popupShield={popupShield}
             theaterMode={theaterMode}
             onFallbackToDefaultServer={() =>
@@ -539,7 +581,7 @@ export function WatchPageClient({
               setActiveEpisode(ep);
             }}
             onEnded={() => {
-              if (nextEpHref) {
+              if (nextEpHref && !nobarSync?.isGuest) {
                 setAutoNextSec(10);
               }
             }}
@@ -580,7 +622,7 @@ export function WatchPageClient({
                 Server:
               </span>
               {availableServers.map((server) => {
-                const active = server.id === activeServer;
+                const active = server.id === playerServer;
                 return (
                   <button
                     key={server.id}
@@ -730,9 +772,23 @@ export function WatchPageClient({
         </section>
         </div>
 
+        <div className={cn("min-w-0 space-y-4", !nobarOpen && "hidden lg:sticky lg:top-6 lg:block")}>
+        {nobarOpen && (
+          <NobarPanel
+            key={nobarInvite}
+            mediaType={mediaType}
+            id={id}
+            season={mediaType === "tv" ? activeSeason : 1}
+            episode={mediaType === "movie" ? 1 : activeEpisode}
+            onNavigate={handleNobarNavigate}
+            onSyncChange={setNobarSync}
+            onClose={() => setNobarOpen(false)}
+          />
+        )}
+
         {/* Desktop Split-Pane Sticky Episode Selector (TV & Anime) */}
         {!theaterMode && mediaType === "tv" && (
-          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-6">
+          <aside className="hidden min-w-0 lg:block">
             <EpisodeSelector
               mode="tv"
               tvId={id}
@@ -750,7 +806,7 @@ export function WatchPageClient({
         )}
 
         {!theaterMode && mediaType === "anime" && !resolvedIsAnimeMovie && (
-          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-6">
+          <aside className="hidden min-w-0 lg:block">
             <EpisodeSelector
               mode="anime"
               animeId={id}
@@ -760,6 +816,7 @@ export function WatchPageClient({
             />
           </aside>
         )}
+        </div>
       </div>
 
       {/* Action Bar */}
@@ -846,6 +903,15 @@ export function WatchPageClient({
           >
             <Download className="h-4 w-4" strokeWidth={1.75} />
             {t.watch.download}
+          </Button>
+
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setNobarOpen(true)}
+          >
+            <Users className="h-4 w-4" strokeWidth={1.75} />
+            {t.nobar.start}
           </Button>
 
           <Button

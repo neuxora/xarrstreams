@@ -36,7 +36,24 @@ import type { MediaType, VidRiftMessage } from "@/types/media";
 
 const anikotoResolveCache = new Map<string, AnikotoResolveResult>();
 
+export interface PlayerController {
+  play(): void;
+  pause(): void;
+  seek(seconds: number): void;
+}
+
+/** Penghubung ke nobar. Hanya bekerja di server VidRift. */
+export interface PlayerSync {
+  isGuest: boolean;
+  onReady(controller: PlayerController): void;
+  onPlayback(playback: { playing: boolean; position: number; duration: number }): void;
+  onClickRequired(): void;
+}
+
+const SYNC_POLL_MS = 2_000;
+
 interface VidRiftPlayerProps {
+  sync?: PlayerSync;
   mediaType: MediaType;
   id: number;
   malId?: number | null;
@@ -81,6 +98,7 @@ export function VidRiftPlayer({
   onSubtitleSheetOpenChange,
   onSubtitleStatusChange,
   onRegisterFullscreen,
+  sync,
 }: VidRiftPlayerProps) {
   const slotRef = React.useRef<HTMLDivElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
@@ -727,6 +745,50 @@ export function VidRiftPlayer({
     title,
     year,
   ]);
+
+  React.useEffect(() => {
+    if (!sync || effectiveServerId !== "vidrift") return;
+
+    const post = (message: Record<string, unknown>) =>
+      iframeRef.current?.contentWindow?.postMessage(message, VIDRIFT_ORIGIN);
+    sync.onReady({
+      play: () => post({ type: "vidrift:play" }),
+      pause: () => post({ type: "vidrift:pause" }),
+      seek: (seconds) => post({ type: "vidrift:resume", currentTime: seconds }),
+    });
+
+    const handleSync = (event: MessageEvent) => {
+      if (event.origin !== VIDRIFT_ORIGIN) return;
+      if (event.source !== iframeRef.current?.contentWindow) return;
+      const data = event.data as VidRiftMessage | null;
+      if (data?.type === "vidrift:paused" || data?.type === "vidrift:unpaused") {
+        post({ type: "vidrift:get-state" });
+      } else if (data?.type === "vidrift:command-error") {
+        if (data.reason === "click-required") sync.onClickRequired();
+      } else if (data?.type === "vidrift:state") {
+        const playingEpisode = mediaType === "anime" ? data.anilist?.episode : data.episode;
+        if (mediaType !== "movie" && playingEpisode && playingEpisode !== episode) return;
+        if (mediaType === "tv" && data.season && data.season !== season) return;
+        sync.onPlayback({
+          playing: !data.paused,
+          position: Number(data.currentTime) || 0,
+          duration: Number(data.duration) || 0,
+        });
+      }
+    };
+    window.addEventListener("message", handleSync);
+
+    // VidRift berhenti mengirim `progress` setelah seek mundur, jadi posisinya ditanyakan berkala.
+    const poll = window.setInterval(() => {
+      post({ type: "vidrift:get-state" });
+      // Hanya host yang menentukan episode, jadi kartu episode berikutnya disembunyikan dari peserta.
+      if (sync.isGuest) post({ type: "vidrift:nextup-info", next: null });
+    }, SYNC_POLL_MS);
+    return () => {
+      window.removeEventListener("message", handleSync);
+      window.clearInterval(poll);
+    };
+  }, [effectiveServerId, episode, mediaType, season, sync]);
 
   const handleIframeLoad = React.useCallback(() => {
     if (

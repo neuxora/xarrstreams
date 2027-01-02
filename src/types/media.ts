@@ -244,7 +244,7 @@ export interface VidRiftEndedEvent {
 }
 
 export interface VidRiftPausedEvent {
-  type: "vidrift:paused";
+  type: "vidrift:paused" | "vidrift:unpaused";
   currentTime?: number;
   duration?: number;
 }
@@ -259,7 +259,26 @@ export interface VidRiftFullscreenEvent {
   on: boolean;
 }
 
+/** Jawaban untuk `vidrift:get-state`. */
+export interface VidRiftStateEvent {
+  type: "vidrift:state";
+  paused: boolean;
+  currentTime: number;
+  duration?: number;
+  season?: number | null;
+  episode?: number | null;
+  anilist?: { id: number; mal?: number; episode: number } | null;
+}
+
+export interface VidRiftCommandErrorEvent {
+  type: "vidrift:command-error";
+  command?: string;
+  reason?: string;
+}
+
 export type VidRiftMessage =
+  | VidRiftStateEvent
+  | VidRiftCommandErrorEvent
   | VidRiftProgressEvent
   | VidRiftEpisodeEvent
   | VidRiftEndedEvent
