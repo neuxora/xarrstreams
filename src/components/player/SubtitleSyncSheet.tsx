@@ -369,14 +369,13 @@ export function SubtitleSyncSheet({
     [keep, onEnabledChange, onLoadCues, onViewChange, stopTranslation]
   );
 
-  const englishIndex = tracks.findIndex((track) => track.lang === "en");
-  const canTranslate = source
-    ? source.lang !== "id"
-    : englishIndex >= 0 && !tracks.some((track) => track.lang === "id");
+  // Sub yang sudah berbahasa Indonesia tidak diterjemahkan, jadi AI memakai sub Inggris dari hasil pencarian.
+  const translateFrom = source?.lang === "id" ? null : source;
+  const english = tracks.filter((track) => track.lang === "en").slice(0, 8);
+  const canTranslate = translateFrom !== null || english.length > 0;
 
   const handleTranslate = async () => {
-    if (!source) {
-      const english = tracks.filter((track) => track.lang === "en").slice(0, 8);
+    if (!translateFrom) {
       setLoadingTrackId(english[0].id);
       const files = await Promise.all(english.map((track) => downloadCues(track).catch(() => [])));
       const best = pickByTiming(files);
@@ -507,8 +506,8 @@ export function SubtitleSyncSheet({
                   </button>
                   <p className="dim">
                     {isId
-                      ? `Diterjemahkan dari ${source?.label ?? "sub Inggris"}. Hasil AI bisa keliru.`
-                      : `Translated from ${source?.label ?? "the English subtitles"}. AI can make mistakes.`}
+                      ? `Diterjemahkan dari ${translateFrom?.label ?? "sub Inggris"}. Hasil AI bisa keliru.`
+                      : `Translated from ${translateFrom?.label ?? "the English subtitles"}. AI can make mistakes.`}
                   </p>
                 </div>
               )}
