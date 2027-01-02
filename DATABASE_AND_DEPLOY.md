@@ -8,6 +8,8 @@ Cara XarrStreams menyimpan data penonton, berjalan di **Cloudflare Workers** (`h
 
 Situs tidak memiliki login, akun, atau database. `My List`, `Continue Watching`, diary, playlist, profil, XP, dan badge disimpan di `localStorage` browser (`src/lib/storage.ts`), tanpa request ke server.
 
+Pengecualiannya room nobar: Durable Object menyimpan judul, status pemutaran, dan hash token host selama room dipakai. Nama peserta hanya menempel di koneksinya, dan chat tidak disimpan.
+
 ---
 
 ## 2. Infrastruktur
@@ -16,7 +18,7 @@ Situs tidak memiliki login, akun, atau database. `My List`, `Continue Watching`,
 * **Worker uji:** `xarrstreams-tanstack`, dengan alamat `https://tanstack.neuxie.my.id`. Dipakai untuk mencoba perubahan tanpa menyentuh situs live.
 * **Konfigurasi:** `tanstack/wrangler.jsonc`. Build Vite menyalinnya ke `dist/server/wrangler.json`.
 * **R2 `xarrstreams-opennext-cache`:** salinan berkas JS/CSS tiap rilis, dengan lifecycle rule hapus setelah 30 hari. **Jangan hapus bucket ini.** Namanya saja yang lama.
-* **Durable Object `DOQueueHandler`:** kelas kosong sisa versi lama, tidak pernah dipanggil. Menghapusnya butuh migrasi `deleted_classes`, yang tidak bisa dijalankan lewat `wrangler versions upload`, jadi dibiarkan.
+* **Durable Object `DOQueueHandler`:** room nobar, satu objek per room (`tanstack/nobar-room.ts`). Namanya sisa versi lama. Mengganti atau menghapusnya butuh migrasi, yang tidak bisa dijalankan lewat `wrangler versions upload`, jadi nama itu dipertahankan. Data room dihapus 10 menit setelah kosong.
 * **Secret Worker** (`Settings -> Variables and Secrets`):
   * `TMDB_API_KEY`: wajib.
   * `WYZIE_API_KEY`: opsional, untuk subtitle dari Wyzie.
@@ -41,6 +43,7 @@ Paket gratis membatasi 100.000 request Worker per hari dan CPU yang singkat per 
 5. **Batasi bot:** `/robots.txt` melarang crawler di `/api/`, `/watch/`, `/person/`, `/collection/`, `/my-list`, dan memblokir scraper AI.
 6. **Query pelacak dibuang:** `?fbclid=...` dan sejenisnya dialihkan ke alamat bersih (`tanstack/tracking.ts`) supaya tidak membuat entri cache baru.
 7. **Smart Placement:** Worker ditempatkan dekat TMDB.
+8. **Nobar lewat WebSocket:** satu request Worker per koneksi, tanpa polling atau heartbeat. Host hanya mengirim saat ada perubahan. Link memakai `#room=`, yang tidak dikirim ke server, jadi cache halaman tetap sama.
 
 ---
 

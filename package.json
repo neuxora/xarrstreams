@@ -7,7 +7,7 @@
     "build": "vite build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --test tests/gamification.test.mjs tests/servers.test.mjs tests/tracking.test.mjs tests/edge-cache.test.mjs tests/anilist-store.test.mjs tests/subtitles.test.mjs tests/asset-backup.test.mjs tests/week-schedule.test.mjs tests/discover-sentence.test.mjs",
+    "test:unit": "node --test tests/gamification.test.mjs tests/servers.test.mjs tests/tracking.test.mjs tests/edge-cache.test.mjs tests/anilist-store.test.mjs tests/subtitles.test.mjs tests/asset-backup.test.mjs tests/week-schedule.test.mjs tests/discover-sentence.test.mjs tests/nobar.test.mjs",
     "test:e2e": "playwright test",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",

@@ -13,7 +13,7 @@
   // Salinan berkas JS/CSS tiap rilis, lihat asset-backup.ts. Jangan hapus bucket ini.
   "r2_buckets": [{ "binding": "ASSET_BACKUP", "bucket_name": "xarrstreams-opennext-cache" }],
   "routes": [{ "pattern": "xarrstreams.neuxie.my.id", "custom_domain": true }],
-  // Sisa versi Next.js, tidak dipakai lagi. Kalau kelas ini dihapus, rollback ke versi Next.js ditolak.
+  // Room nobar (nobar-room.ts). Namanya sisa versi Next.js; jangan diganti atau dihapus tanpa migrasi.
   "durable_objects": {
     "bindings": [{ "name": "NEXT_CACHE_DO_QUEUE", "class_name": "DOQueueHandler" }]
   },
