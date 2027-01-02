@@ -1,88 +1,69 @@
-import * as React from "react";
-import { Keyboard } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-
-interface ShortcutItem {
-  keys: string[];
-  label: string;
-}
+import { Dialog, DialogFull, DialogTitle } from "@/components/ui/dialog";
 
 interface PlayerShortcutsDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   locale: "id" | "en";
+  artUrl?: string | null;
 }
+
+const ROWS = [
+  "Esc 1 2 3 4 5 6 7 8 9",
+  "Q W E R T Y U I O P",
+  "A S D F G H J K L",
+  "Z X C V B N M , . ?",
+].map((row) => row.split(" "));
+
+const KEYS: Record<string, { id: string; en: string }> = {
+  Esc: { id: "Keluar", en: "Exit" },
+  1: { id: "Server 1", en: "Server 1" },
+  2: { id: "Server 2", en: "Server 2" },
+  3: { id: "Server 3", en: "Server 3" },
+  4: { id: "Server 4", en: "Server 4" },
+  T: { id: "Mode teater", en: "Theater" },
+  P: { id: "Episode sebelumnya", en: "Previous episode" },
+  S: { id: "Pelindung popup", en: "Popup shield" },
+  D: { id: "Unduh", en: "Download" },
+  G: { id: "Subtitle lebih cepat", en: "Subtitles earlier" },
+  H: { id: "Subtitle lebih lambat", en: "Subtitles later" },
+  C: { id: "Kartu bagikan", en: "Share card" },
+  N: { id: "Episode berikutnya", en: "Next episode" },
+  "?": { id: "Bantuan ini", en: "This guide" },
+};
 
 export function PlayerShortcutsDialog({
   open,
   onOpenChange,
   locale,
+  artUrl,
 }: PlayerShortcutsDialogProps) {
-  const items: ShortcutItem[] =
-    locale === "id"
-      ? [
-          { keys: ["T"], label: "Aktifkan atau matikan Mode Teater" },
-          { keys: ["N", "P"], label: "Episode berikutnya / sebelumnya" },
-          { keys: ["1", "2", "3", "4"], label: "Ganti server pemutar 1 sampai 4" },
-          { keys: ["S"], label: "Aktifkan atau matikan Pelindung Popup" },
-          { keys: ["D"], label: "Buka modal Unduh video" },
-          { keys: ["C"], label: "Buat Kartu Bagikan PNG" },
-          { keys: ["?"], label: "Tampilkan panduan pintasan ini" },
-          { keys: ["Esc"], label: "Keluar dari Mode Teater atau dialog" },
-        ]
-      : [
-          { keys: ["T"], label: "Toggle Theater Mode" },
-          { keys: ["N", "P"], label: "Next / Previous episode" },
-          { keys: ["1", "2", "3", "4"], label: "Switch between player servers 1-4" },
-          { keys: ["S"], label: "Toggle Popup Shield" },
-          { keys: ["D"], label: "Open Download dialog" },
-          { keys: ["C"], label: "Open Share Card PNG builder" },
-          { keys: ["?"], label: "Toggle this shortcuts guide" },
-          { keys: ["Esc"], label: "Exit Theater Mode or close dialog" },
-        ];
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md border-white/[0.1] bg-[#121215] text-[#FAFAFA]">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 font-display text-lg">
-            <Keyboard className="h-5 w-5 text-[#FACC15]" aria-hidden="true" />
-            {locale === "id" ? "Pintasan Keyboard Pemutar" : "Player Keyboard Shortcuts"}
+      <DialogFull artUrl={artUrl}>
+        <div className="pg">
+          <DialogTitle className="head">
+            {locale === "id" ? "Pintasan keyboard" : "Keyboard shortcuts"}
           </DialogTitle>
-          <DialogDescription className="text-xs text-[#A1A1AA]">
-            {locale === "id"
-              ? "Gunakan tombol cepat berikut saat fokus tidak berada di kolom input."
-              : "Use these single-key shortcuts anywhere outside text inputs."}
-          </DialogDescription>
-        </DialogHeader>
-
-        <ul className="mt-2 divide-y divide-white/[0.06]">
-          {items.map((item) => (
-            <li
-              key={item.label}
-              className="flex items-center justify-between gap-4 py-2.5 text-xs"
-            >
-              <span className="text-[#D4D4D8]">{item.label}</span>
-              <span className="flex shrink-0 items-center gap-1">
-                {item.keys.map((k) => (
-                  <kbd
-                    key={k}
-                    className="inline-flex min-w-[26px] items-center justify-center rounded-md border border-white/15 bg-[#09090B] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#F7F4EF]"
-                  >
-                    {k}
-                  </kbd>
-                ))}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </DialogContent>
+          <div className="kb">
+            {ROWS.map((row) => (
+              <div key={row[0]}>
+                {row.map((key) =>
+                  KEYS[key] ? (
+                    <span key={key} className="k on">
+                      <kbd>{key}</kbd>
+                      <small>{KEYS[key][locale]}</small>
+                    </span>
+                  ) : (
+                    <span key={key} className="k" aria-hidden="true">
+                      {key}
+                    </span>
+                  )
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </DialogFull>
     </Dialog>
   );
 }

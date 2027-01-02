@@ -508,6 +508,7 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
   }) => {
     await page.goto("/watch/movie/438631");
 
+    await page.getByRole("tab", { name: /^my notes$/i }).click();
     await page.getByRole("button", { name: /rate 5 stars/i }).click();
     await page
       .getByLabel(/private watch diary note/i)

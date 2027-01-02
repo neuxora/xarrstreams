@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./watch.css";
 
 :root {
   --bg-canvas: #09090b;

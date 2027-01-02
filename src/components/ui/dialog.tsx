@@ -53,6 +53,70 @@ const DialogContent = React.forwardRef<
 ));
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
+// Dialog layar penuh membesar dari tombol yang baru ditekan, atau dari tengah bila lewat keyboard.
+const CENTER = { "--x": "50vw", "--y": "50vh" };
+let origin = CENTER;
+if (typeof document !== "undefined") {
+  document.addEventListener("keydown", () => (origin = CENTER), true);
+  document.addEventListener(
+    "click",
+    (event) => {
+      const box = (event.target as Element | null)
+        ?.closest?.("button, a")
+        ?.getBoundingClientRect();
+      if (!box) return;
+      origin = {
+        "--x": `${box.left + box.width / 2}px`,
+        "--y": `${box.top + box.height / 2}px`,
+      };
+    },
+    true
+  );
+}
+
+interface DialogFullProps
+  extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
+  /** Gambar yang diburamkan jadi latar. */
+  artUrl?: string | null;
+  /** Panel di sisi kanan, bukan layar penuh. */
+  side?: boolean;
+}
+
+// Dipasang di dalam Portal supaya titik asalnya dibaca tepat saat dialog dibuka.
+function DialogFullContent({
+  artUrl,
+  side,
+  className,
+  children,
+  ...props
+}: DialogFullProps) {
+  const [from] = React.useState(origin);
+  return (
+    <DialogPrimitive.Content
+      aria-describedby={undefined}
+      className={cn("xd", side ? "xd-side" : "xd-full", className)}
+      style={from as React.CSSProperties}
+      {...props}
+    >
+      {artUrl && (
+        <div className="dw" aria-hidden="true">
+          <img src={artUrl} alt="" />
+        </div>
+      )}
+      {children}
+      <DialogPrimitive.Close aria-label="Close dialog" className="cl">
+        <X className="h-6 w-6" strokeWidth={1.75} />
+      </DialogPrimitive.Close>
+    </DialogPrimitive.Content>
+  );
+}
+
+const DialogFull = (props: DialogFullProps) => (
+  <DialogPortal>
+    <DialogFullContent {...props} />
+  </DialogPortal>
+);
+
 const DialogHeader = ({
   className,
   ...props
@@ -109,6 +173,7 @@ export {
   DialogClose,
   DialogTrigger,
   DialogContent,
+  DialogFull,
   DialogHeader,
   DialogFooter,
   DialogTitle,

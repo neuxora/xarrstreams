@@ -1,13 +1,6 @@
 import * as React from "react";
-import { Download, ExternalLink } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogFull, DialogTitle } from "@/components/ui/dialog";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { buildStreamripUrl, STREAMRIP_BASE } from "@/lib/streamrip";
 import type { MediaType } from "@/types/media";
 
@@ -22,6 +15,7 @@ interface DownloadModalProps {
   onEnablePlayerDownload?: () => void;
   loading?: boolean;
   error?: boolean;
+  posterUrl?: string | null;
 }
 
 export function DownloadModal({
@@ -35,7 +29,9 @@ export function DownloadModal({
   onEnablePlayerDownload,
   loading = false,
   error = false,
+  posterUrl,
 }: DownloadModalProps) {
+  const isId = useI18n().locale === "id";
   const streamripUrl = React.useMemo(() => {
     if (mediaType === "movie") return buildStreamripUrl({ mediaType: "movie", id });
     if (mediaType === "tv") {
@@ -44,95 +40,83 @@ export function DownloadModal({
     return buildStreamripUrl({ mediaType: "anime", id, episode });
   }, [mediaType, id, season, episode]);
 
+  const heading =
+    mediaType === "tv"
+      ? `${title} S${season} E${episode}`
+      : mediaType === "anime"
+        ? `${title} episode ${episode}`
+        : title;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl p-0 overflow-hidden">
-        <DialogHeader className="border-b border-white/[0.08] px-6 py-4">
-          <DialogTitle className="flex items-center gap-2">
-            <Download className="h-4 w-4 text-[#FAFAFA]" strokeWidth={1.75} />
-            <span>Download — {title}</span>
-          </DialogTitle>
-          <DialogDescription>
-            Multi-mirror downloads powered by Streamrip. If a mirror does not
-            appear below, open Streamrip in a new tab.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="px-6 py-4">
-          {loading ? (
-            <div className="flex h-[360px] items-center justify-center rounded-xl border border-white/[0.08] bg-[#09090B] text-sm text-[#A1A1AA]">
-              Loading download mirrors...
-            </div>
-          ) : error ? (
-            <div className="flex h-[240px] flex-col items-center justify-center gap-3 rounded-xl border border-white/[0.08] bg-[#09090B] p-6 text-center text-sm text-[#A1A1AA]">
-              <p>Could not load inline download frame.</p>
-              <Button asChild variant="secondary">
-                <a
-                  href={streamripUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ExternalLink className="h-4 w-4" />
-                  Buka di Tab Baru
-                </a>
-              </Button>
-            </div>
-          ) : (
-            /* Lazy-loaded ONLY when Dialog is open */
-            open && (
-              <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#09090B]">
-                <iframe
-                  src={streamripUrl}
-                  title={`Download ${title}`}
-                  className="h-[400px] w-full border-0"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                />
-              </div>
-            )
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] bg-[#09090B]/70 px-6 py-4">
-          <div className="flex flex-wrap items-center gap-2">
+      <DialogFull artUrl={posterUrl}>
+        <div className="un">
+          <div className="unl">
+            {posterUrl && <img src={posterUrl} alt="" />}
+            <DialogTitle className="head">
+              {isId ? "Unduh" : "Download"} {heading}
+            </DialogTitle>
+            <a
+              href={streamripUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="solid"
+            >
+              {isId ? "Buka di tab baru" : "Open in a new tab"}
+            </a>
             {onEnablePlayerDownload && (
-              <Button
+              <button
                 type="button"
-                variant="secondary"
-                size="sm"
+                className="soft"
                 onClick={() => {
                   onEnablePlayerDownload();
                   onOpenChange(false);
                 }}
               >
-                Aktifkan Download di Player
-              </Button>
+                {isId
+                  ? "Aktifkan download di player"
+                  : "Turn on download in the player"}
+              </button>
             )}
             {mediaType === "anime" && (
-              <Button asChild variant="outline" size="sm">
-                <a
-                  href={STREAMRIP_BASE}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <ExternalLink className="h-3.5 w-3.5" />
-                  Cari di Streamrip (Tab Baru)
-                </a>
-              </Button>
+              <a
+                href={STREAMRIP_BASE}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="lnk"
+              >
+                {isId ? "Cari di Streamrip" : "Search on Streamrip"}
+              </a>
+            )}
+            <p className="dim">
+              {isId
+                ? "Pilihan unduhan berasal dari Streamrip. Kalau bidangnya kosong, buka di tab baru."
+                : "Downloads come from Streamrip. If the area stays empty, open it in a new tab."}
+            </p>
+          </div>
+          <div className="unr">
+            {loading ? (
+              <p role="status">
+                {isId ? "Memuat pilihan unduhan…" : "Loading downloads…"}
+              </p>
+            ) : error ? (
+              <p role="alert">
+                {isId
+                  ? "Pilihan unduhan tidak bisa dimuat di sini. Buka di tab baru."
+                  : "Downloads could not be loaded here. Open them in a new tab."}
+              </p>
+            ) : (
+              open && (
+                <iframe
+                  src={streamripUrl}
+                  title={`Download ${title}`}
+                  referrerPolicy="strict-origin-when-cross-origin"
+                />
+              )
             )}
           </div>
-
-          <Button asChild variant="default" size="sm">
-            <a
-              href={streamripUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Buka di Tab Baru
-            </a>
-          </Button>
         </div>
-      </DialogContent>
+      </DialogFull>
     </Dialog>
   );
 }

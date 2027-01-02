@@ -1,14 +1,6 @@
 import * as React from "react";
-import { Download, Loader2 } from "lucide-react";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogFull, DialogTitle } from "@/components/ui/dialog";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { getDiaryEntry } from "@/lib/storage";
 import { cn } from "@/lib/utils";
@@ -379,75 +371,47 @@ export function ShareCardDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
-        <DialogHeader>
-          <DialogTitle>{t.shareCard.title}</DialogTitle>
-          <DialogDescription>{t.shareCard.description}</DialogDescription>
-        </DialogHeader>
-
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div
-            role="group"
-            aria-label={t.shareCard.formatAria}
-            className="flex gap-2"
-          >
+      <DialogFull artUrl={posterUrl}>
+        <div className="kt">
+          <div className="ktl">
+            <DialogTitle className="head">{t.shareCard.title}</DialogTitle>
+            <div role="group" aria-label={t.shareCard.formatAria} className="fm">
+              <button
+                type="button"
+                onClick={() => setFormat("story")}
+                aria-pressed={format === "story"}
+              >
+                <i />
+                {t.shareCard.story}
+              </button>
+              <button
+                type="button"
+                onClick={() => setFormat("landscape")}
+                aria-pressed={format === "landscape"}
+              >
+                <i className="wide" />
+                {t.shareCard.landscape}
+              </button>
+            </div>
             <button
               type="button"
-              onClick={() => setFormat("story")}
-              aria-pressed={format === "story"}
-              className={cn(
-                "min-h-[38px] cursor-pointer rounded-xl px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
-                format === "story"
-                  ? "bg-[#F7F4EF] text-[#09090B]"
-                  : "border border-white/10 bg-[#141418] text-[#A1A1AA] hover:text-[#FAFAFA]"
-              )}
+              className="solid"
+              onClick={handleDownload}
+              disabled={rendering}
             >
-              {t.shareCard.story}
-            </button>
-            <button
-              type="button"
-              onClick={() => setFormat("landscape")}
-              aria-pressed={format === "landscape"}
-              className={cn(
-                "min-h-[38px] cursor-pointer rounded-xl px-3.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
-                format === "landscape"
-                  ? "bg-[#F7F4EF] text-[#09090B]"
-                  : "border border-white/10 bg-[#141418] text-[#A1A1AA] hover:text-[#FAFAFA]"
-              )}
-            >
-              {t.shareCard.landscape}
+              {t.shareCard.downloadPng}
             </button>
           </div>
-
-          <Button
-            type="button"
-            size="sm"
-            onClick={handleDownload}
-            disabled={rendering}
-          >
-            {rendering ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="h-4 w-4" />
-            )}
-            {t.shareCard.downloadPng}
-          </Button>
+          <div className="ktr">
+            <canvas
+              ref={setCanvasEl}
+              role="img"
+              aria-label={`${t.shareCard.title}: ${title}`}
+              className={cn(format === "landscape" && "ls")}
+            />
+          </div>
         </div>
-
-        <div className="flex justify-center rounded-2xl border border-white/[0.08] bg-[#09090B] p-3">
-          <canvas
-            ref={setCanvasEl}
-            role="img"
-            aria-label={`Share card preview for ${title}`}
-            className={cn(
-              "rounded-xl border border-white/10 shadow-2xl",
-              format === "story"
-                ? "max-h-[420px] w-auto"
-                : "w-full max-w-[480px] h-auto"
-            )}
-          />
-        </div>
-      </DialogContent>
+      </DialogFull>
     </Dialog>
   );
 }

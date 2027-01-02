@@ -1,10 +1,10 @@
-import { Play, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { useI18n } from "@/components/layout/LanguageProvider";
 
 interface UpNextOverlayProps {
   seconds: number;
   title: string;
   nextEpisode: number;
+  stillUrl?: string | null;
   onPlayNow: () => void;
   onCancel: () => void;
 }
@@ -13,32 +13,27 @@ export function UpNextOverlay({
   seconds,
   title,
   nextEpisode,
+  stillUrl,
   onPlayNow,
   onCancel,
 }: UpNextOverlayProps) {
+  const { t } = useI18n();
   return (
-    <div
-      role="dialog"
-      aria-label="Up next episode countdown"
-      className="liquid-glass mx-auto mt-3 flex max-w-6xl flex-wrap items-center justify-between gap-3 rounded-2xl border-[#E11D48]/35 px-4 py-3"
-    >
-      <div className="space-y-0.5">
-        <p className="text-xs font-medium text-[#FDA4AF] tabular-nums">
-          Up Next in {seconds}s
-        </p>
-        <p className="text-sm font-semibold text-[#FAFAFA]">
-          {title} · Episode {nextEpisode}
-        </p>
-      </div>
-      <div className="flex items-center gap-2">
-        <Button type="button" size="sm" onClick={onPlayNow}>
-          <Play className="h-3.5 w-3.5 fill-current" />
-          Play Next Now
-        </Button>
-        <Button type="button" size="sm" variant="secondary" onClick={onCancel}>
-          <X className="h-3.5 w-3.5" />
-          Cancel
-        </Button>
+    <div role="dialog" aria-label={t.watch.upNext} className="next">
+      {stillUrl && <img src={stillUrl} alt="" />}
+      <div className="min-w-0">
+        <span className="dim num">
+          {t.watch.upNext}, {seconds}
+        </span>
+        <b>
+          {nextEpisode}. {title}
+        </b>
+        <button type="button" className="lnk" onClick={onPlayNow}>
+          {t.watch.playNow}
+        </button>
+        <button type="button" className="lnk" onClick={onCancel}>
+          {t.watch.cancel}
+        </button>
       </div>
     </div>
   );

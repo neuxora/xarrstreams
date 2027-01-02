@@ -165,6 +165,18 @@ export interface Messages {
     wallFailed: string;
   };
   nobar: {
+    askTitle: string;
+    invitedTitle: string;
+    joinHint: string;
+    endedTitle: string;
+    fullTitle: string;
+    movedTitle: string;
+    lostTitle: string;
+    alone: string;
+    dismiss: string;
+    invite: string;
+    chatTab: string;
+    offline: string;
     start: string;
     intro: string;
     invited: string;
@@ -199,6 +211,26 @@ export interface Messages {
     error: string;
   };
   watch: {
+    tabStory: string;
+    tabCast: string;
+    tabSaga: string;
+    tabOrder: string;
+    tabReviews: string;
+    tabNotes: string;
+    tabSimilar: string;
+    kindMovie: string;
+    kindSeries: string;
+    copyLink: string;
+    shortcuts: string;
+    fullscreen: string;
+    fullscreenTip: string;
+    popupShieldEnabled: string;
+    popupShieldDisabled: string;
+    fullSaga: string;
+    upNext: string;
+    playNow: string;
+    cancel: string;
+    nowWatching: string;
     prevEp: string;
     nextEp: string;
     theater: string;
@@ -549,6 +581,18 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       wallFailed: "Judul belum bisa dimuat. Periksa koneksi, lalu coba lagi.",
     },
     nobar: {
+      askTitle: "Nobar, yuk",
+      invitedTitle: "Kamu diundang nobar",
+      joinHint: "Isi nama untuk bergabung.",
+      endedTitle: "Nobar selesai",
+      fullTitle: "Kursinya habis",
+      movedTitle: "Pindah ke tab lain",
+      lostTitle: "Nobar terputus",
+      alone: "Lanjut menonton sendiri",
+      dismiss: "Tutup",
+      invite: "Ajak",
+      chatTab: "Obrolan",
+      offline: "terputus",
       start: "Nobar",
       intro: "Tonton bareng teman dari perangkat masing-masing. Kamu yang mengatur play, pause, dan episode.",
       invited: "Kamu diundang nobar. Isi nama untuk bergabung.",
@@ -583,6 +627,26 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       error: "Nobar terputus. Coba gabung lagi.",
     },
     watch: {
+      tabStory: "Cerita",
+      tabCast: "Pemeran",
+      tabSaga: "Saga",
+      tabOrder: "Urutan tonton",
+      tabReviews: "Ulasan",
+      tabNotes: "Catatan saya",
+      tabSimilar: "Serupa",
+      kindMovie: "Film",
+      kindSeries: "Serial",
+      copyLink: "Salin tautan",
+      shortcuts: "Pintasan",
+      fullscreen: "Layar penuh",
+      fullscreenTip: "Layar penuh dengan subtitle tetap terlihat",
+      popupShieldEnabled: "Pelindung Popup aktif. Tab popup dan pengalihan diblokir.",
+      popupShieldDisabled: "Pelindung Popup dimatikan demi kompatibilitas.",
+      fullSaga: "Lihat saga lengkap",
+      upNext: "Berikutnya",
+      playNow: "Putar sekarang",
+      cancel: "Batal",
+      nowWatching: "Sedang ditonton",
       prevEp: "Ep Sebelumnya",
       nextEp: "Ep Berikutnya",
       theater: "Mode Teater",
@@ -938,6 +1002,18 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       wallFailed: "Titles could not be loaded. Check your connection, then try again.",
     },
     nobar: {
+      askTitle: "Watch together",
+      invitedTitle: "You are invited",
+      joinHint: "Enter your name to join.",
+      endedTitle: "The party is over",
+      fullTitle: "No seats left",
+      movedTitle: "Moved to another tab",
+      lostTitle: "Connection lost",
+      alone: "Keep watching on my own",
+      dismiss: "Close",
+      invite: "Invite",
+      chatTab: "Chat",
+      offline: "offline",
       start: "Watch together",
       intro: "Watch with friends on your own devices. You control play, pause and episodes.",
       invited: "You are invited to watch together. Enter your name to join.",
@@ -972,6 +1048,26 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       error: "The connection was lost. Try joining again.",
     },
     watch: {
+      tabStory: "Story",
+      tabCast: "Cast",
+      tabSaga: "Saga",
+      tabOrder: "Watch order",
+      tabReviews: "Reviews",
+      tabNotes: "My notes",
+      tabSimilar: "Similar",
+      kindMovie: "Movie",
+      kindSeries: "Series",
+      copyLink: "Copy link",
+      shortcuts: "Shortcuts",
+      fullscreen: "Fullscreen",
+      fullscreenTip: "Fullscreen with subtitles still visible",
+      popupShieldEnabled: "Popup Shield enabled — blocking popup tabs & redirects",
+      popupShieldDisabled: "Popup Shield disabled for compatibility",
+      fullSaga: "View full saga",
+      upNext: "Up next",
+      playNow: "Play now",
+      cancel: "Cancel",
+      nowWatching: "Now watching",
       prevEp: "Prev Ep",
       nextEp: "Next Ep",
       theater: "Theater",

@@ -61,7 +61,7 @@ const meta: Meta<typeof NobarPanel> = {
   },
   decorators: [
     (Story) => (
-      <div className="max-w-[360px]">
+      <div className="watch max-w-[360px]">
         <Story />
       </div>
     ),

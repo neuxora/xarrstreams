@@ -25,6 +25,7 @@ import {
   saveSubtitlePrefs,
   STORAGE_SYNC_EVENT,
 } from "@/lib/storage";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { SubtitleOverlay } from "@/components/player/SubtitleOverlay";
 import { SubtitleSyncSheet } from "@/components/player/SubtitleSyncSheet";
 import {
@@ -102,6 +103,7 @@ export function VidRiftPlayer({
 }: VidRiftPlayerProps) {
   const slotRef = React.useRef<HTMLDivElement>(null);
   const containerRef = React.useRef<HTMLDivElement>(null);
+  const { t } = useI18n();
   const iframeRef = React.useRef<HTMLIFrameElement>(null);
   const [isMiniActive, setIsMiniActive] = React.useState(false);
   const [miniDismissed, setMiniDismissed] = React.useState(false);
@@ -170,7 +172,6 @@ export function VidRiftPlayer({
     [episode, mediaKey, mediaType, season, title]
   );
 
-  const [ambientGlow, setAmbientGlow] = React.useState(true);
   const [autoplay, setAutoplay] = React.useState(true);
   const [defaultSub, setDefaultSub] = React.useState("id");
   const [savedStartAt, setSavedStartAt] = React.useState(0);
@@ -298,7 +299,6 @@ export function VidRiftPlayer({
   React.useEffect(() => {
     const syncSettings = () => {
       const s = getUserSettings();
-      setAmbientGlow(s.ambientGlow);
       setAutoplay(s.autoplay);
       setDefaultSub(s.defaultSub || "id");
     };
@@ -805,43 +805,18 @@ export function VidRiftPlayer({
   }, [effectiveServerId, savedStartAt, targetSignature]);
 
   return (
-    <div
-      className={`relative mx-auto w-full transition-all duration-300 ${
-        theaterMode ? "max-w-7xl" : "max-w-6xl"
-      }`}
-    >
-      {/* Dynamic Ambient Cinema Glow (toggled via Settings) */}
-      {ambientGlow && backdropUrl && (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -inset-8 -z-10 opacity-20 blur-[110px]"
-          style={{
-            backgroundImage: `url(${backdropUrl})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        />
-      )}
-
-      <div ref={slotRef} className="relative aspect-video w-full">
-        <div
-          ref={containerRef}
-          className={
-            showMini
-              ? "fixed bottom-28 right-6 z-40 aspect-video w-[320px] overflow-hidden rounded-xl bg-black ring-1 ring-white/20 shadow-[0_24px_64px_rgba(0,0,0,0.92)] transition-all duration-200"
-              : "relative isolate z-0 aspect-video w-full overflow-hidden rounded-xl bg-black ring-1 ring-white/10 shadow-2xl"
-          }
-        >
-          {showMini && (
-            <button
-              type="button"
-              onClick={() => setMiniDismissed(true)}
-              aria-label="Close mini player"
-              className="absolute right-2 top-2 z-30 inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-black/80 text-[#FAFAFA] backdrop-blur-md transition-colors hover:bg-[#E11D48] cursor-pointer"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
+    <div ref={slotRef}>
+      <div ref={containerRef} className={showMini ? "stage mini" : "stage"}>
+        {showMini && (
+          <button
+            type="button"
+            className="shut"
+            onClick={() => setMiniDismissed(true)}
+            aria-label={t.watch.miniPlayerClose}
+          >
+            <X className="h-5 w-5" />
+          </button>
+        )}
         {isAsyncServer && isResolvingServer && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#09090B]">
             <Loader2 className="h-8 w-8 animate-spin text-[#E11D48]" />
@@ -914,7 +889,6 @@ export function VidRiftPlayer({
             </div>
           </div>
         )}
-        </div>
       </div>
 
       {supportsSubtitleSync && onSubtitleSheetOpenChange && (
@@ -945,6 +919,7 @@ export function VidRiftPlayer({
             toast.info("Subtitle overlay dihapus.");
           }}
           currentTimeSec={liveTimeSec}
+          backdropUrl={backdropUrl}
         />
       )}
     </div>

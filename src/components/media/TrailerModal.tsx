@@ -1,13 +1,6 @@
 import * as React from "react";
-import { Clapperboard, ExternalLink, Loader2 } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Dialog, DialogFull, DialogTitle } from "@/components/ui/dialog";
+import { useI18n } from "@/components/layout/LanguageProvider";
 import { getAnimeTrailerKey } from "@/lib/anilist";
 import type { MediaType } from "@/types/media";
 
@@ -17,6 +10,7 @@ interface TrailerModalProps {
   mediaType: MediaType;
   id: number;
   title: string;
+  artUrl?: string | null;
 }
 
 export function TrailerModal({
@@ -25,7 +19,9 @@ export function TrailerModal({
   mediaType,
   id,
   title,
+  artUrl,
 }: TrailerModalProps) {
+  const isId = useI18n().locale === "id";
   const [loading, setLoading] = React.useState(false);
   const [youtubeKey, setYoutubeKey] = React.useState<string | null>(null);
   const [fetchedFor, setFetchedFor] = React.useState<string | null>(null);
@@ -73,47 +69,42 @@ export function TrailerModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-3xl overflow-hidden p-0">
-        <DialogHeader className="border-b border-white/[0.08] px-6 py-4">
-          <DialogTitle className="flex items-center gap-2">
-            <Clapperboard className="h-4 w-4 text-[#FAFAFA]" strokeWidth={1.75} />
-            <span>Official Trailer — {title}</span>
-          </DialogTitle>
-          <DialogDescription>
-            Preview official trailer video before streaming.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="p-6">
-          {loading ? (
-            <div className="flex aspect-video w-full items-center justify-center gap-2 rounded-xl border border-white/[0.08] bg-[#09090B] text-sm text-[#A1A1AA]">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Loading official trailer...</span>
-            </div>
-          ) : open && youtubeKey ? (
-            <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-white/[0.08] bg-black">
+      <DialogFull artUrl={artUrl}>
+        <div className="tr">
+          <div className="vid">
+            {loading ? (
+              <p role="status">{isId ? "Memuat trailer…" : "Loading trailer…"}</p>
+            ) : open && youtubeKey ? (
               <iframe
                 src={`https://www.youtube-nocookie.com/embed/${youtubeKey}?autoplay=1&rel=0`}
                 title={`${title} official trailer`}
-                className="absolute inset-0 h-full w-full border-0"
                 allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
                 referrerPolicy="strict-origin-when-cross-origin"
               />
-            </div>
-          ) : (
-            <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl border border-white/[0.08] bg-[#09090B] p-6 text-center text-sm text-[#A1A1AA]">
-              <p>Official trailer is unavailable in metadata for this title.</p>
-              <Button asChild variant="secondary" size="sm">
-                <a href={ytSearchUrl} target="_blank" rel="noopener noreferrer">
-                  <ExternalLink className="h-4 w-4" />
-                  Search on YouTube
-                </a>
-              </Button>
-            </div>
-          )}
+            ) : (
+              <p>
+                {isId
+                  ? "Trailer judul ini belum tersedia di sini. Coba cari di YouTube."
+                  : "There is no trailer for this title here. Try searching on YouTube."}
+              </p>
+            )}
+          </div>
+          <div className="trb">
+            <DialogTitle className="head">
+              {isId ? "Trailer resmi" : "Official trailer"} {title}
+            </DialogTitle>
+            <a
+              href={ytSearchUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="lnk"
+            >
+              {isId ? "Cari di YouTube" : "Search on YouTube"}
+            </a>
+          </div>
         </div>
-      </DialogContent>
+      </DialogFull>
     </Dialog>
   );
 }

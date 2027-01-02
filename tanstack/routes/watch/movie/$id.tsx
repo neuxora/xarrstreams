@@ -58,6 +58,7 @@ function WatchMoviePage() {
       overview={movie?.overview || ""}
       posterUrl={movie?.posterUrl || null}
       backdropUrl={movie?.backdropUrl || null}
+      logoUrl={movie?.logoUrl || null}
       rating={movie?.rating || 0}
       year={movie?.year || ""}
       genres={(movie?.genres || []).map((g) => g.name)}

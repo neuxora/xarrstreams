@@ -70,6 +70,7 @@ function WatchTvPage() {
       overview={tv?.overview || ""}
       posterUrl={tv?.posterUrl || null}
       backdropUrl={tv?.backdropUrl || null}
+      logoUrl={tv?.logoUrl || null}
       rating={tv?.rating || 0}
       year={tv?.year || ""}
       genres={(tv?.genres || []).map((g) => g.name)}

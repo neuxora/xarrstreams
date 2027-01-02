@@ -18,16 +18,14 @@ import {
   Maximize2,
   Minimize2,
   RefreshCw,
-  Server,
   Share2,
   ShieldCheck,
   ShieldOff,
   Star,
   Users,
 } from "lucide-react";
+import * as Tabs from "@radix-ui/react-tabs";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { VidRiftPlayer, type PlayerSync } from "@/components/player/VidRiftPlayer";
 import { EpisodeSelector } from "@/components/player/EpisodeSelector";
 import { CastCarousel } from "@/components/player/CastCarousel";
@@ -35,7 +33,8 @@ import { CollectionSagaCard } from "@/components/player/CollectionSagaCard";
 import { PersonalRatingCard } from "@/components/player/PersonalRatingCard";
 import { ReviewsSection } from "@/components/player/ReviewsSection";
 import { UpNextOverlay } from "@/components/player/UpNextOverlay";
-import { MediaCarousel } from "@/components/home/MediaCarousel";
+import { MediaCard } from "@/components/media/MediaCard";
+import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";
 import { useI18n } from "@/components/layout/LanguageProvider";
 
 const NobarPanel = clientOnly(
@@ -82,6 +81,7 @@ import {
   getPlaylists,
   getPreferredServer,
   getProgressForKey,
+  getUserSettings,
   isInMyList,
   savePreferredServer,
   STORAGE_SYNC_EVENT,
@@ -111,6 +111,7 @@ interface WatchPageClientProps {
   overview: string;
   posterUrl: string | null;
   backdropUrl: string | null;
+  logoUrl?: string | null;
   rating: number;
   year: string;
   genres: string[];
@@ -139,6 +140,7 @@ export function WatchPageClient({
   overview,
   posterUrl,
   backdropUrl,
+  logoUrl = null,
   rating,
   year,
   genres,
@@ -188,6 +190,15 @@ export function WatchPageClient({
   const [nobarInvite, setNobarInvite] = React.useState(0);
   const [nobarSync, setNobarSync] = React.useState<PlayerSync | undefined>();
   const [popupShield, setPopupShield] = React.useState(false);
+  const [stage, setStage] = React.useState<HTMLDivElement | null>(null);
+  const [ambientGlow, setAmbientGlow] = React.useState(true);
+  const [logoFailed, setLogoFailed] = React.useState(false);
+  const [narrow, setNarrow] = React.useState(false);
+  const [tab, setTab] = React.useState("story");
+  const [previewItem, setPreviewItem] = React.useState<MediaItem | null>(null);
+  const roomRef = React.useRef<HTMLElement>(null);
+  const detailRef = React.useRef<HTMLElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
   const [savedTimeSec, setSavedTimeSec] = React.useState(0);
   const [hydratedAnime, setHydratedAnime] = React.useState<AnimeDetail | null>(
     null
@@ -532,195 +543,288 @@ export function WatchPageClient({
     }
   };
 
+  // Latar mengikuti judul saga yang disorot. Gambar lama tetap di bawah selama yang baru menyapu masuk.
+  const [hoverArts, setHoverArts] = React.useState<{ n: number; url: string }[]>(
+    []
+  );
+  const arts =
+    hoverArts.length > 0
+      ? hoverArts
+      : resolvedBackdropUrl
+        ? [{ n: 0, url: resolvedBackdropUrl }]
+        : [];
+  const showArt = (url: string | null | undefined) => {
+    const last = arts[arts.length - 1];
+    if (!url || url === last?.url) return;
+    setHoverArts([...(last ? [last] : []), { n: (last?.n ?? 0) + 1, url }]);
+  };
+
+  const handleTabChange = (next: string) => {
+    setTab(next);
+    showArt(resolvedBackdropUrl);
+    const top = narrow
+      ? (panelRef.current?.getBoundingClientRect().top ?? 0) - 62
+      : (detailRef.current?.getBoundingClientRect().top ?? 0);
+    if (top < 0) window.scrollBy({ top, behavior: "instant" });
+  };
+
+  React.useEffect(() => {
+    const readSettings = () => setAmbientGlow(getUserSettings().ambientGlow);
+    const mq = window.matchMedia("(max-width: 860px)");
+    const onMq = () => setNarrow(mq.matches);
+    readSettings();
+    onMq();
+    window.addEventListener(STORAGE_SYNC_EVENT, readSettings);
+    mq.addEventListener("change", onMq);
+    return () => {
+      window.removeEventListener(STORAGE_SYNC_EVENT, readSettings);
+      mq.removeEventListener("change", onMq);
+    };
+  }, []);
+
+  // Dock menyingkir selama kursi dan obrolan nobar masih di layar.
+  React.useEffect(() => {
+    const room = roomRef.current;
+    if (!nobarOpen || !room) return;
+    const observer = new IntersectionObserver(
+      ([entry]) =>
+        document.body.classList.toggle("nobar-on", Boolean(entry?.isIntersecting)),
+      { rootMargin: "0px 0px -60% 0px" }
+    );
+    observer.observe(room);
+    return () => {
+      observer.disconnect();
+      document.body.classList.remove("nobar-on");
+    };
+  }, [nobarOpen]);
+
+  const isSeries =
+    mediaType === "tv" || (mediaType === "anime" && !resolvedIsAnimeMovie);
+  const nextInfo = tvEpisodes.find(
+    (item) => item.episodeNumber === activeEpisode + 1
+  );
+  const openDownload = (target: { season: number; episode: number } | null) => {
+    setDownloadTarget(target);
+    setDownloadOpen(true);
+  };
+
+  const episodes = isSeries ? (
+    mediaType === "tv" ? (
+      <EpisodeSelector
+        mode="tv"
+        tvId={id}
+        seasons={tvSeasons}
+        currentSeason={activeSeason}
+        currentEpisode={activeEpisode}
+        episodes={tvEpisodes}
+        onDownloadEpisode={(sn, ep) => openDownload({ season: sn, episode: ep })}
+      />
+    ) : (
+      <EpisodeSelector
+        mode="anime"
+        animeId={id}
+        totalEpisodes={resolvedTotalAnimeEpisodes}
+        currentEpisode={activeEpisode}
+      />
+    )
+  ) : null;
+
+  const tabs = [
+    { id: "story", label: t.watch.tabStory },
+    cast.length > 0 && { id: "cast", label: t.watch.tabCast },
+    mediaType === "movie" &&
+      collection && { id: "saga", label: t.watch.tabSaga },
+    mediaType === "anime" &&
+      resolvedRelations.length > 0 && { id: "order", label: t.watch.tabOrder },
+    reviews.length > 0 && { id: "reviews", label: t.watch.tabReviews },
+    { id: "notes", label: t.watch.tabNotes },
+    resolvedRecommendations.length > 0 && {
+      id: "similar",
+      label: t.watch.tabSimilar,
+    },
+  ].filter((tab) => tab !== false && tab !== null);
+
   return (
-    <div className="mx-auto max-w-7xl space-y-8 overflow-x-clip px-3 pb-36 pt-16 sm:px-8 sm:pt-20">
-      {theaterMode && (
-        <div
-          aria-hidden="true"
-          onClick={() => setTheaterMode(false)}
-          className="fixed inset-0 z-30 bg-black/92 backdrop-blur-sm transition-opacity"
-        />
-      )}
-
-      <div
-        className={cn(
-          "mx-auto space-y-4",
-          theaterMode
-            ? "relative z-40 max-w-7xl"
-            : (nobarOpen ||
-                mediaType === "tv" ||
-                (mediaType === "anime" && !resolvedIsAnimeMovie))
-              ? "max-w-7xl lg:grid lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start lg:gap-5 lg:space-y-0"
-              : "max-w-6xl"
+    <div className={cn("watch", theaterMode && "theater")}>
+      <section ref={roomRef} className="room">
+        {ambientGlow && resolvedBackdropUrl && (
+          <div className="wash" aria-hidden="true">
+            <img src={resolvedBackdropUrl} alt="" />
+          </div>
         )}
-      >
-        <div className="min-w-0 space-y-4">
-        <div className="relative">
-          <VidRiftPlayer
-            mediaType={mediaType}
-            id={id}
-            malId={resolvedMalId}
-            title={resolvedTitle}
-            year={resolvedYear}
-            backdropUrl={resolvedBackdropUrl}
-            season={activeSeason}
-            episode={activeEpisode}
-            isAnimeMovie={resolvedIsAnimeMovie}
-            dub={dub}
-            serverId={playerServer}
-            sync={nobarSync}
-            popupShield={popupShield}
-            theaterMode={theaterMode}
-            onFallbackToDefaultServer={() =>
-              handleSelectServer(
-                getDefaultServerId(mediaType),
-                availableServers[0]?.label
-              )
-            }
-            onEpisodeChange={(sn, ep) => {
-              if (sn) setActiveSeason(sn);
-              setActiveEpisode(ep);
-            }}
-            onEnded={() => {
-              if (nextEpHref && !nobarSync?.isGuest) {
-                setAutoNextSec(10);
-              }
-            }}
-            subtitleSheetOpen={subtitleSheetOpen}
-            onSubtitleSheetOpenChange={setSubtitleSheetOpen}
-            onSubtitleStatusChange={setSubtitleStatus}
-            onRegisterFullscreen={(fn) => {
-              toggleFullscreenRef.current = fn;
-            }}
-          />
 
-          {autoNextSec !== null && nextEpHref && (
-            <UpNextOverlay
-              seconds={autoNextSec}
+        <div className={cn("duo", nobarOpen && "nb")}>
+          <div ref={setStage} className="hold">
+            <VidRiftPlayer
+              mediaType={mediaType}
+              id={id}
+              malId={resolvedMalId}
               title={resolvedTitle}
-              nextEpisode={activeEpisode + 1}
-              onPlayNow={() => {
-                setAutoNextSec(null);
-                router.push(nextEpHref);
+              year={resolvedYear}
+              backdropUrl={resolvedBackdropUrl}
+              season={activeSeason}
+              episode={activeEpisode}
+              isAnimeMovie={resolvedIsAnimeMovie}
+              dub={dub}
+              serverId={playerServer}
+              sync={nobarSync}
+              popupShield={popupShield}
+              theaterMode={theaterMode}
+              onFallbackToDefaultServer={() =>
+                handleSelectServer(
+                  getDefaultServerId(mediaType),
+                  availableServers[0]?.label
+                )
+              }
+              onEpisodeChange={(sn, ep) => {
+                if (sn) setActiveSeason(sn);
+                setActiveEpisode(ep);
               }}
-              onCancel={() => setAutoNextSec(null)}
+              onEnded={() => {
+                if (nextEpHref && !nobarSync?.isGuest) {
+                  setAutoNextSec(10);
+                }
+              }}
+              subtitleSheetOpen={subtitleSheetOpen}
+              onSubtitleSheetOpenChange={setSubtitleSheetOpen}
+              onSubtitleStatusChange={setSubtitleStatus}
+              onRegisterFullscreen={(fn) => {
+                toggleFullscreenRef.current = fn;
+              }}
             />
+
+            {autoNextSec !== null && nextEpHref && (
+              <UpNextOverlay
+                seconds={autoNextSec}
+                title={nextInfo?.name || resolvedTitle}
+                stillUrl={nextInfo?.stillUrl}
+                nextEpisode={activeEpisode + 1}
+                onPlayNow={() => {
+                  setAutoNextSec(null);
+                  router.push(nextEpHref);
+                }}
+                onCancel={() => setAutoNextSec(null)}
+              />
+            )}
+          </div>
+
+          {nobarOpen ? (
+            <NobarPanel
+              key={nobarInvite}
+              mediaType={mediaType}
+              id={id}
+              season={mediaType === "tv" ? activeSeason : 1}
+              episode={mediaType === "movie" ? 1 : activeEpisode}
+              stage={stage}
+              episodes={episodes}
+              onNavigate={handleNobarNavigate}
+              onSyncChange={setNobarSync}
+              onClose={() => setNobarOpen(false)}
+            />
+          ) : (
+            episodes && (
+              <aside className="sep" aria-label={t.watch.episodeLabel}>
+                {episodes}
+              </aside>
+            )
           )}
         </div>
 
-        {/* Server Switcher, Popup Shield, Theater & Quick Episode Bar */}
         <section
           aria-label="Player server and popup shield controls"
-          className={cn(
-            "liquid-glass-subtle mx-auto space-y-2.5 rounded-2xl px-4 py-3 transition-all duration-300",
-            theaterMode ? "max-w-7xl" : "max-w-6xl"
-          )}
+          className="under"
         >
-          <div className="flex flex-col justify-between gap-2.5 lg:flex-row lg:items-center">
-            <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 pr-4 lg:flex-wrap lg:overflow-visible lg:pb-0 lg:pr-0 [mask-image:linear-gradient(to_right,black_88%,transparent_100%)] lg:[mask-image:none]">
-              <span className="inline-flex shrink-0 items-center gap-1.5 pr-1 text-xs font-medium text-[#A1A1AA]">
-                <Server className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Server:
-              </span>
-              {availableServers.map((server) => {
-                const active = server.id === playerServer;
-                return (
+          <div className="ctl">
+            <div>
+              <div
+                role="group"
+                aria-label="Server"
+                className={cn("srv", nobarSync && "lock")}
+              >
+                <span>Server</span>
+                {availableServers.map((server, index) => (
                   <button
                     key={server.id}
                     type="button"
-                    aria-pressed={active}
+                    aria-label={server.label}
+                    title={server.label}
+                    aria-pressed={server.id === playerServer}
                     onClick={() => handleSelectServer(server.id, server.label)}
-                    className={cn(
-                      "min-h-[40px] shrink-0 whitespace-nowrap rounded-xl px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
-                      active
-                        ? "bg-[#F7F4EF] text-[#09090B]"
-                        : "border border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
-                    )}
                   >
-                    {server.label}
+                    {index + 1}
                   </button>
-                );
-              })}
+                ))}
+              </div>
               {availableServers.length > 1 && (
-                <button
-                  type="button"
-                  onClick={handleCycleServer}
-                  className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/[0.08] bg-[#09090B] px-3 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:border-white/20 hover:text-[#FAFAFA] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
-                >
-                  <RefreshCw className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                  <span>{t.watch.tryNextServer}</span>
+                <button type="button" className="act" onClick={handleCycleServer}>
+                  <RefreshCw strokeWidth={1.75} />
+                  {t.watch.tryNextServer}
                 </button>
               )}
             </div>
 
-            <div className="no-scrollbar flex flex-nowrap items-center gap-1.5 overflow-x-auto pb-1 lg:flex-wrap lg:justify-end lg:overflow-visible lg:pb-0">
-              {prevEpHref && (
-                <Button asChild size="sm" variant="secondary" className="h-10">
-                  <Link href={prevEpHref}>
-                    <ChevronLeft className="h-4 w-4" strokeWidth={1.75} />
-                    {t.watch.prevEp}
-                  </Link>
-                </Button>
-              )}
+            <div>
+              <button
+                type="button"
+                className="act"
+                aria-expanded={nobarOpen}
+                onClick={() => setNobarOpen(true)}
+              >
+                <Users strokeWidth={1.75} />
+                {t.nobar.start}
+              </button>
 
+              {prevEpHref && (
+                <Link href={prevEpHref} className="act">
+                  <ChevronLeft strokeWidth={1.75} />
+                  {t.watch.prevEp}
+                </Link>
+              )}
               {nextEpHref && (
-                <Button asChild size="sm" variant="secondary" className="h-10">
-                  <Link href={nextEpHref}>
-                    {t.watch.nextEp}
-                    <ChevronRight className="h-4 w-4" strokeWidth={1.75} />
-                  </Link>
-                </Button>
+                <Link href={nextEpHref} className="act">
+                  {t.watch.nextEp}
+                  <ChevronRight strokeWidth={1.75} />
+                </Link>
               )}
 
               <button
                 type="button"
+                className="act"
                 aria-pressed={theaterMode}
                 onClick={() => setTheaterMode((prev) => !prev)}
-                className={cn(
-                  "inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
-                  theaterMode
-                    ? "border-[#F7F4EF] bg-[#F7F4EF] text-[#09090B]"
-                    : "border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
-                )}
               >
                 {theaterMode ? (
-                  <Minimize2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                  <Minimize2 strokeWidth={1.75} />
                 ) : (
-                  <Maximize2 className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                  <Maximize2 strokeWidth={1.75} />
                 )}
-                <span>{t.watch.theater}</span>
+                {t.watch.theater}
               </button>
 
               {(mediaType === "movie" || mediaType === "tv") && (
                 <>
                   <button
                     type="button"
+                    className="act"
                     aria-pressed={subtitleStatus.active}
                     onClick={() => setSubtitleSheetOpen(true)}
-                    className={cn(
-                      "inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
-                      subtitleStatus.active
-                        ? "border-[#E11D48]/50 bg-[#E11D48]/15 text-[#FDA4AF]"
-                        : "border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
-                    )}
                   >
-                    <Captions className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                    <span>
+                    <Captions strokeWidth={1.75} />
+                    <span className="num">
                       Subtitle
                       {subtitleStatus.active && subtitleStatus.offsetSec !== 0
                         ? ` (${subtitleStatus.offsetSec > 0 ? "+" : ""}${subtitleStatus.offsetSec.toFixed(1)}s)`
                         : ""}
                     </span>
                   </button>
-
                   <button
                     type="button"
+                    className="act"
                     onClick={() => toggleFullscreenRef.current?.()}
-                    title="Fullscreen XarrStreams agar subtitle overlay tetap terlihat"
-                    className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-white/[0.08] bg-[#1E1E24] px-3.5 py-1.5 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#FAFAFA] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+                    title={t.watch.fullscreenTip}
                   >
-                    <Fullscreen className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                    <span>Fullscreen</span>
+                    <Fullscreen strokeWidth={1.75} />
+                    {t.watch.fullscreen}
                   </button>
                 </>
               )}
@@ -728,400 +832,291 @@ export function WatchPageClient({
               {currentServerConfig.supportsSandbox ? (
                 <button
                   type="button"
+                  className="act"
                   aria-pressed={popupShield}
                   onClick={() => {
                     const next = !popupShield;
                     setPopupShield(next);
                     toast.success(
                       next
-                        ? "Popup Shield enabled — blocking popup tabs & redirects"
-                        : "Popup Shield disabled for compatibility"
+                        ? t.watch.popupShieldEnabled
+                        : t.watch.popupShieldDisabled
                     );
                   }}
-                  className={cn(
-                    "inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border px-3.5 py-1.5 text-xs font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]",
-                    popupShield
-                      ? "border-[#10B981]/35 bg-[#10B981]/15 text-[#34D399]"
-                      : "border-white/[0.08] bg-[#1E1E24] text-[#A1A1AA] hover:text-[#FAFAFA]"
-                  )}
                 >
                   {popupShield ? (
-                    <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <ShieldCheck strokeWidth={1.75} />
                   ) : (
-                    <ShieldOff className="h-4 w-4 shrink-0" strokeWidth={1.75} />
+                    <ShieldOff strokeWidth={1.75} />
                   )}
-                  <span>
-                    {t.watch.popupShield}:{" "}
-                    {popupShield ? t.watch.popupShieldOn : t.watch.popupShieldOff}
-                  </span>
+                  {t.watch.popupShield}:{" "}
+                  {popupShield ? t.watch.popupShieldOn : t.watch.popupShieldOff}
                 </button>
               ) : (
-                <div className="inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-xl border border-white/[0.06] bg-[#09090B]/60 px-3.5 py-1.5 text-xs text-[#A1A1AA]">
-                  <ShieldOff className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
-                  <span>{t.watch.popupShieldAlternate}</span>
-                </div>
+                <span className="act dim">
+                  <ShieldOff strokeWidth={1.75} />
+                  {t.watch.popupShieldAlternate}
+                </span>
               )}
+
+              <button
+                type="button"
+                className="act"
+                onClick={() => setShortcutsOpen(true)}
+              >
+                <Keyboard strokeWidth={1.75} />
+                {t.watch.shortcuts}
+              </button>
             </div>
           </div>
 
           {currentServerConfig.supportsSandbox && popupShield && (
-            <p className="text-xs text-[#A1A1AA]">{t.watch.popupShieldTip}</p>
+            <p className="dim">{t.watch.popupShieldTip}</p>
           )}
-          <p className="hidden text-[11px] text-[#71717A] sm:block">
-            {t.watch.shortcutsHint}
-          </p>
+          <p className="keys">{t.watch.shortcutsHint}</p>
         </section>
-        </div>
+      </section>
 
-        <div className={cn("min-w-0 space-y-4", !nobarOpen && "hidden lg:sticky lg:top-6 lg:block")}>
-        {nobarOpen && (
-          <NobarPanel
-            key={nobarInvite}
-            mediaType={mediaType}
-            id={id}
-            season={mediaType === "tv" ? activeSeason : 1}
-            episode={mediaType === "movie" ? 1 : activeEpisode}
-            onNavigate={handleNobarNavigate}
-            onSyncChange={setNobarSync}
-            onClose={() => setNobarOpen(false)}
-          />
-        )}
-
-        {/* Desktop Split-Pane Sticky Episode Selector (TV & Anime) */}
-        {!theaterMode && mediaType === "tv" && (
-          <aside className="hidden min-w-0 lg:block">
-            <EpisodeSelector
-              mode="tv"
-              tvId={id}
-              seasons={tvSeasons}
-              currentSeason={activeSeason}
-              currentEpisode={activeEpisode}
-              episodes={tvEpisodes}
-              onDownloadEpisode={(sn, ep) => {
-                setDownloadTarget({ season: sn, episode: ep });
-                setDownloadOpen(true);
-              }}
-              compact
-            />
-          </aside>
-        )}
-
-        {!theaterMode && mediaType === "anime" && !resolvedIsAnimeMovie && (
-          <aside className="hidden min-w-0 lg:block">
-            <EpisodeSelector
-              mode="anime"
-              animeId={id}
-              totalEpisodes={resolvedTotalAnimeEpisodes}
-              currentEpisode={activeEpisode}
-              compact
-            />
-          </aside>
-        )}
-        </div>
-      </div>
-
-      {/* Action Bar */}
-      <section className="liquid-glass-subtle mx-auto flex max-w-6xl flex-col justify-between gap-5 rounded-2xl p-5 md:flex-row md:items-center">
-        <div className="space-y-1.5">
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[#A1A1AA] tabular-nums">
-            <Badge variant="warm" className="uppercase">
-              {mediaType}
-            </Badge>
-            {mediaType === "tv" && (
-              <span className="font-medium text-[#FAFAFA]">
-                {t.watch.seasonLabel} {activeSeason} · {t.watch.episodeLabel}{" "}
-                {activeEpisode}
-              </span>
-            )}
-            {mediaType === "anime" && !resolvedIsAnimeMovie && (
-              <span className="font-medium text-[#FAFAFA]">
-                {t.watch.episodeLabel} {activeEpisode}
-              </span>
-            )}
-            {resolvedYear && <span>{resolvedYear}</span>}
-            {resolvedRating > 0 && (
-              <span className="inline-flex items-center gap-1 text-[#FACC15]">
-                <Star className="h-3.5 w-3.5 fill-[#FACC15]" />
-                {resolvedRating}
-              </span>
-            )}
-            {resolvedStudio && <span>{resolvedStudio}</span>}
+      <section ref={detailRef} className="det">
+        <div className="bgw" aria-hidden="true">
+          <div className="bg">
+            {arts.map((art) => (
+              <img key={art.n} src={art.url} alt="" />
+            ))}
           </div>
-
-          <h1 className="font-display text-2xl font-bold tracking-tight text-[#FAFAFA] sm:text-3xl">
-            {resolvedTitle}
-          </h1>
-          {resolvedSubtitle &&
-            resolvedSubtitle.trim().toLowerCase() !==
-              resolvedTitle.trim().toLowerCase() && (
-              <p className="text-xs text-[#A1A1AA]">{resolvedSubtitle}</p>
-            )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {mediaType === "anime" && (
-            <div
-              role="group"
-              aria-label="Audio language"
-              className="inline-flex items-center rounded-xl border border-white/[0.08] bg-[#09090B] p-1"
-            >
-              <button
-                type="button"
-                onClick={() => setDub(false)}
-                aria-pressed={!dub}
-                className={cn(
-                  "min-h-[38px] rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer",
-                  !dub
-                    ? "bg-[#F7F4EF] text-[#09090B]"
-                    : "text-[#A1A1AA] hover:text-[#FAFAFA]"
-                )}
-              >
-                SUB
-              </button>
-              <button
-                type="button"
-                onClick={() => setDub(true)}
-                aria-pressed={dub}
-                className={cn(
-                  "min-h-[38px] rounded-lg px-3 text-xs font-semibold transition-colors cursor-pointer",
-                  dub
-                    ? "bg-[#F7F4EF] text-[#09090B]"
-                    : "text-[#A1A1AA] hover:text-[#FAFAFA]"
-                )}
-              >
-                DUB
-              </button>
-            </div>
-          )}
-
-          <Button
-            type="button"
-            variant="default"
-            onClick={() => {
-              setDownloadTarget(null);
-              setDownloadOpen(true);
-            }}
-          >
-            <Download className="h-4 w-4" strokeWidth={1.75} />
-            {t.watch.download}
-          </Button>
-
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setNobarOpen(true)}
-          >
-            <Users className="h-4 w-4" strokeWidth={1.75} />
-            {t.nobar.start}
-          </Button>
-
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setTrailerOpen(true)}
-          >
-            <Clapperboard className="h-4 w-4" strokeWidth={1.75} />
-            {t.watch.trailer}
-          </Button>
-
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={handleToggleMyList}
-          >
-            {inList ? (
-              <Check className="h-4 w-4 text-[#10B981]" strokeWidth={1.75} />
+        <Tabs.Root
+          className="menu"
+          orientation={narrow ? "horizontal" : "vertical"}
+          value={tab}
+          onValueChange={handleTabChange}
+        >
+          <div className="left">
+            {logoUrl && !logoFailed ? (
+              <h1 className="logo">
+                <img
+                  src={logoUrl}
+                  alt={resolvedTitle}
+                  onError={() => setLogoFailed(true)}
+                />
+              </h1>
             ) : (
-              <Bookmark className="h-4 w-4" strokeWidth={1.75} />
+              <h1 className="ttl">{resolvedTitle}</h1>
             )}
-            {inList ? t.watch.inMyList : t.watch.addToMyList}
-          </Button>
 
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setPlaylistOpen(true)}
-          >
-            <ListPlus className="h-4 w-4" strokeWidth={1.75} />
-            {t.watch.playlist}
-          </Button>
+            <p className="facts num">
+              <span>
+                {mediaType === "anime"
+                  ? "Anime"
+                  : mediaType === "tv"
+                    ? t.watch.kindSeries
+                    : t.watch.kindMovie}
+              </span>
+              {isSeries && (
+                <span>
+                  {mediaType === "tv" &&
+                    `${t.watch.seasonLabel} ${activeSeason}, `}
+                  {t.watch.episodeLabel} {activeEpisode}
+                </span>
+              )}
+              {resolvedYear && <span>{resolvedYear}</span>}
+              {resolvedRating > 0 && (
+                <span>
+                  <Star aria-hidden="true" />
+                  {resolvedRating}
+                </span>
+              )}
+              {resolvedStudio && <span>{resolvedStudio}</span>}
+            </p>
 
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setShareCardOpen(true)}
-          >
-            <ImageDown className="h-4 w-4" strokeWidth={1.75} />
-            {t.watch.shareCard}
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={handleShare}
-            aria-label="Share watch link"
-          >
-            <Share2 className="h-4 w-4" strokeWidth={1.75} />
-          </Button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            onClick={() => setShortcutsOpen(true)}
-            aria-label="Keyboard shortcuts"
-            title="Keyboard shortcuts (?)"
-          >
-            <Keyboard className="h-4 w-4" strokeWidth={1.75} />
-          </Button>
-
-          {savedTimeSec > 5 && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={handleShareAtTimestamp}
-              className="tabular-nums"
-            >
-              <Clock className="h-3.5 w-3.5" strokeWidth={1.75} />
-              {t.watch.shareTimestamp} {formatTimestamp(savedTimeSec)}
-            </Button>
-          )}
-        </div>
-      </section>
-
-      {/* Synopsis + Genres */}
-      <section className="mx-auto max-w-6xl space-y-3">
-        <p className="max-w-4xl text-sm leading-relaxed text-[#A1A1AA] sm:text-base">
-          {(resolvedOverview || t.watch.fallbackSynopsis)
-            .replace(/\*\*([^*]+)\*\*/g, "$1")
-            .replace(/\*([^*]+)\*/g, "$1")}
-        </p>
-        {resolvedGenres.length > 0 && (
-          <div className="flex flex-wrap gap-2">
-            {resolvedGenres.map((g) => (
-              <Badge key={g} variant="muted">
-                {g}
-              </Badge>
-            ))}
+            <Tabs.List className="tabs" aria-label={resolvedTitle}>
+              {tabs.map((item) => (
+                <Tabs.Trigger key={item.id} value={item.id}>
+                  {item.label}
+                </Tabs.Trigger>
+              ))}
+            </Tabs.List>
           </div>
-        )}
-      </section>
 
-      {/* Episode Selector (Mobile/Tablet or Theater Mode) */}
-      {mediaType === "tv" && (
-        <div
-          className={cn(
-            "mx-auto w-full min-w-0 max-w-6xl",
-            !theaterMode && "lg:hidden"
-          )}
-        >
-          <EpisodeSelector
-            mode="tv"
-            tvId={id}
-            seasons={tvSeasons}
-            currentSeason={activeSeason}
-            currentEpisode={activeEpisode}
-            episodes={tvEpisodes}
-            onDownloadEpisode={(sn, ep) => {
-              setDownloadTarget({ season: sn, episode: ep });
-              setDownloadOpen(true);
-            }}
-          />
-        </div>
-      )}
-
-      {mediaType === "anime" && !resolvedIsAnimeMovie && (
-        <div
-          className={cn(
-            "mx-auto w-full min-w-0 max-w-6xl",
-            !theaterMode && "lg:hidden"
-          )}
-        >
-          <EpisodeSelector
-            mode="anime"
-            animeId={id}
-            totalEpisodes={resolvedTotalAnimeEpisodes}
-            currentEpisode={activeEpisode}
-          />
-        </div>
-      )}
-
-      {/* Anime Watch Order / Relations */}
-      {mediaType === "anime" && resolvedRelations.length > 0 && (
-        <section className="mx-auto max-w-6xl space-y-4">
-          <h2 className="font-display text-lg font-semibold text-[#FAFAFA]">
-            {t.watch.watchOrder}
-          </h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {resolvedRelations.map((rel) => (
-              <Link
-                key={`${rel.relationType}-${rel.id}`}
-                href={`/watch/anime/${rel.id}/1`}
-                className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-[#121215] p-3 transition-colors hover:bg-[#1E1E24] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
+          <div ref={panelRef} className="right">
+            <div className="acts">
+              {mediaType === "anime" && (
+                <div role="group" aria-label="Audio" className="audio">
+                  <button
+                    type="button"
+                    onClick={() => setDub(false)}
+                    aria-pressed={!dub}
+                  >
+                    SUB
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDub(true)}
+                    aria-pressed={dub}
+                  >
+                    DUB
+                  </button>
+                </div>
+              )}
+              <button
+                type="button"
+                className="act"
+                onClick={() => openDownload(null)}
               >
-                <div className="h-16 w-12 shrink-0 overflow-hidden rounded-lg bg-[#1E1E24]">
-                  {rel.coverUrl && (
-                    <img
-                      src={rel.coverUrl}
-                      alt={rel.title}
-                      className="h-full w-full object-cover"
-                    />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <Badge variant="muted" className="mb-1 text-[10px]">
-                    {rel.relationType.replace("_", " ")}
-                  </Badge>
-                  <p className="truncate text-sm font-medium text-[#FAFAFA]">
-                    {rel.title}
-                  </p>
-                  <p className="text-xs text-[#A1A1AA] tabular-nums">
-                    {rel.format || "ANIME"}
-                    {rel.episodes ? ` · ${rel.episodes} Ep` : ""}
-                  </p>
-                </div>
-              </Link>
-            ))}
+                <Download strokeWidth={1.75} />
+                {t.watch.download}
+              </button>
+              <button
+                type="button"
+                className="act"
+                onClick={() => setTrailerOpen(true)}
+              >
+                <Clapperboard strokeWidth={1.75} />
+                {t.watch.trailer}
+              </button>
+              <button type="button" className="act" onClick={handleToggleMyList}>
+                {inList ? (
+                  <Check strokeWidth={2.25} />
+                ) : (
+                  <Bookmark strokeWidth={1.75} />
+                )}
+                {inList ? t.watch.inMyList : t.watch.addToMyList}
+              </button>
+              <button
+                type="button"
+                className="act"
+                onClick={() => setPlaylistOpen(true)}
+              >
+                <ListPlus strokeWidth={1.75} />
+                {t.watch.playlist}
+              </button>
+              <button
+                type="button"
+                className="act"
+                onClick={() => setShareCardOpen(true)}
+              >
+                <ImageDown strokeWidth={1.75} />
+                {t.watch.shareCard}
+              </button>
+              <button type="button" className="act" onClick={handleShare}>
+                <Share2 strokeWidth={1.75} />
+                {t.watch.copyLink}
+              </button>
+              {savedTimeSec > 5 && (
+                <button
+                  type="button"
+                  className="act num"
+                  onClick={handleShareAtTimestamp}
+                >
+                  <Clock strokeWidth={1.75} />
+                  {t.watch.shareTimestamp} {formatTimestamp(savedTimeSec)}
+                </button>
+              )}
+            </div>
+
+            <Tabs.Content value="story" className="pn">
+              {resolvedSubtitle &&
+                resolvedSubtitle.trim().toLowerCase() !==
+                  resolvedTitle.trim().toLowerCase() && (
+                  <p className="dim">{resolvedSubtitle}</p>
+                )}
+              <p className="syn">
+                {(resolvedOverview || t.watch.fallbackSynopsis)
+                  .replace(/\*\*([^*]+)\*\*/g, "$1")
+                  .replace(/\*([^*]+)\*/g, "$1")}
+              </p>
+              {resolvedGenres.length > 0 && (
+                <ul className="gen">
+                  {resolvedGenres.map((g) => (
+                    <li key={g}>{g}</li>
+                  ))}
+                </ul>
+              )}
+            </Tabs.Content>
+
+            <Tabs.Content value="cast" className="pn">
+              <CastCarousel cast={cast} />
+            </Tabs.Content>
+
+            {collection && (
+              <Tabs.Content value="saga" className="pn">
+                <CollectionSagaCard
+                  collection={collection}
+                  parts={collectionParts}
+                  currentMovieId={id}
+                  onPreview={showArt}
+                />
+              </Tabs.Content>
+            )}
+
+            <Tabs.Content value="order" className="pn">
+              <ul className="sg">
+                {resolvedRelations.map((rel) => (
+                  <li key={`${rel.relationType}-${rel.id}`}>
+                    <Link href={`/watch/anime/${rel.id}/1`}>
+                      <i>
+                        {rel.coverUrl && (
+                          <img src={rel.coverUrl} alt="" loading="lazy" />
+                        )}
+                      </i>
+                      <span>
+                        <b>{rel.title}</b>
+                        <span className="facts dim num">
+                          <span className="capitalize">
+                            {rel.relationType.replaceAll("_", " ").toLowerCase()}
+                          </span>
+                          <span>{rel.format || "ANIME"}</span>
+                          {rel.episodes ? (
+                            <span>
+                              {rel.episodes} {t.watch.episodeLabel.toLowerCase()}
+                            </span>
+                          ) : null}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </Tabs.Content>
+
+            <Tabs.Content value="reviews" className="pn">
+              <ReviewsSection reviews={reviews} />
+            </Tabs.Content>
+
+            <Tabs.Content value="notes" className="pn">
+              <PersonalRatingCard
+                mediaKey={mediaKey}
+                id={id}
+                mediaType={mediaType}
+                title={resolvedTitle}
+                posterUrl={resolvedPosterUrl}
+                year={resolvedYear}
+              />
+            </Tabs.Content>
+
+            <Tabs.Content value="similar" className="pn">
+              <div className="rw">
+                {resolvedRecommendations.map((item) => (
+                  <MediaCard
+                    key={item.key}
+                    item={item}
+                    onQuickPreview={setPreviewItem}
+                  />
+                ))}
+              </div>
+            </Tabs.Content>
           </div>
-        </section>
-      )}
+        </Tabs.Root>
+      </section>
 
-      {/* Franchise Collection Banner & Saga Strip */}
-      {mediaType === "movie" && collection && (
-        <CollectionSagaCard
-          collection={collection}
-          parts={collectionParts}
-          currentMovieId={id}
-        />
-      )}
-
-      {/* Personal Rating & Diary */}
-      <PersonalRatingCard
-        mediaKey={mediaKey}
-        id={id}
-        mediaType={mediaType}
-        title={resolvedTitle}
-        posterUrl={resolvedPosterUrl}
-        year={resolvedYear}
+      <QuickPreviewSheet
+        item={previewItem}
+        open={Boolean(previewItem)}
+        onOpenChange={(open) => {
+          if (!open) setPreviewItem(null);
+        }}
       />
-
-      {/* Cast */}
-      <CastCarousel cast={cast} />
-
-      {/* Community Reviews */}
-      <ReviewsSection reviews={reviews} />
-
-      {/* Recommendations */}
-      {resolvedRecommendations.length > 0 && (
-        <div className="-mx-4 sm:-mx-8">
-          <MediaCarousel
-            title={t.watch.moreLikeThis}
-            items={resolvedRecommendations}
-          />
-        </div>
-      )}
 
       <DownloadModal
         open={downloadOpen}
@@ -1134,6 +1129,7 @@ export function WatchPageClient({
         title={resolvedTitle}
         season={downloadTarget?.season ?? activeSeason}
         episode={downloadTarget?.episode ?? activeEpisode}
+        posterUrl={resolvedPosterUrl}
       />
       <TrailerModal
         open={trailerOpen}
@@ -1141,18 +1137,18 @@ export function WatchPageClient({
         mediaType={mediaType}
         id={id}
         title={resolvedTitle}
+        artUrl={resolvedBackdropUrl}
       />
-
       <PlaylistPickerDialog
         open={playlistOpen}
         onOpenChange={setPlaylistOpen}
         mediaKey={mediaKey}
         title={resolvedTitle}
         playlists={playlists}
+        posterUrl={resolvedPosterUrl}
         onTogglePlaylistItem={handleTogglePlaylistItem}
         onCreatePlaylistAndAdd={handleCreatePlaylistAndAdd}
       />
-
       <ShareCardDialog
         open={shareCardOpen}
         onOpenChange={setShareCardOpen}
@@ -1164,11 +1160,11 @@ export function WatchPageClient({
         genres={resolvedGenres}
         posterUrl={resolvedPosterUrl}
       />
-
       <PlayerShortcutsDialog
         open={shortcutsOpen}
         onOpenChange={setShortcutsOpen}
         locale={locale}
+        artUrl={resolvedBackdropUrl}
       />
     </div>
   );
