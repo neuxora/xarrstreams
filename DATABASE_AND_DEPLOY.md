@@ -15,7 +15,6 @@ Pengecualiannya room nobar: Durable Object menyimpan judul, status pemutaran, da
 ## 2. Infrastruktur
 
 * **Worker live:** `xarrstreams`, dengan custom domain `xarrstreams.neuxie.my.id`.
-* **Worker uji:** `xarrstreams-tanstack`, dengan alamat `https://tanstack.neuxie.my.id`. Dipakai untuk mencoba perubahan tanpa menyentuh situs live.
 * **Konfigurasi:** `tanstack/wrangler.jsonc`. Build Vite menyalinnya ke `dist/server/wrangler.json`.
 * **R2 `xarrstreams-opennext-cache`:** salinan berkas JS/CSS tiap rilis, dengan lifecycle rule hapus setelah 30 hari. **Jangan hapus bucket ini.** Namanya saja yang lama.
 * **Durable Object `DOQueueHandler`:** room nobar, satu objek per room (`tanstack/nobar-room.ts`). Namanya sisa versi lama. Mengganti atau menghapusnya butuh migrasi, yang tidak bisa dijalankan lewat `wrangler versions upload`, jadi nama itu dipertahankan. Data room dihapus 10 menit setelah kosong.
