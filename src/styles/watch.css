@@ -1369,6 +1369,29 @@
     }
   }
 
+  /* Videonya pendek di lebar ini, jadi naskah memanjang sampai ke samping tombol server. */
+  @media (min-width: 1001px) and (max-width: 1279px) {
+    .room:has(> .duo.nk:not(.nb)) {
+      display: grid;
+      grid-template-columns:
+        minmax(0, calc(max(360px, 100svh - 290px) * 16 / 9))
+        clamp(330px, 27vw, 420px);
+      align-content: start;
+      justify-content: center;
+      column-gap: 20px;
+      > .duo {
+        display: contents;
+      }
+      .hold,
+      > .under {
+        grid-column: 1;
+      }
+      .scp {
+        grid-area: 1/2/3/3;
+      }
+    }
+  }
+
   /* Daftar episode punya ruang selebar halaman: di layar sempit atau mode teater. */
   @media (max-width: 1000px) {
     .room {
