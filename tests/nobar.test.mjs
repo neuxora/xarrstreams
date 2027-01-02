@@ -13,6 +13,8 @@ const guest = (over = {}) =>
     now: 52_000,
     lastSeekAt: 0,
     following: true,
+    hostOnline: true,
+    corrections: 0,
     ...over,
   });
 
@@ -39,6 +41,26 @@ test("peserta menyesuaikan posisi, play, dan episode", () => {
 
 test("buffering tidak memicu seek berulang", () => {
   assert.deepEqual(guest({ actual: { ...play, position: 90 }, lastSeekAt: 45_000 }), {});
+});
+
+test("koneksi lambat dikoreksi makin jarang", () => {
+  const behind = { actual: { ...play, position: 90 } };
+  assert.deepEqual(guest({ ...behind, lastSeekAt: 37_000, corrections: 1 }), {});
+  assert.deepEqual(guest({ ...behind, lastSeekAt: 32_000, corrections: 1 }), { seek: 107 });
+  assert.deepEqual(guest({ ...behind, lastSeekAt: -108_000, corrections: 99 }), { seek: 107 });
+});
+
+test("peserta bebas memutar saat host pergi dalam keadaan pause", () => {
+  const paused = { ...received, state: { ...received.state, playing: false } };
+  assert.deepEqual(guest({ received: paused }), { seek: 100, playing: false });
+  assert.deepEqual(guest({ received: paused, hostOnline: false }), {});
+  assert.deepEqual(guest({ actual: { ...play, position: 90 }, hostOnline: false }), { seek: 107 });
+});
+
+test("host tidak mengulang status yang sudah terkirim tapi belum dibalas", () => {
+  const sent = n.receivedFromSelf(play, 52_000);
+  assert.equal(n.shouldBroadcast(sent, { ...play, position: 102 }, 54_000), false);
+  assert.equal(n.shouldBroadcast(sent, { ...play, playing: false }, 52_500), true);
 });
 
 test("peserta yang tidak mengikuti host dibiarkan", () => {

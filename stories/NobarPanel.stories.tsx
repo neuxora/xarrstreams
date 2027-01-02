@@ -23,7 +23,7 @@ const withRoom = (reply: (ws: WebSocket) => void) => () => {
     close() {}
   }
   window.WebSocket = FakeSocket as unknown as typeof WebSocket;
-  saveNobarSession({ room: ROOM, mediaKey: "movie:550", name: "Dina", at: "1:1" });
+  saveNobarSession({ room: ROOM, mediaKey: "movie:550", name: "Dina", at: "1:1", following: true });
   return () => {
     window.WebSocket = original;
     clearNobarSession();

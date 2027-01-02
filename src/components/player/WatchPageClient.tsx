@@ -213,8 +213,9 @@ export function WatchPageClient({
     openIfInvited();
     // Link undangan lain yang dibuka di tab ini hanya mengganti hash, jadi panel dipasang ulang.
     const handleHashChange = () => {
+      if (!roomFromHash(window.location.hash)) return;
       setNobarInvite((count) => count + 1);
-      openIfInvited();
+      setNobarOpen(true);
     };
     window.addEventListener("hashchange", handleHashChange);
     return () => window.removeEventListener("hashchange", handleHashChange);

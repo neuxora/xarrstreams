@@ -7,6 +7,7 @@ export interface NobarSession {
   mediaKey: string;
   name: string;
   at: string;
+  following: boolean;
 }
 
 function read<T>(storage: () => Storage, key: string): T | null {

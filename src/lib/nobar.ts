@@ -17,7 +17,7 @@ export const CLOSE = {
   codeTaken: 4005,
   replaced: 4006,
 };
-const SYNC_SEC = 3;
+export const SYNC_SEC = 3;
 const SEEK_COOLDOWN_MS = 10_000;
 
 export type Role = "host" | "guest";
@@ -83,28 +83,45 @@ export function shouldBroadcast(last: Received | null, actual: Playback, now: nu
   );
 }
 
+/** Status yang baru dikirim host, dipakai sampai balasan server datang. */
+export function receivedFromSelf(actual: Playback, now: number): Received {
+  return { state: { ...actual, updatedAt: now }, serverNow: now, receivedAt: now };
+}
+
+/** Tiap seek memicu buffering, jadi jedanya berlipat bila koneksi peserta tetap tertinggal. */
+export function seekCooldown(corrections: number): number {
+  return SEEK_COOLDOWN_MS * 2 ** Math.min(corrections, 4);
+}
+
 export function guestAction({
   received,
   actual,
   now,
   lastSeekAt,
   following,
+  hostOnline,
+  corrections,
 }: {
   received: Received;
   actual: Playback;
   now: number;
   lastSeekAt: number;
   following: boolean;
+  hostOnline: boolean;
+  /** Jumlah seek berturut-turut yang belum membuat peserta tersinkron. */
+  corrections: number;
 }): { navigate?: { season: number; episode: number }; seek?: number; playing?: boolean } {
   if (!following) return {};
   const { state } = received;
   if (!sameEpisode(state, actual)) {
     return { navigate: { season: state.season, episode: state.episode } };
   }
+  // Tanpa host, tidak ada yang bisa melanjutkan video yang dijeda.
+  if (!hostOnline && !state.playing) return {};
   const target = targetPosition(received, now);
   return {
     ...(Math.abs(target - actual.position) > SYNC_SEC &&
-      now - lastSeekAt >= SEEK_COOLDOWN_MS && { seek: target }),
+      now - lastSeekAt >= seekCooldown(corrections) && { seek: target }),
     ...(state.playing !== actual.playing && { playing: state.playing }),
   };
 }

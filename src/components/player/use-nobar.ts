@@ -5,9 +5,13 @@ import {
   createRoomCode,
   guestAction,
   LIMITS,
+  receivedFromSelf,
   reconnectDelay,
   roomFromHash,
+  seekCooldown,
   shouldBroadcast,
+  SYNC_SEC,
+  targetPosition,
   type ClientMessage,
   type Media,
   type Member,
@@ -92,8 +96,11 @@ export function useNobar({
     received: null as Received | null,
     actual: null as { playing: boolean; position: number; duration: number } | null,
     following: true,
+    welcomed: false,
+    catchUp: false,
     catchUpUntil: 0,
     lastSeekAt: 0,
+    corrections: 0,
     lastCommandAt: 0,
     lastSentAt: 0,
     playAttempts: 0,
@@ -107,6 +114,8 @@ export function useNobar({
     (value: boolean) => {
       live.following = value;
       setFollowing(value);
+      const session = getNobarSession();
+      if (session) saveNobarSession({ ...session, following: value });
     },
     [live]
   );
@@ -133,25 +142,42 @@ export function useNobar({
     };
 
     if (role === "host") {
+      // Player yang masih memuat melapor 0:00; itu bukan posisi host.
+      if (actual.duration === 0 && actual.position === 0) return;
+      if (live.catchUp) {
+        live.catchUp = false;
+        live.catchUpUntil = now + HOST_CATCH_UP_MS;
+      }
       const sameEpisode =
         received?.state.season === playback.season && received.state.episode === playback.episode;
       const settled = !received || !sameEpisode || !shouldBroadcast(received, playback, now);
       if (settled || now > live.catchUpUntil) {
         live.catchUpUntil = 0;
         if (shouldBroadcast(received, playback, now) && now - live.lastSentAt >= 1_000) {
-          if (send({ type: "state", ...playback })) live.lastSentAt = now;
+          if (send({ type: "state", ...playback })) {
+            live.lastSentAt = now;
+            live.received = receivedFromSelf(playback, now);
+          }
         }
         return;
       }
     }
 
     if (!received) return;
+    if (
+      now - live.lastSeekAt >= seekCooldown(live.corrections) &&
+      Math.abs(targetPosition(received, now) - actual.position) <= SYNC_SEC
+    ) {
+      live.corrections = 0;
+    }
     const action = guestAction({
       received,
       actual: playback,
       now,
       lastSeekAt: live.lastSeekAt,
       following: role === "host" || live.following,
+      hostOnline: live.members.some((member) => member.role === "host"),
+      corrections: live.corrections,
     });
     if (action.navigate) {
       const { season: nextSeason, episode: nextEpisode } = action.navigate;
@@ -166,6 +192,7 @@ export function useNobar({
     }
     if (action.seek !== undefined) {
       live.lastSeekAt = now;
+      live.corrections += 1;
       live.lastCommandAt = now;
       live.controller?.seek(action.seek);
     }
@@ -229,7 +256,9 @@ export function useNobar({
             serverNow: message.serverNow,
             receivedAt: now,
           };
-          live.catchUpUntil = message.state ? now + HOST_CATCH_UP_MS : 0;
+          // Hanya untuk player yang baru dimuat. Saat koneksi putus sebentar, player host tetap acuannya.
+          live.catchUp = !live.welcomed && message.state !== null;
+          live.welcomed = true;
           live.lastSeekAt = 0;
           const session = getNobarSession();
           saveNobarSession({
@@ -237,6 +266,7 @@ export function useNobar({
             mediaKey: key,
             name,
             at: session?.room === code ? session.at : view.current.at,
+            following: live.following,
           });
           setSelf({ id: message.id, role: message.role });
           setMembers(message.members);
@@ -244,7 +274,11 @@ export function useNobar({
           sync();
         } else if (message.type === "state") {
           live.received = { state: message.state, serverNow: message.serverNow, receivedAt: now };
-          if (live.role === "guest") sync();
+          if (live.role === "guest") {
+            live.lastSeekAt = 0;
+            live.corrections = 0;
+            sync();
+          }
         } else if (message.type === "members") {
           live.members = message.members;
           setMembers(message.members);
@@ -286,6 +320,7 @@ export function useNobar({
       if (!clean) return;
       live.attempt = 0;
       live.actual = null;
+      clearNobarSession();
       follow(true);
       setFeed([]);
       setStatus("connecting");
@@ -308,6 +343,7 @@ export function useNobar({
     const invited = roomFromHash(window.location.hash);
     const session = getNobarSession();
     if (session?.mediaKey === mediaKey && (!invited || invited === session.room)) {
+      follow(session.following);
       setStatus("connecting");
       connect(session.room, session.name);
     } else if (invited) {
@@ -315,7 +351,7 @@ export function useNobar({
       setStatus("invited");
     }
     return disconnect;
-  }, [connect, disconnect, mediaKey]);
+  }, [connect, disconnect, follow, mediaKey]);
 
   const active = status === "connecting" || status === "joined" || status === "reconnecting";
 
@@ -330,6 +366,7 @@ export function useNobar({
       if (live.role !== "host" && !getNobarHostToken(room)) follow(false);
     }
     live.lastSeekAt = 0;
+    live.corrections = 0;
     live.playAttempts = 0;
     live.actual = null;
   }, [active, at, follow, live, room]);
