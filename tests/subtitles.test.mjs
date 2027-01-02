@@ -13,6 +13,7 @@ import {
   rankSubtitleTracks,
   translateCues,
   translationOrder,
+  translationPart,
 } from "../src/lib/subtitles.ts";
 import { parseTranslation, translateSubtitle } from "../tanstack/subtitle-translate.ts";
 
@@ -164,8 +165,10 @@ test("translateCues: melanjutkan tanpa mengulang bagian yang selesai", async (t)
   const cues = Array.from({ length: 120 }, (_, i) => ({ id: i, startTime: i, endTime: i + 1, text: `t${i}` }));
   const sent = [];
   let broken = true;
+  let ready = null;
   t.mock.method(globalThis, "fetch", async (_url, init) => {
-    const { lines } = JSON.parse(init.body);
+    const { lines, film } = JSON.parse(init.body);
+    if (film) return ready ? Response.json({ parts: ready }) : Response.json({}, { status: 500 });
     if (broken && lines[0] === "t50") return Response.json({ error: "rate" }, { status: 429 });
     sent.push(lines[0]);
     return Response.json({ lines: lines.map((line) => `id ${line}`) });
@@ -190,6 +193,18 @@ test("translateCues: melanjutkan tanpa mengulang bagian yang selesai", async (t)
   sent.length = 0;
   await run({ getTimeSec: () => (sent.length === 0 ? 0 : 110) });
   assert.deepEqual(sent, ["t0", "t100", "t50"]);
+
+  // Bagian yang sudah dibuat penonton lain dipakai langsung, hanya sisanya yang diminta.
+  sent.length = 0;
+  const part = (start) => cues.slice(start, start + 50).map((cue) => `id ${cue.text}`);
+  ready = [part(0), null, part(100)];
+  await run();
+  assert.deepEqual(sent, ["t50"]);
+  assert.ok(last.translated.every((cue, i) => cue.text === `id t${i}`));
+  sent.length = 0;
+  ready = [part(0), part(50), part(100)];
+  await run();
+  assert.deepEqual([sent, last.finished], [[], [0, 50, 100]]);
 });
 
 test("translationOrder: mulai dari bagian yang sedang ditonton", () => {
@@ -243,6 +258,54 @@ test("translateSubtitle: cache, batas harian, dan situs lain", async (t) => {
   assert.equal((await send("Hello")).status, 200);
   assert.equal((await send("Bye")).status, 429);
   assert.equal(ai.mock.callCount(), 1);
+});
+
+test("translateSubtitle: satu film menjadi satu file setelah semua bagian ada", async (t) => {
+  const store = new Map();
+  let reads = 0;
+  const env = {
+    ASSET_BACKUP: {
+      get: async (key) => (reads++, store.has(key) ? { text: async () => store.get(key) } : null),
+      put: async (key, value) => store.set(key, value),
+      list: async () => ({ objects: [] }),
+    },
+    NINE_ROUTER_API_KEY: "k",
+    SUBTITLE_AI_MODEL: "m",
+  };
+  t.mock.method(globalThis, "fetch", async (_url, init) => {
+    const { lines } = JSON.parse(JSON.parse(init.body).messages[1].content);
+    const answer = Object.fromEntries(Object.entries(lines).map(([n, line]) => [n, `id ${line}`]));
+    return Response.json({ choices: [{ message: { content: JSON.stringify(answer) } }] });
+  });
+  const send = async (body) => {
+    const res = await translateSubtitle(
+      new Request("https://x.test/api/subtitles/translate", {
+        method: "POST",
+        headers: { Origin: "https://x.test" },
+        body: JSON.stringify(body),
+      }),
+      env
+    );
+    return [res.status, await res.json()];
+  };
+  const film = Array.from({ length: 120 }, (_, i) => `t${i}`);
+  const films = () => [...store.keys()].filter((key) => key.includes("/film-")).length;
+  const title = " Film ";
+
+  await send({ title, ...translationPart(film, 0) });
+  await send({ title, ...translationPart(film, 50) });
+  const [, half] = await send({ title, film });
+  assert.deepEqual([half.parts[1][0], half.parts[2], films()], ["id t50", null, 0]);
+
+  await send({ title, ...translationPart(film, 100) });
+  const [, whole] = await send({ title, film });
+  assert.deepEqual(whole.parts.flat(), film.map((line) => `id ${line}`));
+  assert.equal(films(), 1);
+
+  reads = 0;
+  assert.deepEqual(await send({ title, film }), [200, whole]);
+  assert.equal(reads, 1);
+  assert.equal((await send({ title, film: [...film, ""] }))[0], 400);
 });
 
 test("translateSubtitle: jawaban yang kurang satu nomor dibagi dua, bukan dipakai", async (t) => {

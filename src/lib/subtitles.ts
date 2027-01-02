@@ -325,7 +325,7 @@ export function findActiveCues(
   return active;
 }
 
-const TRANSLATE_PART = 50;
+export const TRANSLATE_PART = 50;
 
 /**
  * Indeks file yang waktunya paling sama dengan file lain. File dari potongan video lain, episode
@@ -355,7 +355,13 @@ export function translationOrder(cues: SubtitleCue[], timeSec: number): number[]
   return [...starts.slice(current), ...starts.slice(0, current)];
 }
 
-export const countTranslationParts = (cues: SubtitleCue[]) => Math.ceil(cues.length / TRANSLATE_PART);
+/** Isi satu bagian. Server memakai potongan yang sama untuk mencari bagian yang sudah tersimpan. */
+export const translationPart = (texts: string[], start: number) => ({
+  before: texts.slice(Math.max(0, start - 3), start),
+  lines: texts.slice(start, start + TRANSLATE_PART),
+});
+
+export const countTranslationParts = (cues: unknown[]) => Math.ceil(cues.length / TRANSLATE_PART);
 
 /**
  * Menerjemahkan bertahap. `onPart` menerima semua dialog, yang belum selesai masih bahasa asal.
@@ -378,29 +384,44 @@ export async function translateCues(options: {
   const nextPart = () =>
     translationOrder(cues, getTimeSec()).find((start) => !finished.includes(start));
 
+  const post = (body: object) =>
+    fetch("/api/subtitles/translate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title: title.slice(0, 200), ...body }),
+      signal,
+    });
+  const addPart = (from: number, lines: string[]) => {
+    lines.forEach((text, i) => {
+      result[from + i] = { ...cues[from + i], text };
+    });
+    finished.push(from);
+  };
+
+  // Satu permintaan untuk semua bagian yang pernah dibuat penonton lain. Kalau gagal, lanjut per bagian.
+  if (countTranslationParts(cues) - finished.length > 1) {
+    const ready = await post({ film: texts })
+      .then(async (res) => (res.ok ? ((await res.json()) as { parts?: (string[] | null)[] }).parts : null))
+      .catch(() => null);
+    signal.throwIfAborted();
+    const before = finished.length;
+    ready?.forEach((lines, i) => {
+      const from = i * TRANSLATE_PART;
+      if (lines && !finished.includes(from)) addPart(from, lines);
+    });
+    if (finished.length > before) onPart([...result], [...finished]);
+  }
+
   for (let start = nextPart(); start !== undefined; start = nextPart()) {
     const from = start;
-    const request = () =>
-      fetch("/api/subtitles/translate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          title: title.slice(0, 200),
-          before: texts.slice(Math.max(0, from - 3), from),
-          lines: texts.slice(from, from + TRANSLATE_PART),
-        }),
-        signal,
-      });
+    const request = () => post(translationPart(texts, from));
     let res = await request();
     // Model gratis kadang menjawab tidak lengkap, jadi dicoba sekali lagi.
     if (res.status === 502) res = await request();
     const data = (await res.json()) as { lines?: string[]; error?: string };
     if (!res.ok || !data.lines) throw new Error(data.error ?? `HTTP ${res.status}`);
     signal.throwIfAborted();
-    data.lines.forEach((text, i) => {
-      result[from + i] = { ...cues[from + i], text };
-    });
-    finished.push(from);
+    addPart(from, data.lines);
     onPart([...result], [...finished]);
   }
 }
