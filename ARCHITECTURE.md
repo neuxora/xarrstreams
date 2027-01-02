@@ -29,7 +29,7 @@ tanstack/                         # Aplikasi TanStack Start: server dan rute
 ├── asset-backup.ts               # Melayani berkas JS/CSS versi lain dari R2
 ├── tracking.ts                   # Daftar query pelacak (fbclid, utm_*, ...)
 ├── page.ts                       # pageHead() untuk SEO, cacheHeaders() untuk umur cache
-├── catalog.tsx                   # Halaman bersama /movies dan /tv
+├── catalog.tsx                   # Data bersama /movies dan /tv
 ├── styles.css                    # Font + src/styles/globals.css
 ├── wrangler.jsonc                # Konfigurasi Worker
 ├── .dev.vars.example             # Contoh kunci untuk `npm run dev`
@@ -59,9 +59,9 @@ src/
 │   └── subtitles/                # search.ts (Wyzie) dan fetch.ts (proxy berkas)
 ├── components/
 │   ├── ui/                       # shadcn/ui + link.tsx (tautan internal)
-│   ├── layout/                   # Navbar, CommandSearch, Footer, halaman error & 404
+│   ├── layout/                   # Navbar, Dock, CommandSearch, Footer, halaman error & 404
 │   ├── home/, anime/, hub/, upcoming/, profile/
-│   ├── media/                    # MediaCard, FilterableCatalog, MyListPage, WatchStatsChart
+│   ├── media/                    # MediaCard, CatalogWall, MyListPage, WatchStatsChart
 │   └── player/                   # WatchPageClient, VidRiftPlayer, EpisodeSelector, DownloadModal
 ├── lib/
 │   ├── tmdb.ts                   # Klien TMDB, hanya server

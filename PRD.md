@@ -15,7 +15,7 @@ Platform ini adalah aplikasi web streaming dan unduhan film, serial TV, dan anim
 ## 2. Kebutuhan Fungsional per Halaman
 
 ### 2.1 Navigasi Global & Command Search (`Cmd+K` / `Ctrl+K`)
-* **Navbar Sticky:** Logo **XarrStreams**, menu `Home`, `Movies`, `TV`, `Anime`, `Discover`, `My List`, dan tombol pemicu pencarian dengan petunjuk shortcut `⌘K`.
+* **Logo dan Dock:** Logo **XarrStreams** di tengah atas. Dock kaca di bawah berisi `Home`, `Movies`, `TV`, `Anime`, `Discover`, `My List`, pencarian (`⌘K`), serta profil dan pengaturan.
 * **Command Palette (`cmdk`):** Pencarian instan bergaya aplikasi desktop yang dapat dibuka lewat `Cmd+K` / `Ctrl+K` atau klik ikon search. Mendukung navigasi keyboard penuh (`↑`, `↓`, `Enter`, `Esc`), pengelompokan hasil (`Movies`, `TV Shows`, `Anime`, `Quick Actions`), dan *debounce* 350 ms.
 
 ### 2.2 Halaman Beranda (`/`)
@@ -27,7 +27,7 @@ Mengadopsi struktur kurasi [7Movies](https://7movies.ws):
 * **Hover Preview / Tooltip (`Floating UI`):** Saat desktop user mengarahkan kursor ke kartu media atau tombol aksi, tampilkan tooltip/popover ringkas yang cerdas menghindari tepi layar.
 
 ### 2.3 Halaman Katalog (`/movies`, `/tv`, `/discover`)
-* Grid kartu responsif dengan filter aksesibel berbasis [Radix UI](https://github.com/radix-ui/primitives) / [shadcn/ui](https://github.com/shadcn-ui/ui) (`Select`, `Tabs`, `Slider`/rating, tahun rilis, genre, urutan).
+* Dinding poster responsif dengan filter aksesibel berbasis [Radix UI](https://github.com/radix-ui/primitives) / [shadcn/ui](https://github.com/shadcn-ui/ui) (`Select`, `Tabs`, `Slider`/rating, tahun rilis, genre, urutan).
 
 ### 2.4 Halaman Detail & Pemutar (`/watch/*`)
 * **Rute:** `/watch/movie/{id}`, `/watch/tv/{id}/{season}/{episode}`, `/watch/anime/{id}/{episode}`.

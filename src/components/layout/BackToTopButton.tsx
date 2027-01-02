@@ -32,7 +32,7 @@ export function BackToTopButton() {
       onClick={handleClick}
       aria-label={locale === "id" ? "Kembali ke atas" : "Back to top"}
       className={cn(
-        "liquid-glass fixed bottom-[calc(env(safe-area-inset-bottom)+4.75rem)] right-3 z-40 inline-flex h-10 w-10 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-medium text-[#FAFAFA] transition-all duration-200 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:bottom-6 sm:right-6 sm:w-auto sm:px-3.5",
+        "liquid-glass fixed bottom-[calc(env(safe-area-inset-bottom)+6.5rem)] right-3 z-40 inline-flex h-10 w-10 cursor-pointer items-center justify-center gap-1.5 rounded-full text-xs font-medium text-[#FAFAFA] transition-all duration-200 hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:right-6 sm:w-auto sm:px-3.5 lg:bottom-6",
         visible
           ? "translate-y-0 opacity-100"
           : "pointer-events-none translate-y-3 opacity-0"

@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { CatalogPage, getCatalog } from "../catalog";
+import { CatalogWall } from "@/components/media/CatalogWall";
+import { getCatalog } from "../catalog";
 import { pageHead } from "../page";
 
 export const Route = createFileRoute("/tv")({
@@ -13,5 +14,5 @@ export const Route = createFileRoute("/tv")({
 });
 
 function TvPage() {
-  return <CatalogPage {...Route.useLoaderData()} />;
+  return <CatalogWall {...Route.useLoaderData()} />;
 }

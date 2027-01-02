@@ -154,10 +154,11 @@ export interface AiringScheduleItem {
   idMal: number | null;
   episode: number;
   airingAt: number;
-  timeUntilAiring: number;
   title: string;
   posterUrl: string | null;
+  bannerUrl: string | null;
   rating: number;
+  popularity: number;
 }
 
 export interface MyListItem {

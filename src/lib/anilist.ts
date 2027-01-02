@@ -7,6 +7,7 @@ import {
   storeKey,
 } from "@/lib/anilist-store";
 import { getCached, setCached } from "@/lib/memory-cache";
+import { startOfLocalDay } from "@/lib/week-schedule";
 import type {
   AiringScheduleItem,
   AnimeDetail,
@@ -328,23 +329,32 @@ export async function getAnimeMovies(perPage = 18): Promise<MediaItem[]> {
   return (data?.Page?.media || []).map(mapAniListMedia);
 }
 
-const AIRING_QUERY = `
-query GetAiringSchedule($start: Int!, $end: Int!, $page: Int = 1) {
-  Page(page: $page, perPage: 40) {
+// Satu minggu berisi sekitar 100-200 episode dan AniList memberi paling banyak 50 per halaman,
+// jadi empat halaman diminta sekaligus dalam satu permintaan.
+const WEEK_PAGES = [1, 2, 3, 4];
+const WEEK_SCHEDULE_QUERY = `
+query GetWeekSchedule($start: Int!, $end: Int!) {
+${WEEK_PAGES.map(
+  (page) => `  p${page}: Page(page: ${page}, perPage: 50) {
     airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
-      episode
-      airingAt
-      timeUntilAiring
-      media {
-        id
-        idMal
-        title { romaji english }
-        coverImage { large extraLarge }
-        bannerImage
-        averageScore
-        isAdult
-      }
+      ...AiringFields
     }
+  }`
+).join("\n")}
+}
+
+fragment AiringFields on AiringSchedule {
+  episode
+  airingAt
+  media {
+    id
+    idMal
+    title { romaji english }
+    coverImage { large extraLarge }
+    bannerImage
+    averageScore
+    popularity
+    isAdult
   }
 }
 `;
@@ -352,8 +362,7 @@ query GetAiringSchedule($start: Int!, $end: Int!, $page: Int = 1) {
 interface RawAiringScheduleNode {
   episode: number;
   airingAt: number;
-  timeUntilAiring: number;
-  media: RawAniListMedia | null;
+  media: (RawAniListMedia & { popularity?: number | null }) | null;
 }
 
 function mapAiringScheduleNodes(
@@ -368,24 +377,33 @@ function mapAiringScheduleNodes(
         idMal: m.idMal ?? null,
         episode: item.episode,
         airingAt: item.airingAt,
-        timeUntilAiring: item.timeUntilAiring,
         title: m.title?.english || m.title?.romaji || "Untitled",
         posterUrl:
           m.coverImage?.extraLarge || m.coverImage?.large || m.bannerImage || null,
+        bannerUrl: m.bannerImage || null,
         rating: m.averageScore ? Number((m.averageScore / 10).toFixed(1)) : 0,
+        popularity: m.popularity ?? 0,
       };
     });
 }
 
-export async function getAiringSchedule(): Promise<AiringScheduleItem[]> {
-  // Round to 30-minute windows so queries are cacheable across requests
-  const nowSec = Math.floor(Date.now() / 1000 / 1800) * 1800;
-  const endSec = nowSec + 86400 * 2;
-  const data = await fetchAniList<{
-    Page?: { airingSchedules?: RawAiringScheduleNode[] };
-  }>(AIRING_QUERY, { start: nowSec, end: endSec, page: 1 }, 1800);
-
-  return mapAiringScheduleNodes(data?.Page?.airingSchedules);
+/** Jadwal tujuh hari sejak tengah malam lokal. Mengembalikan null saat AniList gagal. */
+export async function getWeekSchedule(): Promise<AiringScheduleItem[] | null> {
+  const now = new Date();
+  const data = await fetchAniList<
+    Record<string, { airingSchedules?: RawAiringScheduleNode[] } | null>
+  >(
+    WEEK_SCHEDULE_QUERY,
+    {
+      start: startOfLocalDay(now).getTime() / 1000 - 1,
+      end: startOfLocalDay(now, 7).getTime() / 1000,
+    },
+    1800
+  );
+  if (!data) return null;
+  return WEEK_PAGES.flatMap((page) =>
+    mapAiringScheduleNodes(data[`p${page}`]?.airingSchedules)
+  );
 }
 
 const STUDIO_QUERY = `
@@ -710,26 +728,10 @@ export async function getAnimePreview(id: number): Promise<PreviewDetailResponse
 }
 
 const ANIME_HUB_CORE_QUERY = `
-query GetAnimeHubCore($seasonYear: Int!, $start: Int!, $end: Int!) {
+query GetAnimeHubCore($seasonYear: Int!) {
   trending: Page(page: 1, perPage: 12) {
     media(type: ANIME, sort: [TRENDING_DESC], isAdult: false) {
       ...HubMediaFields
-    }
-  }
-  airing: Page(page: 1, perPage: 40) {
-    airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
-      episode
-      airingAt
-      timeUntilAiring
-      media {
-        id
-        idMal
-        title { romaji english }
-        coverImage { large extraLarge }
-        bannerImage
-        averageScore
-        isAdult
-      }
     }
   }
   winter: Page(page: 1, perPage: 12) {
@@ -783,7 +785,6 @@ fragment HubMediaFields on Media {
 
 export interface AnimeHubData {
   trendingAnime: MediaItem[];
-  airingToday: AiringScheduleItem[];
   seasonalByTab: Record<AnimeSeason, MediaItem[]>;
   topAllTime: MediaItem[];
   animeMovies: MediaItem[];
@@ -794,19 +795,15 @@ export async function getAnimeHubData(
   seasonYear: number,
   studios: readonly string[]
 ): Promise<AnimeHubData> {
-  const nowSec = Math.floor(Date.now() / 1000 / 1800) * 1800;
-  const endSec = nowSec + 86400 * 2;
-
   const coreData = await fetchAniList<{
     trending?: { media?: RawAniListMedia[] };
-    airing?: { airingSchedules?: RawAiringScheduleNode[] };
     winter?: { media?: RawAniListMedia[] };
     spring?: { media?: RawAniListMedia[] };
     summer?: { media?: RawAniListMedia[] };
     fall?: { media?: RawAniListMedia[] };
     topAllTime?: { media?: RawAniListMedia[] };
     movies?: { media?: RawAniListMedia[] };
-  }>(ANIME_HUB_CORE_QUERY, { seasonYear, start: nowSec, end: endSec }, 3600);
+  }>(ANIME_HUB_CORE_QUERY, { seasonYear }, 3600);
 
   const studioVarDecls = studios.map((_, idx) => `$s${idx}: String!`).join(", ");
   const studioFields = studios
@@ -857,7 +854,6 @@ export async function getAnimeHubData(
 
   return {
     trendingAnime: (coreData?.trending?.media || []).map(mapAniListMedia),
-    airingToday: mapAiringScheduleNodes(coreData?.airing?.airingSchedules),
     seasonalByTab: {
       WINTER: (coreData?.winter?.media || []).map(mapAniListMedia),
       SPRING: (coreData?.spring?.media || []).map(mapAniListMedia),
@@ -868,4 +864,20 @@ export async function getAnimeHubData(
     animeMovies: (coreData?.movies?.media || []).map(mapAniListMedia),
     studioMap,
   };
+}
+
+/** Animasi Jepang populer dari TMDB, hanya diminta saat AniList gagal. Tidak pernah melempar galat. */
+export async function getBackupAnime(): Promise<MediaItem[]> {
+  const url = "/api/discover?mediaType=tv&genre=16&country=JP&minRating=7";
+  const cached = getCached<MediaItem[]>(url);
+  if (cached) return cached;
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return [];
+    const { results = [] } = (await res.json()) as { results?: MediaItem[] };
+    if (results.length > 0) setCached(url, results, 3600);
+    return results;
+  } catch {
+    return [];
+  }
 }

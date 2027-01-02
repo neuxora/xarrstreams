@@ -37,7 +37,7 @@ const SheetContent = React.forwardRef<
         side === "left" &&
           "inset-y-0 left-0 h-full w-full sm:max-w-lg border-r p-6",
         side === "bottom" &&
-          "inset-x-0 bottom-0 max-h-[85vh] rounded-t-2xl border-t p-6",
+          "lg-sheet-bottom inset-x-0 bottom-0 max-h-[85vh] rounded-t-2xl border-t p-6",
         className
       )}
       {...props}

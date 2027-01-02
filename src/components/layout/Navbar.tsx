@@ -1,17 +1,6 @@
 import * as React from "react";
 import Link from "@/components/ui/link";
-import { usePathname } from "@/lib/navigation";
-import {
-  Bookmark,
-  Clapperboard,
-  Compass,
-  Download,
-  Home,
-  Search,
-  Settings,
-  SlidersHorizontal,
-  Tv,
-} from "lucide-react";
+import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -39,7 +28,7 @@ import {
 import { BackupControls } from "@/components/media/BackupControls";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { AvatarWithBorder } from "@/components/profile/AvatarWithBorder";
-import { LiquidDock } from "@/components/layout/LiquidDock";
+import { Dock } from "@/components/layout/Dock";
 import { getTierProgress } from "@/lib/gamification";
 import { MESSAGES } from "@/lib/i18n";
 import type { AppLocale, UserSettings } from "@/types/media";
@@ -51,17 +40,7 @@ interface BeforeInstallPromptEvent extends Event {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 }
 
-const NAV_ITEMS = [
-  { href: "/", key: "home", icon: Home },
-  { href: "/movies", key: "movies", icon: Clapperboard },
-  { href: "/tv", key: "tv", icon: Tv },
-  { href: "/anime", key: "anime", icon: Compass },
-  { href: "/discover", key: "discover", icon: SlidersHorizontal },
-  { href: "/my-list", key: "myList", icon: Bookmark },
-] as const;
-
 export function Navbar() {
-  const pathname = usePathname();
   const { locale, setLocale, t } = useI18n();
   const [localXp, setLocalXp] = React.useState(0);
   const [localBorder, setLocalBorder] = React.useState<string | null>(null);
@@ -125,132 +104,38 @@ export function Navbar() {
 
   return (
     <>
-      {/* Minimal floating top corners with soft top scrim for scroll legibility */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-50 flex items-center justify-between gap-2 bg-gradient-to-b from-[#09090B]/80 via-[#09090B]/30 to-transparent px-3 py-3 sm:px-8 sm:py-4">
+      {/* Logo saja, di tengah, ikut tergulir bersama halaman. Navigasi ada di dock. */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-[35] flex justify-center px-4 pt-4">
         <Link
           href="/"
-          className="liquid-glass pointer-events-auto inline-flex min-h-[42px] shrink-0 items-center gap-2 rounded-full px-3 py-1.5 transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:min-h-[44px] sm:gap-2.5 sm:px-3.5"
           aria-label="XarrStreams Home"
+          className="pointer-events-auto inline-flex min-h-11 items-center gap-2.5 rounded-xl px-2 font-display text-[27px] font-bold leading-none tracking-[-0.03em] text-[#FAFAFA] [text-shadow:0_1px_10px_rgb(0_0_0/0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF]"
         >
           <img
             src="/icon-192-transparent.png"
-            alt="XarrStreams"
-            width={24}
-            height={24}
-            className="h-6 w-6 rounded-md object-contain sm:h-6.5 sm:w-6.5"
+            alt=""
+            width={36}
+            height={36}
+            className="h-9 w-9 object-contain"
           />
-          <span className="font-display text-sm font-semibold tracking-tight text-[#FAFAFA]">
-            XarrStreams
-          </span>
+          XarrStreams
         </Link>
-
-        <div className="pointer-events-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {installPrompt && (
-            <button
-              type="button"
-              onClick={() => void handleInstallApp()}
-              aria-label={t.nav.installApp}
-              className="inline-flex min-h-[42px] items-center gap-1.5 rounded-full bg-[#F7F4EF] px-3 py-2 text-xs font-semibold text-[#09090B] shadow-lg transition-colors hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:px-3.5"
-            >
-              <Download className="h-3.5 w-3.5" strokeWidth={1.75} />
-              <span className="hidden sm:inline">{t.nav.installApp}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={openSearch}
-            aria-label={t.nav.openSearchLabel}
-            className="liquid-glass inline-flex min-h-[42px] items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-[#FAFAFA] transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:gap-2.5 sm:px-4"
-          >
-            <Search className="h-4 w-4 text-[#A1A1AA]" strokeWidth={1.75} />
-            <span className="hidden text-[#A1A1AA] sm:inline">
-              {t.nav.search}
-            </span>
-            <kbd className="hidden rounded bg-white/10 px-2 py-0.5 font-mono text-[10px] tracking-[0.18em] text-[#FAFAFA] sm:inline-block">
-              ⌘K
-            </kbd>
-          </button>
-
-          <Link
-            href="/profile"
-            aria-label={t.profile.profileTitle}
-            className="liquid-glass inline-flex h-[42px] w-[42px] items-center justify-center gap-2 rounded-full p-0 text-xs font-medium text-[#FAFAFA] transition-colors hover:brightness-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:h-auto sm:min-h-[44px] sm:w-auto sm:px-3 sm:py-1.5"
-          >
-            <AvatarWithBorder
-              tierColor={navTier.tier.color}
-              borderId={localBorder}
-              size="xs"
-            />
-            <span className="hidden tabular-nums sm:inline">
-              {`Lv.${navTier.level}`}
-            </span>
-          </Link>
-        </div>
       </header>
 
-      {/* Floating Bottom Pill Dock (NO 3-line hamburger menu) */}
-      <nav
-        aria-label="Primary navigation"
-        className="fixed bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-1/2 z-40 w-max max-w-[calc(100vw-0.75rem)] -translate-x-1/2 sm:bottom-4"
-      >
-        <LiquidDock
-          activeIndex={NAV_ITEMS.findIndex((item) =>
-            item.href === "/" ? pathname === "/" : pathname.startsWith(item.href)
-          )}
-        >
-          {NAV_ITEMS.map((item, idx) => {
-            const Icon = item.icon;
-            const label = t.nav[item.key];
-            const active =
-              item.href === "/"
-                ? pathname === "/"
-                : pathname.startsWith(item.href);
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                data-dock-index={idx}
-                aria-label={label}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative z-10 inline-flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] sm:min-h-[44px] sm:min-w-[44px] sm:px-3",
-                  active
-                    ? "text-[#09090B]"
-                    : "text-[#A1A1AA] hover:text-[#FAFAFA]"
-                )}
-              >
-                <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                <span className="hidden md:inline">{label}</span>
-              </Link>
-            );
-          })}
-
-          <div
-            aria-hidden="true"
-            className="relative z-10 mx-0.5 h-4 w-px shrink-0 bg-white/15 sm:h-5"
+      <Dock
+        avatar={
+          <AvatarWithBorder
+            tierColor={navTier.tier.color}
+            borderId={localBorder}
+            size="xs"
+            className="h-7 w-7 shrink-0"
           />
-
-          <button
-            type="button"
-            onClick={openSearch}
-            aria-label={t.nav.openSearchLabel}
-            className="relative z-10 inline-flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-white/[0.08] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:min-w-[44px]"
-          >
-            <Search className="h-4 w-4" strokeWidth={1.75} />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            aria-label={t.nav.settingsLabel}
-            className="relative z-10 inline-flex min-h-[44px] min-w-[40px] shrink-0 items-center justify-center rounded-full text-[#A1A1AA] transition-colors hover:bg-white/[0.08] hover:text-[#FAFAFA] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F7F4EF] cursor-pointer sm:min-h-[44px] sm:min-w-[44px]"
-          >
-            <Settings className="h-4 w-4" strokeWidth={1.75} />
-          </button>
-        </LiquidDock>
-      </nav>
+        }
+        level={navTier.level}
+        onSearch={openSearch}
+        onSettings={() => setSettingsOpen(true)}
+        onInstall={installPrompt ? () => void handleInstallApp() : undefined}
+      />
 
       <Dialog open={settingsOpen} onOpenChange={setSettingsOpen}>
         <DialogContent>

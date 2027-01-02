@@ -14,6 +14,18 @@
   --warm-white: #f7f4ef;
 }
 
+@theme {
+  /* Cepat di awal, mendarat lembut */
+  --ease-land: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Lewat sedikit dari tujuan, lalu diam */
+  --ease-spring: linear(
+    0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017,
+    1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%,
+    1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%,
+    0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1
+  );
+}
+
 @layer base {
   html {
     color-scheme: dark;
@@ -78,56 +90,6 @@
     inset 1px 1px 0 rgba(255, 255, 255, 0.42),
     inset -1px -1px 0 rgba(255, 255, 255, 0.12),
     0 20px 48px -12px rgba(0, 0, 0, 0.85);
-}
-
-.liquid-dock-track {
-  position: relative;
-  transform: translate3d(var(--panel-offset, 0px), 0, 0)
-    scale(var(--panel-scale, 1));
-  transform-origin: center;
-  will-change: transform;
-  touch-action: pan-y;
-}
-
-.liquid-dock-glow {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: calc(0.18 + var(--ind-press, 0) * 0.65);
-  transition: opacity 180ms ease;
-  background: radial-gradient(
-    120px circle at var(--glow-x, 50%) 50%,
-    rgba(247, 244, 239, 0.24),
-    rgba(0, 136, 255, 0.08) 45%,
-    transparent 72%
-  );
-}
-
-.liquid-dock-indicator {
-  position: absolute;
-  top: 4px;
-  bottom: 4px;
-  left: 0;
-  border-radius: 9999px;
-  pointer-events: none;
-  background: #f7f4ef;
-  transform: translate3d(var(--ind-x, 4px), 0, 0)
-    scale(var(--ind-sx, 1), var(--ind-sy, 1));
-  transform-origin: center;
-  will-change: transform, box-shadow;
-  box-shadow:
-    inset 1px 1px 0 rgba(255, 255, 255, 0.9),
-    inset -1px -1px 0 rgba(0, 0, 0, 0.08),
-    inset 2px 0 6px rgba(255, 70, 90, calc(var(--ind-press, 0) * 0.35)),
-    inset -2px 0 6px rgba(0, 136, 255, calc(var(--ind-press, 0) * 0.38)),
-    0 6px 18px rgba(0, 0, 0, 0.38);
-}
-
-.liquid-dock-indicator[data-pressing="true"] {
-  background: rgba(247, 244, 239, 0.88);
-  backdrop-filter: url(#lg-lens-pill) blur(4px) saturate(160%);
-  -webkit-backdrop-filter: blur(8px) saturate(160%);
 }
 
 .liquid-glass-subtle {
@@ -237,6 +199,18 @@
   }
 }
 
+@keyframes lg-sheet-bottom-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes lg-sheet-bottom-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+
 @keyframes lg-sheet-right-out {
   from {
     opacity: 1;
@@ -278,6 +252,14 @@
   animation: lg-sheet-right-in 280ms cubic-bezier(0.22, 1.12, 0.36, 1) forwards;
 }
 
+.lg-sheet-bottom[data-state="open"] {
+  animation: lg-sheet-bottom-in 420ms var(--ease-land);
+}
+
+.lg-sheet-bottom[data-state="closed"] {
+  animation: lg-sheet-bottom-out 200ms ease-in forwards;
+}
+
 .lg-sheet-right[data-state="closed"] {
   animation: lg-sheet-right-out 180ms ease-in forwards;
 }
@@ -286,7 +268,8 @@
   .lg-overlay[data-state],
   .lg-popover[data-state],
   .lg-dialog[data-state],
-  .lg-sheet-right[data-state] {
+  .lg-sheet-right[data-state],
+  .lg-sheet-bottom[data-state] {
     animation: none;
   }
 }
@@ -368,22 +351,437 @@
   }
 }
 
-@keyframes border-beam-spin {
-  0% {
-    transform: rotate(0deg);
+/* Jelajah: kalimat pilihan di atas rak poster 3D. */
+.discover-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100svh;
+  min-height: 600px;
+  padding: 82px 0 118px;
+  overflow: clip;
+}
+
+.discover-backdrop {
+  position: absolute;
+  inset: 0;
+}
+
+.discover-backdrop img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.discover-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#000c, #0006 32%, #0007 55%, #09090be6 82%, #09090b);
+}
+
+.discover-sentence {
+  position: relative;
+  z-index: 10;
+  padding: 0 20px;
+  text-align: center;
+  text-wrap: balance;
+  font: 700 clamp(26px, 3vw, 46px) / 1.25 var(--font-display), sans-serif;
+  letter-spacing: -0.035em;
+  color: #fafafa;
+}
+
+.sentence-word {
+  display: inline-block;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  border-bottom: 3px solid #e11d48;
+  transition: border-color 200ms;
+}
+
+.sentence-word:hover,
+.sentence-word[data-state="open"] {
+  border-color: #f7f4ef;
+}
+
+.sentence-word:focus-visible {
+  outline: 2px solid #f7f4ef;
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.word-menu {
+  z-index: 140;
+  min-width: 210px;
+  max-height: var(--radix-select-content-available-height);
+  overflow: hidden;
+  border: 1px solid #ffffff26;
+  border-radius: 18px;
+  background: #1b1b21;
+  box-shadow: 0 20px 50px #000a;
+  transform-origin: var(--radix-select-content-transform-origin);
+}
+
+.catalog-side {
+  position: sticky;
+  /* Ruang untuk logo ikut tergulir; yang menempel hanya genre dan filter. */
+  top: -60px;
+  z-index: 30;
+  background: #09090b;
+  padding-top: 64px;
+}
+
+.catalog-genres,
+.catalog-filters {
+  display: flex;
+  overflow: auto hidden;
+  padding: 0 16px;
+}
+
+.catalog-genres {
+  gap: 20px;
+}
+
+.catalog-genres button {
+  flex: none;
+  min-height: 44px;
+  font: 700 27px/1.1 var(--font-display);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  text-align: left;
+  color: #85858f;
+  cursor: pointer;
+  transition: translate 450ms var(--ease-land);
+}
+
+.catalog-genres button:hover,
+.catalog-genres [aria-pressed="true"] {
+  color: #fafafa;
+}
+
+.catalog-filters {
+  gap: 18px;
+}
+
+.catalog-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: #fafafa;
+  cursor: pointer;
+}
+
+.catalog-row-label {
+  display: none;
+}
+
+.catalog-genres button:focus-visible,
+.catalog-row:focus-visible {
+  outline: 2px solid #f7f4ef;
+  outline-offset: -2px;
+  border-radius: 8px;
+}
+
+.catalog-wall {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 8px 12px 0;
+}
+
+.catalog-poster {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #1e1e24;
+  cursor: pointer;
+}
+
+.catalog-poster:focus-visible {
+  outline: 2px solid #f7f4ef;
+  outline-offset: 2px;
+}
+
+.catalog-poster img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: scale 500ms var(--ease-land);
+}
+
+.catalog-caption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 44px 12px 12px;
+  background: linear-gradient(#0000, #000d);
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+  color: #fafafa;
+  translate: 0 101%;
+  transition: translate 350ms var(--ease-land);
+}
+
+.catalog-caption small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #d4d4d8;
+}
+
+.catalog-poster:focus-visible .catalog-caption {
+  translate: 0 0;
+}
+
+@media (hover: hover) {
+  .catalog-poster:hover .catalog-caption {
+    translate: 0 0;
   }
-  100% {
-    transform: rotate(360deg);
+
+  .catalog-poster:hover img {
+    scale: 1.06;
   }
 }
 
-.border-beam-ring {
-  animation: border-beam-spin 6s linear infinite;
+@media (min-width: 640px) {
+  .catalog-wall {
+    grid-template-columns: repeat(auto-fill, minmax(clamp(150px, 13.2vw, 230px), 1fr));
+    gap: 8px;
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .border-beam-ring {
-    animation: none;
+@media (min-width: 1024px) {
+  .catalog {
+    display: grid;
+    grid-template-columns: clamp(250px, 21vw, 360px) minmax(0, 1fr);
+    gap: 28px;
+    padding: 0 24px 0 32px;
+  }
+
+  .catalog-side {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    top: 0;
+    height: 100svh;
+    padding: 76px 0 96px;
+  }
+
+  /* Tulisan tetap besar; di layar pendek sisanya digulir dan memudar di tepi bawah. */
+  .catalog-genres {
+    --row: clamp(39px, calc(100cqh / var(--n)), 48px);
+    container-type: size;
+    flex: 1;
+    display: block;
+    overflow: hidden auto;
+    padding: 0 0 28px;
+    mask-image: linear-gradient(#000 calc(100% - 40px), #0000);
+  }
+
+  .catalog-genres button {
+    display: block;
+    width: 100%;
+    min-height: var(--row);
+    font-size: min(calc(var(--row) * 0.86), 2.2vw);
+  }
+
+  .catalog-genres [aria-pressed="true"] {
+    translate: 14px 0;
+  }
+
+  .catalog-filters {
+    display: block;
+    padding: 0;
+  }
+
+  .catalog-row {
+    width: 100%;
+    min-height: 40px;
+    font-size: 14px;
+  }
+
+  .catalog-row-label {
+    display: block;
+    margin-right: auto;
+    font-weight: 500;
+    color: #a1a1aa;
+  }
+
+  .catalog-wall {
+    padding: 0;
+  }
+}
+
+/* Dari lebar ini dock tidak lagi menyentuh kolom kiri. */
+@media (min-width: 1280px) {
+  .catalog-side {
+    padding-bottom: 24px;
+  }
+}
+
+@media (min-width: 1024px) and (pointer: coarse) {
+  .catalog-genres {
+    --row: 44px;
+  }
+
+  .catalog-row {
+    min-height: 44px;
+  }
+}
+
+.reel {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  margin: 22px 0 26px;
+  container-type: size;
+  overflow-x: clip;
+  perspective: 1300px;
+  touch-action: pan-y pinch-zoom;
+  cursor: grab;
+  user-select: none;
+}
+
+.reel:active {
+  cursor: grabbing;
+}
+
+.reel:focus-visible {
+  outline: none;
+}
+
+.reel:focus-visible .reel-poster {
+  outline: 3px solid #f7f4ef;
+  outline-offset: -3px;
+}
+
+.reel-track {
+  /* Lintasan dan kotaknya ada di depan poster yang mundur; hanya poster yang menerima klik. */
+  pointer-events: none;
+  --poster-h: min(100cqh, 520px);
+  --poster-w: calc(var(--poster-h) * 2 / 3);
+  --reel-step: calc(var(--poster-w) * 0.62);
+  display: flex;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+
+.reel-slot {
+  position: relative;
+  flex: 0 0 var(--reel-step);
+  transform-style: preserve-3d;
+}
+
+.reel-poster {
+  position: absolute;
+  pointer-events: auto;
+  left: 50%;
+  top: 50%;
+  width: var(--poster-w);
+  height: var(--poster-h);
+  overflow: hidden;
+  border-radius: 16px;
+  background: #1e1e24;
+  box-shadow: 0 24px 50px #000a;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .discover-stage {
+    padding-top: 72px;
+  }
+
+  .discover-sentence {
+    padding: 0 12px;
+    font-size: 25px;
+  }
+
+  .sentence-word {
+    min-height: 40px;
+  }
+}
+
+/* Gerakan halaman: selalu opacity penuh supaya teks terbaca di setiap frame. */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-grow {
+    animation: hero-grow 900ms var(--ease-land);
+  }
+
+  .rise-in {
+    animation: rise-in 700ms var(--ease-land);
+  }
+
+  .deal-in {
+    animation: deal-in 520ms var(--ease-land) backwards;
+    animation-delay: calc(var(--i, 0) * 22ms);
+  }
+
+  .stage-open {
+    animation: stage-open 800ms var(--ease-land);
+  }
+
+  .word-menu {
+    animation: word-menu 320ms var(--ease-land);
+  }
+
+  .reel-poster {
+    animation: reel-rise 700ms var(--ease-land) backwards;
+    animation-delay: calc(var(--i, 0) * 50ms);
+  }
+}
+
+@keyframes hero-grow {
+  from {
+    clip-path: var(--hero-from);
+  }
+  to {
+    clip-path: inset(0 round 0);
+  }
+}
+
+@keyframes stage-open {
+  from {
+    clip-path: inset(22% 38% 30% round 20px);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes word-menu {
+  from {
+    transform: scale(0.5, 0.2);
+  }
+}
+
+@keyframes reel-rise {
+  from {
+    translate: 0 75vh;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    transform: translateY(28px);
+  }
+}
+
+@keyframes deal-in {
+  from {
+    transform: translateY(36px) scale(0.92);
   }
 }
 
@@ -433,4 +831,266 @@ body,
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/* Dock: bar kaca bening dengan tetes merah di halaman yang terbuka.
+   Bentuk bar dan gerak tetes diatur `dock-glass.ts`. */
+.dock-slot {
+  position: fixed;
+  z-index: 40;
+  inset: auto 0 max(1.25rem, env(safe-area-inset-bottom));
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+  transition: translate 420ms var(--ease-spring);
+}
+
+.dock-slot[data-away] {
+  visibility: hidden;
+  translate: 0 calc(100% + 4rem);
+  transition:
+    translate 200ms ease-in,
+    visibility 0s 200ms;
+}
+
+.page-dock {
+  --up: -20.8px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  height: 4rem;
+  padding: 0 1rem;
+  color: #fafafa;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  pointer-events: auto;
+}
+
+.dock-pane,
+.dock-drop,
+.dock-light {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.dock-pane {
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  border-radius: 1rem;
+  background: rgb(12 12 16 / 0.42);
+  backdrop-filter: blur(7px) saturate(1.7);
+}
+
+.dock-drop {
+  z-index: -1;
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border-radius: 50%;
+  background: rgb(225 29 72 / 0.9);
+  backdrop-filter: blur(2px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 1px rgb(255 255 255 / 0.6),
+    inset 0 0 0 1px rgb(255 255 255 / 0.2),
+    0 4px 10px -4px rgb(0 0 0 / 0.67);
+}
+
+.page-dock[data-bends] .dock-pane {
+  backdrop-filter: blur(7px) url(#dock-bend-bar) saturate(1.7);
+}
+
+.page-dock[data-bends] .dock-drop {
+  backdrop-filter: url(#dock-bend-drop) saturate(1.6);
+}
+
+.page-dock:not([data-drop]) .dock-drop {
+  display: none;
+}
+
+.dock-light {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+
+.dock-shade {
+  z-index: -3;
+}
+
+.dock-shade > path {
+  fill: rgb(0 0 0 / 0.5);
+}
+
+.dock-rim {
+  z-index: -1;
+}
+
+.dock-go {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.25rem;
+  width: 84px;
+  height: 100%;
+  white-space: nowrap;
+  text-shadow: 0 1px 4px rgb(0 0 0 / 0.67);
+  cursor: pointer;
+}
+
+.dock-more {
+  display: none;
+}
+
+.dock-aid {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  cursor: pointer;
+}
+
+.dock-rule {
+  width: 1px;
+  height: 1.5rem;
+  margin: 0 0.375rem;
+  background: rgb(255 255 255 / 0.3);
+}
+
+:is(.dock-go, .dock-aid, .dock-panel > *) > svg {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+:is(.dock-go, .dock-aid) > svg {
+  transition: translate 480ms var(--ease-spring);
+}
+
+@media (hover: hover) {
+  :is(.dock-go, .dock-aid):hover > svg {
+    translate: 0 -2px;
+  }
+}
+
+.dock-go[data-on] > svg {
+  translate: 0 var(--up);
+}
+
+.page-dock :focus-visible {
+  outline: 2px solid #f7f4ef;
+  outline-offset: -4px;
+  border-radius: 0.75rem;
+}
+
+/* Tumbuh dari tombol yang membukanya. Tepi kanannya sejajar dengan tepi kanan bar. */
+.dock-panel {
+  position: fixed;
+  inset: auto calc(50% - 20rem) calc(max(1.25rem, env(safe-area-inset-bottom)) + 5rem) auto;
+  width: 16rem;
+  padding: 0.375rem;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 1rem;
+  background: rgb(17 17 21 / 0.85);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.6);
+  color: #fafafa;
+  transform-origin: calc(100% - 2.25rem) calc(100% + 1.5rem);
+  pointer-events: auto;
+}
+
+.dock-panel > * {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: 0.625rem;
+  font-size: 0.9375rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dock-panel > [data-phone] {
+  display: none;
+}
+
+.dock-panel > :is(:hover, [aria-current]) {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.dock-panel > :focus-visible {
+  outline: 2px solid #f7f4ef;
+  outline-offset: -2px;
+}
+
+@media (max-width: 800px) {
+  .dock-slot {
+    inset: auto 0.75rem max(0.75rem, env(safe-area-inset-bottom));
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page-dock {
+    --up: -19.4px;
+    width: 100%;
+    height: 3.75rem;
+    padding: 0 0.625rem;
+    font-size: 0.6875rem;
+  }
+
+  .dock-go {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .dock-more {
+    display: grid;
+  }
+
+  .dock-aid,
+  .dock-rule,
+  .dock-go[data-tucked] {
+    display: none;
+  }
+
+  .dock-panel {
+    inset: auto 0.75rem calc(max(0.75rem, env(safe-area-inset-bottom)) + 5.25rem) auto;
+  }
+
+  .dock-panel > [data-phone] {
+    display: flex;
+  }
+}
+
+@keyframes dock-panel {
+  from {
+    scale: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dock-panel:popover-open {
+    animation: dock-panel 320ms var(--ease-land);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock-slot,
+  .dock-slot[data-away],
+  :is(.dock-go, .dock-aid) > svg {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .dock-pane,
+  .dock-panel {
+    background: #111115;
+  }
 }

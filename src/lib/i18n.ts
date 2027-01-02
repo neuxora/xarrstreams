@@ -11,7 +11,9 @@ export interface Messages {
     search: string;
     installApp: string;
     openSearchLabel: string;
-    settingsLabel: string;
+    more: string;
+    settings: string;
+    profileMenu: string;
   };
   settings: {
     title: string;
@@ -89,11 +91,15 @@ export interface Messages {
     shelfTitles: Record<string, string>;
   };
   anime: {
-    airingToday: string;
+    scheduleTitle: string;
+    scheduleLoading: string;
+    scheduleFailed: string;
     today: string;
-    tomorrow: string;
-    liveSchedule: string;
     noSchedule: string;
+    aired: string;
+    showAllDay: string;
+    save: string;
+    saved: string;
     seasonalTitle: string;
     allFormats: string;
     tvSeries: string;
@@ -120,17 +126,13 @@ export interface Messages {
     noStudioTitles: string;
   };
   catalog: {
-    moviesTitle: string;
-    moviesDesc: string;
-    tvTitle: string;
-    tvDesc: string;
     discoverTitle: string;
-    discoverDesc: string;
     releaseCalendar: string;
     moviesTab: string;
     tvTab: string;
     allGenres: string;
     allYears: string;
+    allCountries: string;
     anyRating: string;
     rating6: string;
     rating7: string;
@@ -139,6 +141,28 @@ export interface Messages {
     highestRated: string;
     newestReleases: string;
     emptyMessage: string;
+    searchPlaceholder: string;
+    reelLabel: string;
+    seeAll: string;
+    resultsFor: string;
+    clearSearch: string;
+    slotType: string;
+    slotGenre: string;
+    slotCountry: string;
+    slotSort: string;
+    slotYear: string;
+    slotRating: string;
+    wordMovie: string;
+    wordTv: string;
+    wordAnyGenre: string;
+    wordAnyCountry: string;
+    wordPopular: string;
+    wordTopRated: string;
+    wordNewest: string;
+    wordThisSeason: string;
+    animeThisSeason: string;
+    wallEmpty: string;
+    wallFailed: string;
   };
   watch: {
     prevEp: string;
@@ -311,7 +335,9 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       search: "Cari",
       installApp: "Pasang App",
       openSearchLabel: "Buka pencarian cepat",
-      settingsLabel: "Pengaturan pemutar & bahasa",
+      more: "Lainnya",
+      settings: "Pengaturan",
+      profileMenu: "Profil dan pengaturan",
     },
     settings: {
       title: "Pengaturan Pemutar & Tampilan",
@@ -413,11 +439,16 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       },
     },
     anime: {
-      airingToday: "Tayang Hari Ini",
-      today: "Hari Ini",
-      tomorrow: "Besok",
-      liveSchedule: "Jadwal Langsung AniList",
-      noSchedule: "Belum ada jadwal tayang untuk hari ini.",
+      scheduleTitle: "Jadwal Anime Minggu Ini",
+      scheduleLoading: "Memuat jadwal tayang",
+      scheduleFailed:
+        "Jadwal tayang belum bisa dimuat karena AniList sedang membatasi permintaan. Tunggu sekitar satu menit, lalu coba lagi.",
+      today: "Hari ini",
+      noSchedule: "Tidak ada episode yang dijadwalkan di hari ini. Pilih hari lain.",
+      aired: "Sudah tayang",
+      showAllDay: "Tampilkan semua episode",
+      save: "Simpan",
+      saved: "Tersimpan",
       seasonalTitle: "Anime Musiman",
       allFormats: "Semua Format",
       tvSeries: "Serial TV",
@@ -444,20 +475,13 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       noStudioTitles: "Belum ada judul ditemukan untuk studio ini.",
     },
     catalog: {
-      moviesTitle: "Film",
-      moviesDesc:
-        "Saring film layar lebar berdasarkan genre, tahun rilis, dan rating penonton.",
-      tvTitle: "Serial TV",
-      tvDesc:
-        "Jelajahi musim terbaru, miniseri, dan drama serial favorit.",
       discoverTitle: "Jelajah",
-      discoverDesc:
-        "Gabungkan format media, genre, tahun rilis, dan batas rating.",
       releaseCalendar: "Kalender Rilis",
       moviesTab: "Film",
       tvTab: "Serial TV",
       allGenres: "Semua Genre",
       allYears: "Semua Tahun",
+      allCountries: "Semua Negara",
       anyRating: "Semua Rating",
       rating6: "Rating 6.0+",
       rating7: "Rating 7.0+",
@@ -467,6 +491,28 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       newestReleases: "Rilis Terbaru",
       emptyMessage:
         "Tidak ada judul yang cocok dengan filter ini. Coba longgarkan kriteria pencarian.",
+      searchPlaceholder: "Cari judul",
+      reelLabel: "Rak judul, putar dengan panah kiri dan kanan",
+      seeAll: "Lihat semua",
+      resultsFor: "Hasil untuk \"{query}\"",
+      clearSearch: "Hapus pencarian",
+      slotType: "Jenis tontonan",
+      slotGenre: "Genre",
+      slotCountry: "Negara",
+      slotSort: "Urutan",
+      slotYear: "Tahun rilis",
+      slotRating: "Rating minimum",
+      wordMovie: "film",
+      wordTv: "serial TV",
+      wordAnyGenre: "apa saja",
+      wordAnyCountry: "mana saja",
+      wordPopular: "paling populer",
+      wordTopRated: "ratingnya tertinggi",
+      wordNewest: "paling baru",
+      wordThisSeason: "tayang musim ini",
+      animeThisSeason: "anime yang tayang musim ini",
+      wallEmpty: "Tidak ada judul yang cocok. Ganti salah satu kata atau saringannya.",
+      wallFailed: "Judul belum bisa dimuat. Periksa koneksi, lalu coba lagi.",
     },
     watch: {
       prevEp: "Ep Sebelumnya",
@@ -646,7 +692,9 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       search: "Search",
       installApp: "Install App",
       openSearchLabel: "Open command search",
-      settingsLabel: "Player settings",
+      more: "More",
+      settings: "Settings",
+      profileMenu: "Profile and settings",
     },
     settings: {
       title: "Playback & Display Settings",
@@ -746,11 +794,16 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       },
     },
     anime: {
-      airingToday: "Airing Today",
+      scheduleTitle: "This Week in Anime",
+      scheduleLoading: "Loading the airing schedule",
+      scheduleFailed:
+        "The airing schedule could not be loaded because AniList is limiting requests. Wait about a minute, then try again.",
       today: "Today",
-      tomorrow: "Tomorrow",
-      liveSchedule: "Live AniList Schedule",
-      noSchedule: "No airing schedule for this day yet.",
+      noSchedule: "No episodes are scheduled on this day. Pick another day.",
+      aired: "Aired",
+      showAllDay: "Show all episodes",
+      save: "Save",
+      saved: "Saved",
       seasonalTitle: "Seasonal Anime",
       allFormats: "All Formats",
       tvSeries: "TV Series",
@@ -777,20 +830,13 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       noStudioTitles: "No titles found for this studio right now.",
     },
     catalog: {
-      moviesTitle: "Movies",
-      moviesDesc:
-        "Filter feature films by genre, release year, and viewer rating.",
-      tvTitle: "TV Shows",
-      tvDesc:
-        "Browse ongoing seasons, miniseries, and binge-worthy dramas.",
       discoverTitle: "Discover",
-      discoverDesc:
-        "Combine media format, genre, release year, and rating thresholds.",
       releaseCalendar: "Release Calendar",
       moviesTab: "Movies",
       tvTab: "TV Shows",
       allGenres: "All Genres",
       allYears: "All Years",
+      allCountries: "All Countries",
       anyRating: "Any Rating",
       rating6: "6.0+ Rating",
       rating7: "7.0+ Rating",
@@ -799,7 +845,29 @@ export const MESSAGES: Record<AppLocale, Messages> = {
       highestRated: "Highest Rated",
       newestReleases: "Newest Releases",
       emptyMessage:
-        "No titles matched the selected filters. Try widening your criteria or verifying your TMDB API key.",
+        "No titles match these filters. Try widening them.",
+      searchPlaceholder: "Search titles",
+      reelLabel: "Title reel, turn it with the left and right arrow keys",
+      seeAll: "See all",
+      resultsFor: "Results for \"{query}\"",
+      clearSearch: "Clear search",
+      slotType: "Type",
+      slotGenre: "Genre",
+      slotCountry: "Country",
+      slotSort: "Order",
+      slotYear: "Release year",
+      slotRating: "Minimum rating",
+      wordMovie: "movies",
+      wordTv: "TV shows",
+      wordAnyGenre: "any kind of",
+      wordAnyCountry: "anywhere",
+      wordPopular: "popular",
+      wordTopRated: "top rated",
+      wordNewest: "new",
+      wordThisSeason: "airing this season",
+      animeThisSeason: "anime airing this season",
+      wallEmpty: "No titles match. Change one of the words or filters.",
+      wallFailed: "Titles could not be loaded. Check your connection, then try again.",
     },
     watch: {
       prevEp: "Prev Ep",

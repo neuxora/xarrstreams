@@ -9,25 +9,24 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { AiringTodayCarousel } from "@/components/anime/AiringTodayCarousel";
+import { WeekSchedule } from "@/components/anime/WeekSchedule";
 import { HeroBanner } from "@/components/home/HeroBanner";
 import { MediaCarousel } from "@/components/home/MediaCarousel";
 import { useI18n } from "@/components/layout/LanguageProvider";
 import { MediaCard } from "@/components/media/MediaCard";
 import { InfiniteScrollSentinel } from "@/components/media/InfiniteScrollSentinel";
 import { QuickPreviewSheet } from "@/components/media/QuickPreviewSheet";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   getAnimeByStudioPage,
   getAnimeHubData,
+  getBackupAnime,
   getSeasonalAnimePage,
   type AnimeFormatFilter,
   type AnimeSeason,
   type AnimeSeasonSort,
 } from "@/lib/anilist";
-import { getCached, setCached } from "@/lib/memory-cache";
 import { cn } from "@/lib/utils";
-import type { AiringScheduleItem, MediaItem } from "@/types/media";
+import type { MediaItem } from "@/types/media";
 
 const TOP_STUDIOS = [
   "MAPPA",
@@ -117,22 +116,6 @@ const SEASONS: { value: AnimeSeason; label: string }[] = [
   { value: "FALL", label: "Fall" },
 ];
 
-/** Animasi Jepang populer dari TMDB, hanya diminta saat AniList gagal. Tidak pernah melempar galat. */
-async function getBackupAnime(): Promise<MediaItem[]> {
-  const url = "/api/discover?mediaType=tv&genre=16&country=JP&minRating=7";
-  const cached = getCached<MediaItem[]>(url);
-  if (cached) return cached;
-  try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    if (!res.ok) return [];
-    const { results = [] } = (await res.json()) as { results?: MediaItem[] };
-    if (results.length > 0) setCached(url, results, 3600);
-    return results;
-  } catch {
-    return [];
-  }
-}
-
 function AniListBusy({
   message,
   onRetry,
@@ -156,7 +139,6 @@ function AniListBusy({
 
 interface AnimeHubClientProps {
   initialTrending: MediaItem[];
-  airingToday: AiringScheduleItem[];
   initialSeason: AnimeSeason;
   initialYear: number;
   seasonalByTab: Record<AnimeSeason, MediaItem[]>;
@@ -167,7 +149,6 @@ interface AnimeHubClientProps {
 
 export function AnimeHubClient({
   initialTrending,
-  airingToday,
   initialSeason,
   initialYear,
   seasonalByTab,
@@ -178,7 +159,6 @@ export function AnimeHubClient({
   const { t } = useI18n();
   const [hubData, setHubData] = React.useState({
     trendingAnime: initialTrending,
-    airingToday,
     seasonalByTab,
     studioMap,
     topAllTime,
@@ -507,20 +487,14 @@ export function AnimeHubClient({
 
   return (
     <div className="space-y-10 pb-20">
-      {loadingFallback && hubData.trendingAnime.length === 0 ? (
-        <div
-          aria-busy="true"
-          aria-label="Loading Anime Hub spotlight"
-          className="relative h-[68vh] min-h-[500px] max-h-[680px] w-full overflow-hidden bg-[#09090B]"
-        >
-          <Skeleton className="h-full w-full rounded-none bg-[#121215]" />
-        </div>
-      ) : (
-        <HeroBanner items={hubData.trendingAnime.slice(0, 5)} />
-      )}
+      <WeekSchedule />
 
       <div className="space-y-12">
-        <AiringTodayCarousel items={hubData.airingToday} />
+        <MediaCarousel
+          title="Trending Anime"
+          items={hubData.trendingAnime}
+          loading={loadingFallback}
+        />
 
       {/* Seasonal Anime Tabs + Format/Sort/Year Controls */}
       <section className="space-y-5 px-4 sm:px-8">
@@ -643,6 +617,7 @@ export function AnimeHubClient({
               <TabsContent key={s.value} value={s.value}>
                 {isLoading ? (
                   <div
+                    role="status"
                     aria-busy="true"
                     aria-label={`Loading ${seasonLabel} ${selectedYear}`}
                     className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
@@ -768,6 +743,7 @@ export function AnimeHubClient({
         {studioLoading ||
         (loadingFallback && studioItems.length === 0 && selectedStudio === "MAPPA") ? (
           <div
+            role="status"
             aria-busy="true"
             aria-label={`Loading ${selectedStudio} catalog`}
             className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"

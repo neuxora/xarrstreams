@@ -732,7 +732,7 @@ export function WatchPageClient({
 
         {/* Desktop Split-Pane Sticky Episode Selector (TV & Anime) */}
         {!theaterMode && mediaType === "tv" && (
-          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-20">
+          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-6">
             <EpisodeSelector
               mode="tv"
               tvId={id}
@@ -750,7 +750,7 @@ export function WatchPageClient({
         )}
 
         {!theaterMode && mediaType === "anime" && !resolvedIsAnimeMovie && (
-          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-20">
+          <aside className="hidden min-w-0 lg:block lg:sticky lg:top-6">
             <EpisodeSelector
               mode="anime"
               animeId={id}

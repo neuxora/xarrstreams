@@ -6,7 +6,6 @@ import { cacheHeaders, pageHead } from "../page";
 // AniList memblokir Cloudflare Workers (403), jadi AnimeHubClient mengambil datanya dari browser.
 const EMPTY_HUB = {
   initialTrending: [],
-  airingToday: [],
   seasonalByTab: { WINTER: [], SPRING: [], SUMMER: [], FALL: [] },
   studioMap: {},
   topAllTime: [],

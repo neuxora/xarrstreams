@@ -12,6 +12,16 @@ async function expectNoSevereA11y(page: import("@playwright/test").Page) {
   expect(severe).toEqual([]);
 }
 
+/** Di ponsel sebagian isi dock ada di balik "More". Mengembalikan false di desktop. */
+async function openMore(page: import("@playwright/test").Page) {
+  const dock = page.getByRole("navigation", { name: "Primary navigation" });
+  await expect(dock.locator("[data-on]")).toBeVisible();
+  const more = dock.getByRole("button", { name: "More", exact: true });
+  if (!(await more.isVisible())) return false;
+  await more.click();
+  return true;
+}
+
 test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
   test("Home renders cleanly with Embla Carousel and zero critical/serious a11y violations", async ({
     page,
@@ -26,12 +36,51 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     page,
   }) => {
     await page.goto("/");
-    const searchBtn = page.getByRole("button", { name: /open command search/i });
-    await searchBtn.click();
+    if (await openMore(page)) {
+      await page.getByRole("button", { name: "Search", exact: true }).click();
+    } else {
+      await page.getByRole("button", { name: /open command search/i }).click();
+    }
     const input = page.getByPlaceholder(/search movies, tv shows, or anime/i);
     await expect(input).toBeVisible();
     await input.fill("Dune");
     await expect(input).toHaveValue("Dune");
+  });
+
+  test("Dock drop follows the open page; profile and settings stay reachable", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const dock = page.getByRole("navigation", { name: "Primary navigation" });
+    await expect(dock.locator("[data-on]")).toHaveText("Home");
+
+    await dock.getByRole("link", { name: "Movies" }).click();
+    await expect(page).toHaveURL(/\/movies/);
+    await expect(dock.locator("[data-on]")).toHaveText("Movies");
+    await expect(dock.locator("[aria-current=page]")).toHaveText("Movies");
+
+    const phone = await openMore(page);
+    await (phone ? page.locator("#dock-panel") : dock)
+      .getByRole("link", { name: "My List" })
+      .click();
+    await expect(page).toHaveURL(/\/my-list/);
+    await expect(dock.locator("[data-on]")).toHaveText(phone ? "More" : "My List");
+    await expect(page.locator("#dock-panel")).toBeHidden();
+
+    const openPanel = async () => {
+      if (!(await openMore(page))) {
+        await dock.getByRole("button", { name: "Profile and settings" }).click();
+      }
+    };
+    await openPanel();
+    await expectNoSevereA11y(page);
+    await page.getByRole("button", { name: "Settings", exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await openPanel();
+    await page.getByRole("link", { name: /viewer profile/i }).click();
+    await expect(page).toHaveURL(/\/profile/);
+    await expect(dock.locator("[data-on]")).toHaveCount(0);
   });
 
   test("Anime Hub (/anime) renders cleanly with zero severe a11y violations", async ({
@@ -40,21 +89,102 @@ test.describe("XarrStreams Smoke, Integration & Accessibility Audit", () => {
     await page.goto("/anime");
     await expect(page).toHaveTitle(/XarrStreams/i);
 
-    const airingHeading = page.getByRole("heading", { name: /airing today/i });
-    if (await airingHeading.isVisible()) {
-      await expect(
-        page.getByRole("button", { name: /^today/i })
-      ).toBeVisible();
-      const tomorrowBtn = page.getByRole("button", { name: /^tomorrow/i });
-      await expect(tomorrowBtn).toBeVisible();
-      await expect(
-        page.getByRole("button", { name: /scroll airing today right/i })
-      ).toBeVisible();
-      await tomorrowBtn.click();
+    await expect(
+      page.getByRole("heading", { level: 1 }).first()
+    ).toBeVisible();
+
+    // Jadwal hanya ada saat AniList menjawab.
+    const days = page.locator("section button[aria-pressed]").filter({
+      hasText: /^\d{1,2}(Today|Mon|Tue|Wed|Thu|Fri|Sat|Sun)/,
+    });
+    const loaded = await days
+      .first()
+      .waitFor({ timeout: 10_000 })
+      .then(() => true, () => false);
+    if (loaded) {
+      await expect(days).toHaveCount(7);
+      await days.nth(1).click();
+      await expect(days.nth(1)).toHaveAttribute("aria-pressed", "true");
+      await expect(days.first()).toHaveAttribute("aria-pressed", "false");
     }
+
+    // Baris jadwal bergerak masuk lebih dulu; yang diperiksa adalah posisi akhirnya.
+    await page.evaluate(() =>
+      Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
+          .map((a) => a.finished)
+      )
+    );
 
     await expectNoSevereA11y(page);
   });
+
+  test("Discover (/discover) changes titles from the sentence, turns the reel, and has zero severe a11y violations", async ({
+    page,
+  }) => {
+    await page.goto("/discover");
+    const posters = page.locator(".reel-poster");
+    await expect(posters.nth(2)).toBeVisible();
+    await expectNoSevereA11y(page);
+
+    await page.getByRole("combobox", { name: "Type", exact: true }).click();
+    await page.getByRole("option", { name: "TV shows" }).click();
+    await expect(page).toHaveURL(/type=tv/);
+    await page.getByRole("combobox", { name: "Genre", exact: true }).click();
+    await page.getByRole("option", { name: "comedy" }).click();
+    await expect(page).toHaveURL(/genre=35/);
+    await expect(
+      page.getByRole("heading", { name: "All comedy TV shows" })
+    ).toBeVisible();
+
+    await expect(page.locator('.discover-stage[aria-busy="false"]')).toBeVisible();
+    const title = (await posters.nth(3).getAttribute("aria-label"))!.replace(
+      /, \d{4}$/,
+      ""
+    );
+    await page.locator(".reel").press("ArrowRight");
+    await expect(
+      page.getByRole("heading", { name: title, exact: true })
+    ).toBeVisible();
+    await expectNoSevereA11y(page);
+
+    await posters.nth(4).click();
+    await posters.nth(4).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+
+  for (const { path, genre, id, heading } of [
+    { path: "/movies", genre: "Horror", id: "27", heading: "All horror movies from South Korea" },
+    { path: "/tv", genre: "Comedy", id: "35", heading: "All comedy TV shows from South Korea" },
+  ]) {
+    test(`Catalog (${path}) filters from the genre column, restores the link, and has zero severe a11y violations`, async ({
+      page,
+    }) => {
+      await page.goto(path);
+      const posters = page.locator(".catalog-poster");
+      await expect(posters.first()).toBeVisible();
+      await expectNoSevereA11y(page);
+
+      await page.getByRole("button", { name: genre, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`genre=${id}`));
+      await page.getByRole("combobox", { name: "Country", exact: true }).click();
+      await page.getByRole("option", { name: "South Korea" }).click();
+      await expect(page).toHaveURL(/country=KR/);
+
+      await page.reload();
+      await expect(page.getByRole("heading", { name: heading })).toBeAttached();
+      await expect(
+        page.getByRole("button", { name: genre, exact: true })
+      ).toHaveAttribute("aria-pressed", "true");
+      await expect(page.locator('section[aria-busy="false"]')).toBeVisible();
+      await expectNoSevereA11y(page);
+
+      await posters.first().click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+    });
+  }
 
   test("Watch Movie loads XarrStreams 1 (VidRift) default WITHOUT sandbox, toggles Popup Shield on XarrStreams 2, and switches servers 1-4", async ({
     page,

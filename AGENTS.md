@@ -32,7 +32,7 @@ Baca `PRD.md`, `DESIGN.md`, `UI_TOOLKIT.md`, `ARCHITECTURE.md`, `INTEGRATIONS.md
 3. **Larangan Efek Norak:** Jangan gunakan gradien ungu-biru neon, background aurora generik, atau animasi glow di seluruh kartu. Batasi komponen [Magic UI](https://github.com/magicuidesign/magicui) maksimal 1–2 elemen aksen per halaman.
 4. **Animasi Terkendali ([Motion](https://github.com/motiondivision/motion)):** Gunakan spring yang cepat dan halus, dan wajib menghormati `prefers-reduced-motion` (`<MotionConfig reducedMotion="user">`).
 5. **Feedback Lewat Sonner:** Jangan pakai `window.alert()` atau banner kaku; gunakan toast `Sonner` untuk konfirmasi aksi pengguna.
-6. **Navigasi Floating Bottom Pill Dock (Tanpa Hamburger Strip 3):** Dilarang menggunakan tombol hamburger 3 garis untuk navigasi mobile/utama. Wajib menggunakan Floating Bottom Pill Dock bergaya kapsul kaca gelap (`rounded-full backdrop-blur-xl`) dengan indikator aktif lingkaran putih hangat (`#F7F4EF`) berisi `Home`, `Movies`, `TV`, `Anime`, `My List`, pemisah vertikal, `Search` (`⌘K`), dan `Settings`.
+6. **Navigasi Dock Kaca (Tanpa Hamburger Strip 3):** Dilarang menggunakan tombol hamburger 3 garis untuk navigasi mobile/utama. Wajib menggunakan dock bar kaca bening di bawah layar dengan tetes merah (`#E11D48`) di halaman terbuka, berisi `Home`, `Movies`, `TV`, `Anime`, `Discover`, `My List`, pemisah vertikal, `Search` (`⌘K`), dan avatar (profil, pengaturan, pasang app). Di ponsel sebagian isinya pindah ke tombol `Lainnya`. Rinciannya di `DESIGN.md` 4.1.
 7. **SSR-Safe Client State:** Semua akses `localStorage`, `dnd kit`, dan `Recharts` wajib dijalankan setelah mount atau di dalam `ClientOnly` / `clientOnly()` (`src/lib/client-only.tsx`), supaya aman dari hydration error.
 
 ---

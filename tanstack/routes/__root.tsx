@@ -59,39 +59,6 @@ function RootDocument() {
           <div className="cinema-ambient-orb cinema-ambient-orb-3" />
         </div>
         <div aria-hidden="true" className="film-grain" />
-        <svg
-          aria-hidden="true"
-          width="0"
-          height="0"
-          className="pointer-events-none fixed left-0 top-0 h-0 w-0 overflow-hidden"
-        >
-          <defs>
-            <filter
-              id="lg-lens-pill"
-              x="-15%"
-              y="-15%"
-              width="130%"
-              height="130%"
-              colorInterpolationFilters="sRGB"
-            >
-              <feTurbulence
-                type="fractalNoise"
-                baseFrequency="0.015 0.03"
-                numOctaves="2"
-                seed="4"
-                result="noise"
-              />
-              <feGaussianBlur in="noise" stdDeviation="2" result="blurred" />
-              <feDisplacementMap
-                in="SourceGraphic"
-                in2="blurred"
-                scale="6"
-                xChannelSelector="R"
-                yChannelSelector="G"
-              />
-            </filter>
-          </defs>
-        </svg>
         <Providers>
           <ScrollProgressBar />
           <Navbar />

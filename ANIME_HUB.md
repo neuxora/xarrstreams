@@ -6,11 +6,11 @@ Dokumen ini melengkapi `PRD.md`, `DESIGN.md`, dan `INTEGRATIONS.md` untuk mengha
 
 ## 1. Halaman Khusus `/anime` (Menu Navigasi Baru)
 
-Tambahkan menu **`Anime`** di `Navbar.tsx` sejajar dengan `Home`, `Movies`, `TV`, `Discover`, dan `My List`.
+Tambahkan menu **`Anime`** di `Dock.tsx` sejajar dengan `Home`, `Movies`, `TV`, `Discover`, dan `My List`.
 
 ### Struktur Seksi `/anime`
-1. **Anime Hero Banner:** 1 anime trending musim ini dengan `bannerImage`, skor AniList (`averageScore / 10`), format (`TV` / `MOVIE`), jumlah episode, studio utama, tombol **Play Ep 1**, **More info**, dan **+ My List**.
-2. **Airing Today / Jadwal Tayang (`Embla Carousel`):** Menampilkan anime yang sedang *RELEASING* lengkap dengan badge hitung mundur otomatis dari `nextAiringEpisode.timeUntilAiring` (misal *"Ep 8 dalam 4j 20m"*).
+1. **Jadwal Mingguan (`WeekSchedule`):** Membuka halaman. Tujuh hari mulai hari ini dalam zona waktu perangkat; hari terpilih melebar dengan judul terpopulernya di depan. Detail tampilan ada di `DESIGN.md` §4.8.
+2. **Trending Anime:** Rak geser. Saat AniList tidak menjawab, halaman memakai hero dan anime populer dari TMDB.
 3. **Seasonal Anime (Musim Aktif):** Tab Radix (`WINTER`, `SPRING`, `SUMMER`, `FALL`) + pilih tahun.
 4. **Top All-Time & Anime Movies:** Rak terpisah untuk anime rating tertinggi sepanjang masa dan film anime (`format: MOVIE`).
 5. **Eksplorasi Berdasarkan Studio:** Chip filter cepat untuk studio populer (`MAPPA`, `ufotable`, `Wit Studio`, `Madhouse`, `Bones`, `Kyoto Animation`, `A-1 Pictures`, `CloverWorks`).
@@ -69,24 +69,27 @@ query GetSeasonalAnime($season: MediaSeason, $seasonYear: Int, $page: Int = 1, $
 }
 ```
 
-### 3.2 Airing Today (Jadwal Tayang)
+### 3.2 Jadwal Mingguan
+Empat halaman (`p1`–`p4`, masing-masing 50 episode) diminta dalam **satu** permintaan lewat `getWeekSchedule()`. Rentangnya tengah malam lokal hari ini sampai tujuh hari kemudian.
 ```graphql
-query GetAiringSchedule($start: Int!, $end: Int!, $page: Int = 1) {
-  Page(page: $page, perPage: 25) {
+query GetWeekSchedule($start: Int!, $end: Int!) {
+  p1: Page(page: 1, perPage: 50) {
     airingSchedules(airingAt_greater: $start, airingAt_lesser: $end, sort: TIME) {
       episode
       airingAt
-      timeUntilAiring
       media {
         id
         idMal
         title { romaji english }
-        coverImage { large }
+        coverImage { large extraLarge }
+        bannerImage
         averageScore
+        popularity
         isAdult
       }
     }
   }
+  # p2, p3, p4 sama dengan page: 2, 3, 4
 }
 ```
 *(Filter setelah diterima: buang item dengan `media.isAdult === true`.)*
